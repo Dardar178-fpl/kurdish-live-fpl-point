@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kurdish Live FPL Point — Live Fantasy Premier League Points & Bonus</title>
+<meta name="description" content="Live Fantasy Premier League points, bonus points, lineups, league standings and season stats — refreshing automatically.">
+<style>
+:root{--bg:#0b1020;--card:#151b31;--card2:#1b2340;--text:#f2f4fa;--muted:#9aa5c0;--green:#00e676;--purple:#7c2bd6;--gold:#ffd54a;--red:#ff5252;--line:#2a3355}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:var(--bg);color:var(--text)}
+header{background:linear-gradient(135deg,#37003c,#7c2bd6);padding:22px 16px 14px;text-align:center}
+header h1{margin:0;font-size:clamp(24px,5vw,40px);letter-spacing:.5px}
+header p{margin:6px 0 0;color:#e6d9ff}
+.livebar{display:flex;gap:10px;justify-content:center;align-items:center;margin-top:12px;flex-wrap:wrap}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--green);box-shadow:0 0 10px var(--green);animation:pulse 1.2s infinite}
+@keyframes pulse{50%{opacity:.35}}
+.pill{background:rgba(255,255,255,.14);padding:5px 12px;border-radius:999px;font-size:13px}
+nav{display:flex;gap:8px;justify-content:center;padding:12px;flex-wrap:wrap;position:sticky;top:0;background:var(--bg);z-index:5}
+nav button{background:var(--card);color:var(--text);border:1px solid var(--line);padding:10px 18px;border-radius:999px;font-size:15px;cursor:pointer}
+nav button.active{background:var(--purple);border-color:var(--purple)}
+main{max-width:1100px;margin:0 auto;padding:6px 14px 50px}
+.gwrow{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin:10px 0 18px}
+.gwrow button{background:var(--card);color:var(--muted);border:1px solid var(--line);border-radius:10px;padding:7px 11px;cursor:pointer}
+.gwrow button.active{background:var(--green);color:#04150a;font-weight:700;border-color:var(--green)}
+.match{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin:0 0 12px;cursor:pointer;transition:.15s}
+.match:hover{border-color:var(--purple);transform:translateY(-1px)}
+.match .row{display:flex;align-items:center;gap:10px}
+.team{flex:1;display:flex;align-items:center;gap:9px;font-weight:600;min-width:0}
+.team.right{justify-content:flex-end;text-align:right}
+.team img{width:30px;height:30px}
+.team span{overflow-wrap:anywhere}
+.score{background:#04060f;border-radius:10px;padding:7px 14px;font-size:19px;font-weight:800;min-width:76px;text-align:center}
+.score small{display:block;font-size:11px;color:var(--muted);font-weight:500}
+.bonus{margin-top:10px;display:flex;gap:6px;flex-wrap:wrap}
+.bonus span{background:var(--card2);border-radius:999px;padding:4px 10px;font-size:13px}
+.bonus b{color:var(--gold)}
+.flash{animation:fl .9s}@keyframes fl{0%{background:#2e7d32}100%{}}
+h2{margin:22px 0 10px}
+.pitchwrap{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:760px){.pitchwrap{grid-template-columns:1fr}}
+.pitch{background:repeating-linear-gradient(180deg,#1d7a3a 0 44px,#176832 44px 88px);border:2px solid #ffffff33;border-radius:14px;padding:12px 6px;min-height:200px}
+.pitch h3{text-align:center;margin:2px 0 10px;text-shadow:0 1px 3px #000}
+.prow{display:flex;justify-content:space-around;margin:12px 0}
+.player{text-align:center;width:74px}
+.player img{width:38px;height:38px;background:#fff;border-radius:50%;padding:2px}
+.player .nm{font-size:11.5px;font-weight:700;text-shadow:0 1px 3px #000;overflow-wrap:anywhere}
+.player .pt{display:inline-block;background:#04060f;border-radius:7px;padding:1px 8px;font-weight:800;margin-top:2px}
+.player .min{font-size:10.5px;color:#dfffe9}
+.side{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-top:14px}
+.side h3{margin:10px 0 6px;color:var(--gold)} .side h3:first-child{margin-top:0}
+.side ul{margin:0;padding-left:18px;color:var(--muted)} .side li{margin:3px 0}
+input[type=number]{background:var(--card);border:1px solid var(--line);color:var(--text);border-radius:10px;padding:11px;font-size:16px;width:200px}
+.go{background:var(--green);color:#04150a;border:0;border-radius:10px;padding:11px 18px;font-weight:800;font-size:16px;cursor:pointer}
+table{width:100%;border-collapse:collapse;background:var(--card);border-radius:12px;overflow:hidden}
+th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:left;font-size:14.5px}
+th{color:var(--muted)}
+.statgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:14px 0}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;text-align:center}
+.stat b{display:block;font-size:24px;color:var(--green)} .stat span{color:var(--muted);font-size:13px}
+.note{color:var(--muted);font-size:13.5px;text-align:center;margin-top:18px}
+.err{background:#3a1220;border:1px solid var(--red);padding:12px;border-radius:12px}
+footer{text-align:center;color:var(--muted);padding:24px;font-size:13px}
+</style>
+</head>
+<body>
+<header>
+  <h1>⚽ Kurdish Live FPL Point</h1>
+  <p>Live Fantasy Premier League points, bonus &amp; stats — for everyone, free</p>
+  <div class="livebar"><span class="dot"></span><span class="pill" id="status">Loading live data…</span><span class="pill" id="updated">—</span></div>
+</header>
+<nav>
+  <button data-tab="live" class="active">Live Points</button>
+  <button data-tab="picks">Weekly Picks</button>
+  <button data-tab="statistico">FPL Statistico</button>
+  <button data-tab="leagues">Leagues</button>
+</nav>
+<main>
+  <section id="tab-live">
+    <div class="gwrow" id="gws"></div>
+    <div id="matches"></div>
+    <div id="detail"></div>
+  </section>
+  <section id="tab-picks" hidden>
+    <h2>Weekly Picks — <span id="picksGw"></span></h2>
+    <p class="note" style="text-align:left">Built every week from <b>two things together</b>: (1) expert consensus collected from Google, YouTube, TikTok, X, Facebook and Instagram FPL content, and (2) the official FPL data — form, expected points, minutes, price and fixture difficulty. Free Hit is the best team for <b>one week only</b>. Wildcard is the best 15-man squad for the <b>next 5 gameweeks</b>. Suggestions only — the final choice is always yours.</p>
+    <div id="captains"></div>
+    <h2>🆓 Best Free Hit Team — this week</h2>
+    <div id="freehit"></div>
+    <h2>🃏 Best Wildcard Team — next 5 weeks</h2>
+    <div id="wildcard"></div>
+  </section>
+  <section id="tab-statistico" hidden>
+    <h2>Your FPL season, analysed</h2>
+    <p class="note" style="text-align:left">Enter any FPL Team ID (the number after /entry/ in your FPL Points page address).</p>
+    <input type="number" id="teamId" placeholder="e.g. 123456" min="1">
+    <button class="go" id="goStats">View my report →</button>
+    <div id="statsOut" style="margin-top:16px"></div>
+  </section>
+  <section id="tab-leagues" hidden>
+    <h2>Classic league — live top 50</h2>
+    <input type="number" id="leagueId" placeholder="League ID" value="314" min="1">
+    <button class="go" id="goLeague">View league →</button>
+    <div id="leagueOut" style="margin-top:16px"></div>
+  </section>
+  <p class="note">Bonus points are provisional from live BPS until FPL confirms them after each match. Data: official Fantasy Premier League feed. This page refreshes automatically every 10 seconds.</p>
+</main>
+<footer>Kurdish Live FPL Point — made for FPL fans. Not affiliated with the Premier League.</footer>
+<script src="/app.js"></script>
+</body>
+</html>

@@ -100,6 +100,54 @@ function renderDetail(fid, fixtures, live, pts, bpsMap, mins) {
   </div>`;
 }
 
+// ---------- Live Games (scores, minutes, scorers + official watch link) ----------
+let gamesTimer = null, gamesDay = 0, gamesPrev = {}, gamesLoaded = false;
+function scorersOf(f, side) {
+  const st = (f.stats || []).find(s => s.identifier === 'goals_scored');
+  if (!st) return [];
+  return (st[side] || []).map(x => players[x.element] ? players[x.element].web_name + (x.value > 1 ? ' ×' + x.value : '') : '').filter(Boolean);
+}
+async function renderGames() {
+  const out = $('#gamesOut');
+  try {
+    const all = await api('/api/fixtures-all');
+    const dayKey = d => d.getFullYear() + '-' + d.getMonth() + '-' + d.getDate();
+    const target = new Date(); target.setDate(target.getDate() + gamesDay);
+    const list = all.filter(f => f.kickoff_time && dayKey(new Date(f.kickoff_time)) === dayKey(target))
+      .sort((a, b) => new Date(a.kickoff_time) - new Date(b.kickoff_time));
+    const label = gamesDay === 0 ? 'today' : gamesDay === -1 ? 'yesterday' : 'tomorrow';
+    if (!list.length) { out.innerHTML = `<div class="side"><p style="margin:0">No Premier League matches ${label}. ⚽</p></div>`; return; }
+    const cards = list.map(f => {
+      const h = teams[f.team_h], a = teams[f.team_a];
+      const score = f.started ? `${f.team_h_score} - ${f.team_a_score}` : 'vs';
+      const sig = score + '|' + (f.minutes || 0) + '|' + (f.finished ? 1 : 0);
+      const flash = gamesLoaded && gamesPrev[f.id] !== undefined && gamesPrev[f.id] !== sig ? ' flash' : '';
+      gamesPrev[f.id] = sig;
+      const status = f.finished
+        ? '<span style="background:#444;color:#fff;border-radius:6px;padding:1px 7px">FULL TIME</span>'
+        : f.started
+          ? `<span style="background:#c21807;color:#fff;border-radius:6px;padding:1px 7px">● LIVE${f.minutes ? ' ' + f.minutes + '′' : ''}</span>`
+          : new Date(f.kickoff_time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      const hs = scorersOf(f, 'h'), as = scorersOf(f, 'a');
+      const scorers = (hs.length || as.length)
+        ? `<div style="display:flex;justify-content:space-between;gap:10px;font-size:12.5px;color:var(--muted);padding:2px 6px 8px"><div>${hs.map(n => '⚽ ' + n).join('<br>')}</div><div style="text-align:right">${as.map(n => n + ' ⚽').join('<br>')}</div></div>` : '';
+      return `<div class="match${flash}"><div class="row">
+        <div class="team"><img src="${badge(h)}" alt=""><span>${h.name}</span></div>
+        <div class="score">${score}<small>${status}</small></div>
+        <div class="team right"><span>${a.name}</span><img src="${badge(a)}" alt=""></div></div>
+        ${scorers}
+        <div style="text-align:center;padding:0 0 10px"><a href="https://www.beinsports.com/en/live" target="_blank" rel="noopener" style="display:inline-block;background:var(--purple);color:#fff;text-decoration:none;font-weight:800;font-size:13px;border-radius:999px;padding:7px 16px">📺 Watch on beIN Sports</a><div style="font-size:11px;color:var(--muted);margin-top:5px">GW${f.event} · Official Premier League broadcaster for our region</div></div></div>`;
+    }).join('');
+    gamesLoaded = true;
+    out.innerHTML = `<p class="note" style="text-align:left"><span style="color:var(--green)">● LIVE</span> — re-checked every 30 seconds. Last checked <b>${new Date().toLocaleTimeString()}</b>.</p>` + cards;
+  } catch (e) { out.innerHTML = '<div class="err">Live games could not load right now — retrying…</div>'; }
+}
+document.querySelectorAll('#gamesDays button').forEach(b => b.onclick = () => {
+  gamesDay = +b.dataset.day;
+  document.querySelectorAll('#gamesDays button').forEach(x => x.classList.toggle('active', x === b));
+  renderGames();
+});
+
 // ---------- Weekly Picks ----------
 function fixtureDifficulty(allFixtures, gwFrom, gwTo) {
   // teamId -> average difficulty of their matches in that GW range (lower = easier)
@@ -343,10 +391,12 @@ $('#goLeague').onclick = async () => {
 // Tabs
 document.querySelectorAll('nav button').forEach(b => b.onclick = async () => {
   document.querySelectorAll('nav button').forEach(x => x.classList.toggle('active', x === b));
-  for (const t of ['live', 'picks', 'injuries', 'teamnews', 'fixtures', 'statistico', 'leagues']) $('#tab-' + t).hidden = t !== b.dataset.tab;
+  for (const t of ['live', 'games', 'picks', 'injuries', 'teamnews', 'fixtures', 'statistico', 'leagues']) $('#tab-' + t).hidden = t !== b.dataset.tab;
   if (b.dataset.tab === 'picks' && !renderPicks.done) { renderPicks.done = true; try { await renderPicks(); } catch (e) { $('#captains').innerHTML = '<div class="err">Picks could not load right now.</div>'; } }
   if (injTimer) { clearInterval(injTimer); injTimer = null; }
   if (newsTimer) { clearInterval(newsTimer); newsTimer = null; }
+  if (gamesTimer) { clearInterval(gamesTimer); gamesTimer = null; }
+  if (b.dataset.tab === 'games') { try { await renderGames(); } catch (e) { /* handled inside */ } gamesTimer = setInterval(renderGames, 30000); }
   if (b.dataset.tab === 'injuries') { try { await renderInjuries(); } catch (e) { /* handled inside */ } injTimer = setInterval(renderInjuries, 30000); }
   if (b.dataset.tab === 'fixtures') { try { await renderFixtures(); } catch (e) { /* handled inside */ } }
   if (b.dataset.tab === 'teamnews') { try { await renderNewsFeed(); await renderBench(); } catch (e) { /* handled inside */ } newsTimer = setInterval(renderBench, 30000); }

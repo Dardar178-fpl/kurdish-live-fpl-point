@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://kurdish-live-fpl-point.netlify.app/sitemap.xml

@@ -352,6 +352,18 @@ document.querySelectorAll('nav button').forEach(b => b.onclick = async () => {
   if (b.dataset.tab === 'teamnews') { try { await renderNewsFeed(); await renderBench(); } catch (e) { /* handled inside */ } newsTimer = setInterval(renderBench, 30000); }
 });
 
+// Share button — native share sheet on phones, copy-link fallback elsewhere
+const shareBtn = $('#shareBtn');
+if (shareBtn) shareBtn.addEventListener('click', async () => {
+  const data = { title: 'Kurdish Live FPL Point', text: 'Live FPL points & bonus, weekly picks, team news and injuries — updated live ⚽', url: 'https://kurdish-live-fpl-point.netlify.app/' };
+  if (navigator.share) { try { await navigator.share(data); } catch (e) { /* user closed the share sheet */ } }
+  else {
+    try { await navigator.clipboard.writeText(data.url); shareBtn.textContent = '✅ Link copied!'; }
+    catch (e) { shareBtn.textContent = '📤 ' + data.url; }
+    setTimeout(() => { shareBtn.textContent = '📤 Share'; }, 2500);
+  }
+});
+
 // Auto refresh
 setInterval(() => { $('#updated').textContent = lastUpdate ? 'Updated ' + Math.max(0, Math.round((Date.now() - lastUpdate) / 1000)) + 's ago' : '—'; }, 1000);
 (async () => { try { await loadBootstrap(); await refresh(); setInterval(refresh, 10000); } catch (e) { $('#status').textContent = 'Could not load — check connection'; } })();

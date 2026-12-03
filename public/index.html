@@ -127,6 +127,7 @@ footer{text-align:center;color:var(--muted);padding:24px;font-size:13px}
 </header>
 <nav>
   <button data-tab="live" class="active">Live Points</button>
+  <button data-tab="games">Live Games</button>
   <button data-tab="picks">Weekly Picks</button>
   <button data-tab="injuries">Injuries &amp; News</button>
   <button data-tab="teamnews">Team News</button>
@@ -140,6 +141,16 @@ footer{text-align:center;color:var(--muted);padding:24px;font-size:13px}
     <div class="gwrow" id="gws"></div>
     <div id="matches"></div>
     <div id="detail"></div>
+  </section>
+  <section id="tab-games" hidden>
+    <h2>⚽ Live Games — Premier League</h2>
+    <p class="note" style="text-align:left">Every Premier League match — yesterday, today and tomorrow — with <b>live scores, match minutes and goalscorers</b> from the official FPL feed, re-checked every 30 seconds while you keep this page open. To watch a match, tap <b>📺 Watch on beIN Sports</b> — beIN is the official Premier League broadcaster for our region, and the button takes you to beIN's own live page.</p>
+    <div class="gwrow" id="gamesDays">
+      <button data-day="-1">Yesterday</button>
+      <button data-day="0" class="active">Today</button>
+      <button data-day="1">Tomorrow</button>
+    </div>
+    <div id="gamesOut">Loading…</div>
   </section>
   <section id="tab-picks" hidden>
     <h2>Weekly Picks — <span id="picksGw"></span></h2>

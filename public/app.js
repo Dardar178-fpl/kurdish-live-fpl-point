@@ -355,12 +355,13 @@ document.querySelectorAll('nav button').forEach(b => b.onclick = async () => {
 // Share button — native share sheet on phones, copy-link fallback elsewhere
 const shareBtn = $('#shareBtn');
 if (shareBtn) shareBtn.addEventListener('click', async () => {
-  const data = { title: 'Kurdish Live FPL Point', text: 'Live FPL points & bonus, weekly picks, team news and injuries — updated live ⚽', url: 'https://kurdish-live-fpl-point.netlify.app/' };
+  const data = { title: 'Kurdish Live FPL Point', text: 'Live FPL points & bonus, weekly picks, team news and injuries — updated live ⚽', url: 'https://kurdish-live-fpl-point.pages.dev/' };
+  const lion = '<img src="/logo.png" alt="" style="width:24px;height:24px;border-radius:50%">';
   if (navigator.share) { try { await navigator.share(data); } catch (e) { /* user closed the share sheet */ } }
   else {
-    try { await navigator.clipboard.writeText(data.url); shareBtn.textContent = '✅ Link copied!'; }
-    catch (e) { shareBtn.textContent = '📤 ' + data.url; }
-    setTimeout(() => { shareBtn.textContent = '📤 Share'; }, 2500);
+    try { await navigator.clipboard.writeText(data.url); shareBtn.innerHTML = lion + ' Link copied!'; }
+    catch (e) { shareBtn.innerHTML = lion + ' ' + data.url; }
+    setTimeout(() => { shareBtn.innerHTML = lion + ' Share'; }, 2500);
   }
 });
 

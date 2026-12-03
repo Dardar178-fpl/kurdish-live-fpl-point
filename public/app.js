@@ -170,8 +170,9 @@ async function renderPicks() {
     const extra = [...B.elements].filter(p => p.element_type >= 3 && !caps.includes(p)).sort((a, b) => score1(b) - score1(a));
     caps = caps.concat(extra).slice(0, 5);
   } else caps = caps.slice(0, 5);
-  const srcHtml = picks ? `<p class="note" style="text-align:left">${picks.note} Last collected: ${picks.updated}.</p><div class="side"><h3>Sources checked this week</h3><ul>${picks.sources.map(s => `<li>${s}</li>`).join('')}</ul></div>` : '';
-  $('#captains').innerHTML = `<h2>👑 Best Captain Options — GW${gw}</h2><div class="side"><ul>${caps.map((p, i) => `<li>${shirtImg(p)}<b>${i + 1}. ${p.web_name}</b> (${teams[p.team].short_name}) vs ${nextFixtureText(all, gw, p.team)} — Form ${p.form}, expected pts ${p.ep_next}, ${money(p.now_cost)}${picks && picks.captains && picks.captains.includes(p.web_name) ? ' · ⭐ Expert consensus' : ''}</li>`).join('')}</ul></div>${srcHtml}`;
+  const srcHtml = picks ? `<div class="side" style="margin-top:16px"><h3>Sources checked this week</h3><ul>${picks.sources.map(s => `<li>${s}</li>`).join('')}</ul><p class="note" style="text-align:left">${picks.note} Last collected: ${picks.updated}.</p></div>` : '';
+  $('#captains').innerHTML = `<h2>👑 Best Captain Options — GW${gw}</h2><div class="side"><ul>${caps.map((p, i) => `<li>${shirtImg(p)}<b>${i + 1}. ${p.web_name}</b> (${teams[p.team].short_name}) vs ${nextFixtureText(all, gw, p.team)} — Form ${p.form}, expected pts ${p.ep_next}, ${money(p.now_cost)}${picks && picks.captains && picks.captains.includes(p.web_name) ? ' · ⭐ Expert consensus' : ''}</li>`).join('')}</ul></div>`;
+  $('#consensusBox').innerHTML = srcHtml;
   const fh = pickSquad(score1, { 1: 1, 2: 4, 3: 4, 4: 2 }, 1000);
   // Best valid formation may vary; the XI above uses 4-4-2 as a balanced default.
   $('#freehit').innerHTML = squadHtml('Best XI (4-4-2) for GW' + gw, fh.squad, fh.cost, score1, p => nextFixtureText(all, gw, p.team));

@@ -136,11 +136,11 @@ function pickSquad(scoreFn, counts, budget) {
   }
   return { squad, cost };
 }
-function squadHtml(title, squad, cost, scoreFn) {
+function squadHtml(title, squad, cost, scoreFn, fxFn) {
   const rows = { 1: [], 2: [], 3: [], 4: [] };
   for (const p of squad) rows[p.element_type].push(p);
   const posName = { 1: 'Goalkeepers', 2: 'Defenders', 3: 'Midfielders', 4: 'Forwards' };
-  const cell = p => `<div class="player"><img src="${shirtOf(p)}" alt=""><div class="nm">${p.web_name}</div><span class="pr">${money(p.now_cost)}</span><div class="min">${teams[p.team].short_name} · Form ${p.form}</div></div>`;
+  const cell = p => `<div class="player"><img src="${shirtOf(p)}" alt=""><div class="nm">${p.web_name}</div>${fxFn ? `<span class="fx">${fxFn(p)}</span>` : ''}<div class="min">${money(p.now_cost)} · Form ${p.form}</div></div>`;
   const pitch = [1, 2, 3, 4].map(k => rows[k].length ? `<div class="prow">${rows[k].map(cell).join('')}</div>` : '').join('');
   let h = `<div class="pitch" style="margin-bottom:12px">${pitch}</div><div class="side"><h3>${title} — total ${money(cost)}</h3>`;
   for (const k of [1, 2, 3, 4]) if (rows[k].length) h += `<h3>${posName[k]}</h3><ul>${rows[k].map(p => `<li>${shirtImg(p)}${p.web_name} (${teams[p.team].short_name}) — ${money(p.now_cost)} · Form ${p.form}</li>`).join('')}</ul>`;
@@ -171,9 +171,9 @@ async function renderPicks() {
   $('#captains').innerHTML = `<h2>👑 Best Captain Options — GW${gw}</h2><div class="side"><ul>${caps.map((p, i) => `<li>${shirtImg(p)}<b>${i + 1}. ${p.web_name}</b> (${teams[p.team].short_name}) vs ${nextFixtureText(all, gw, p.team)} — Form ${p.form}, expected pts ${p.ep_next}, ${money(p.now_cost)}${picks && picks.captains && picks.captains.includes(p.web_name) ? ' · ⭐ Expert consensus' : ''}</li>`).join('')}</ul></div>${srcHtml}`;
   const fh = pickSquad(score1, { 1: 1, 2: 4, 3: 4, 4: 2 }, 1000);
   // Best valid formation may vary; the XI above uses 4-4-2 as a balanced default.
-  $('#freehit').innerHTML = squadHtml('Best XI (4-4-2) for GW' + gw, fh.squad, fh.cost, score1);
+  $('#freehit').innerHTML = squadHtml('Best XI (4-4-2) for GW' + gw, fh.squad, fh.cost, score1, p => nextFixtureText(all, gw, p.team));
   const wc = pickSquad(score5, { 1: 2, 2: 5, 3: 5, 4: 3 }, 1000);
-  $('#wildcard').innerHTML = squadHtml('Best 15 for GW' + gw + '–' + (gw + 4), wc.squad, wc.cost, score5);
+  $('#wildcard').innerHTML = squadHtml('Best 15 for GW' + gw + '–' + (gw + 4), wc.squad, wc.cost, score5, p => nextFixtureText(all, gw, p.team));
 }
 
 // ---------- Injuries & News ----------

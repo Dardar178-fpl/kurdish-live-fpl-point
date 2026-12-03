@@ -59,6 +59,21 @@ th{color:var(--muted)}
 .stat b{display:block;font-size:24px;color:var(--green)} .stat span{color:var(--muted);font-size:13px}
 .note{color:var(--muted);font-size:13.5px;text-align:center;margin-top:18px}
 .err{background:#3a1220;border:1px solid var(--red);padding:12px;border-radius:12px}
+.flag{display:inline-block;padding:2px 10px;border-radius:999px;font-size:12px;font-weight:700;white-space:nowrap}
+.f-i{background:#5a1420;color:#ff9a9a}.f-d{background:#5a4714;color:#ffd54a}.f-s{background:#3d2a5a;color:#cfa9ff}.f-n{background:#37474f;color:#cfd8dc}
+.chance{font-weight:800}.chance.low{color:#ff9a9a}.chance.mid{color:#ffd54a}.chance.high{color:#00e676}
+.pimg{width:24px;height:24px;vertical-align:-7px;margin-right:6px;background:#fff;border-radius:50%;padding:1px}
+.fdrwrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px}
+table.fdr{border-collapse:separate;border-spacing:2px;background:transparent;min-width:900px}
+table.fdr th,table.fdr td{border:0;text-align:center;font-size:12.5px;padding:7px 6px;border-radius:6px;white-space:nowrap}
+table.fdr td.teamcell{position:sticky;left:0;background:var(--card);text-align:left;font-weight:700;z-index:2}
+table.fdr td.teamcell img{width:22px;height:22px;vertical-align:-6px;margin-right:6px}
+.d1{background:#0a7d3b;color:#fff}.d2{background:#00c853;color:#04150a}.d3{background:#e8e8e8;color:#222}.d4{background:#ff5a76;color:#fff}.d5{background:#8e1030;color:#fff}.dnone{background:var(--card2);color:var(--muted)}
+.newscard{display:flex;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin:0 0 10px;align-items:flex-start}
+.newscard img.face{width:58px;height:73px;object-fit:cover;object-position:top;border-radius:8px;background:#232a47;flex:none}
+.newscard .hd{font-weight:700;font-size:15.5px}
+.newscard .src{color:var(--muted);font-size:12.5px;margin-top:3px}
+.player .pr{display:inline-block;background:#04060f;border-radius:7px;padding:1px 8px;font-weight:700;margin-top:2px;font-size:11.5px}
 footer{text-align:center;color:var(--muted);padding:24px;font-size:13px}
 </style>
 </head>
@@ -71,6 +86,9 @@ footer{text-align:center;color:var(--muted);padding:24px;font-size:13px}
 <nav>
   <button data-tab="live" class="active">Live Points</button>
   <button data-tab="picks">Weekly Picks</button>
+  <button data-tab="injuries">Injuries &amp; News</button>
+  <button data-tab="teamnews">Team News</button>
+  <button data-tab="fixtures">Fixtures</button>
   <button data-tab="statistico">FPL Statistico</button>
   <button data-tab="leagues">Leagues</button>
 </nav>
@@ -88,6 +106,24 @@ footer{text-align:center;color:var(--muted);padding:24px;font-size:13px}
     <div id="freehit"></div>
     <h2>🃏 Best Wildcard Team — next 5 weeks</h2>
     <div id="wildcard"></div>
+  </section>
+  <section id="tab-injuries" hidden>
+    <h2>🤕 Injuries &amp; Team News</h2>
+    <p class="note" style="text-align:left">Every player the official FPL feed currently flags as <b>injured, doubtful or suspended</b> — sorted by how many managers own them, so the big names come first. The <b>chance %</b> is FPL's own estimate for the next gameweek, and the news line is the latest official update (injury type, expected return, suspension). FPL updates these flags after club announcements and manager press conferences — <b>check again close to the deadline</b> before you lock your team, so you never lose points on a player who isn't playing.</p>
+    <div id="injuriesOut">Loading…</div>
+  </section>
+  <section id="tab-teamnews" hidden>
+    <h2>📰 Team News — who starts, who is benched</h2>
+    <p class="note" style="text-align:left">Two kinds of news here. <b>Latest news</b> is checked by Muse from X and the other platforms before each deadline — leaks and reports about players starting or sitting on the bench, each with the player's real photo. <b>Confirmed benches</b> is fully automatic: the moment matches kick off, the official lineups are known and this page lists the popular players who did <b>not</b> start — it re-checks live every 30 seconds while you keep it open.</p>
+    <h2>🚨 Latest bench &amp; starting news</h2>
+    <div id="newsFeed">Loading…</div>
+    <h2>✅ Confirmed benches — live</h2>
+    <div id="benchOut">Loading…</div>
+  </section>
+  <section id="tab-fixtures" hidden>
+    <h2>📅 Fixture Difficulty — all teams, all remaining weeks</h2>
+    <p class="note" style="text-align:left">Every team's fixtures from this gameweek to the end of the season (GW38), coloured by the official FPL difficulty rating: <span class="flag d1">1 easiest</span> <span class="flag d2">2</span> <span class="flag d3">3</span> <span class="flag d4">4</span> <span class="flag d5">5 hardest</span>. Scroll sideways to see all the weeks. Built automatically from the official fixtures — if a match is moved, the table corrects itself.</p>
+    <div id="fixturesOut">Loading…</div>
   </section>
   <section id="tab-statistico" hidden>
     <h2>Your FPL season, analysed</h2>

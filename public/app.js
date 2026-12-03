@@ -5,6 +5,9 @@ let B = null, teams = {}, players = {}, currentGW = 1, selGW = 1, lastScores = {
 
 const badge = t => `https://resources.premierleague.com/premierleague25/badges/${t.code}.svg`;
 const shirt = p => `https://fantasy.premierleague.com/dist/img/shirts/shirt_${players[p].team_code}${players[p].element_type === 1 ? '_1' : ''}-66.png`;
+const shirtOf = p => `https://fantasy.premierleague.com/dist/img/shirts/shirt_${p.team_code}${p.element_type === 1 ? '_1' : ''}-66.png`;
+const shirtImg = p => `<img class="pimg" src="${shirtOf(p)}" alt="">`;
+const photoOf = p => `https://resources.premierleague.com/premierleague/photos/players/110x140/p${p.code}.png`;
 const money = v => '£' + (v / 10).toFixed(1) + 'm';
 
 async function loadBootstrap() {
@@ -48,7 +51,7 @@ function renderMatches(fixtures, pts, bpsMap) {
     const score = f.started ? `${f.team_h_score} - ${f.team_a_score}` : 'vs';
     const key = f.id, flash = lastScores[key] !== undefined && lastScores[key] !== score ? ' flash' : '';
     lastScores[key] = score;
-    const bon = bonusFor(f, bpsMap).map(b => `<span><b>${b.bonus}</b> ${players[b.id].web_name} (${b.bps})</span>`).join('');
+    const bon = bonusFor(f, bpsMap).map(b => `<span>${shirtImg(players[b.id])}<b>${b.bonus}</b> ${players[b.id].web_name} (${b.bps})</span>`).join('');
     const when = new Date(f.kickoff_time).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
     return `<div class="match${flash}" data-fid="${f.id}"><div class="row">
       <div class="team"><img src="${badge(h)}" alt=""><span>${h.name}</span></div>
@@ -137,8 +140,10 @@ function squadHtml(title, squad, cost, scoreFn) {
   const rows = { 1: [], 2: [], 3: [], 4: [] };
   for (const p of squad) rows[p.element_type].push(p);
   const posName = { 1: 'Goalkeepers', 2: 'Defenders', 3: 'Midfielders', 4: 'Forwards' };
-  let h = `<div class="side"><h3>${title} — total ${money(cost)}</h3>`;
-  for (const k of [1, 2, 3, 4]) if (rows[k].length) h += `<h3>${posName[k]}</h3><ul>${rows[k].map(p => `<li>${p.web_name} (${teams[p.team].short_name}) — ${money(p.now_cost)} · Form ${p.form}</li>`).join('')}</ul>`;
+  const cell = p => `<div class="player"><img src="${shirtOf(p)}" alt=""><div class="nm">${p.web_name}</div><span class="pr">${money(p.now_cost)}</span><div class="min">${teams[p.team].short_name} · Form ${p.form}</div></div>`;
+  const pitch = [1, 2, 3, 4].map(k => rows[k].length ? `<div class="prow">${rows[k].map(cell).join('')}</div>` : '').join('');
+  let h = `<div class="pitch" style="margin-bottom:12px">${pitch}</div><div class="side"><h3>${title} — total ${money(cost)}</h3>`;
+  for (const k of [1, 2, 3, 4]) if (rows[k].length) h += `<h3>${posName[k]}</h3><ul>${rows[k].map(p => `<li>${shirtImg(p)}${p.web_name} (${teams[p.team].short_name}) — ${money(p.now_cost)} · Form ${p.form}</li>`).join('')}</ul>`;
   return h + '</div>';
 }
 async function renderPicks() {
@@ -163,12 +168,131 @@ async function renderPicks() {
     caps = caps.concat(extra).slice(0, 5);
   } else caps = caps.slice(0, 5);
   const srcHtml = picks ? `<p class="note" style="text-align:left">${picks.note} Last collected: ${picks.updated}.</p><div class="side"><h3>Sources checked this week</h3><ul>${picks.sources.map(s => `<li>${s}</li>`).join('')}</ul></div>` : '';
-  $('#captains').innerHTML = `<h2>👑 Best Captain Options — GW${gw}</h2><div class="side"><ul>${caps.map((p, i) => `<li><b>${i + 1}. ${p.web_name}</b> (${teams[p.team].short_name}) vs ${nextFixtureText(all, gw, p.team)} — Form ${p.form}, expected pts ${p.ep_next}, ${money(p.now_cost)}${picks && picks.captains && picks.captains.includes(p.web_name) ? ' · ⭐ Expert consensus' : ''}</li>`).join('')}</ul></div>${srcHtml}`;
+  $('#captains').innerHTML = `<h2>👑 Best Captain Options — GW${gw}</h2><div class="side"><ul>${caps.map((p, i) => `<li>${shirtImg(p)}<b>${i + 1}. ${p.web_name}</b> (${teams[p.team].short_name}) vs ${nextFixtureText(all, gw, p.team)} — Form ${p.form}, expected pts ${p.ep_next}, ${money(p.now_cost)}${picks && picks.captains && picks.captains.includes(p.web_name) ? ' · ⭐ Expert consensus' : ''}</li>`).join('')}</ul></div>${srcHtml}`;
   const fh = pickSquad(score1, { 1: 1, 2: 4, 3: 4, 4: 2 }, 1000);
   // Best valid formation may vary; the XI above uses 4-4-2 as a balanced default.
   $('#freehit').innerHTML = squadHtml('Best XI (4-4-2) for GW' + gw, fh.squad, fh.cost, score1);
   const wc = pickSquad(score5, { 1: 2, 2: 5, 3: 5, 4: 3 }, 1000);
   $('#wildcard').innerHTML = squadHtml('Best 15 for GW' + gw + '–' + (gw + 4), wc.squad, wc.cost, score5);
+}
+
+// ---------- Injuries & News ----------
+let injPrev = {}, injTimer = null, injLastCheck = 0;
+async function renderInjuries() {
+  const out = $('#injuriesOut'); if (!injPrev.loaded) out.innerHTML = 'Loading…';
+  try {
+    const fresh = await api('/api/bootstrap'); // fresh copy so flags are as new as FPL's feed
+    const tmap = {}; for (const t of fresh.teams) tmap[t.id] = t;
+    const label = { i: '🤕 Injured', d: '❓ Doubtful', s: '⛔ Suspended', n: 'Unavailable' };
+    const flagged = fresh.elements.filter(e => ['i', 'd', 's', 'n'].includes(e.status))
+      // Keep it relevant: all doubtful, plus injured/suspended owned by at least 0.5% of managers.
+      .filter(e => e.status === 'd' || parseFloat(e.selected_by_percent) >= 0.5)
+      .sort((a, b) => parseFloat(b.selected_by_percent) - parseFloat(a.selected_by_percent));
+    const counts = { i: 0, d: 0, s: 0, n: 0 }; for (const e of flagged) counts[e.status]++;
+    const chance = e => {
+      const c = e.chance_of_playing_next_round;
+      if (c === null || c === undefined) return '—';
+      const cls = c <= 25 ? 'low' : c <= 50 ? 'mid' : 'high';
+      return `<span class="chance ${cls}">${c}%</span>`;
+    };
+    const rows = flagged.map(e => {
+      const sig = e.status + '|' + e.chance_of_playing_next_round + '|' + (e.news || '');
+      const changed = injPrev.loaded && injPrev[e.id] !== undefined && injPrev[e.id] !== sig;
+      const isNew = injPrev.loaded && injPrev[e.id] === undefined;
+      injPrev[e.id] = sig;
+      return `<tr${changed || isNew ? ' class="flash"' : ''}>
+      <td><img class="pimg" src="${shirtOf(e)}" alt=""><b>${e.web_name}</b>${isNew ? ' <span class="flag f-i">NEW</span>' : ''}<br><small style="color:var(--muted)">${tmap[e.team].name} · owned by ${e.selected_by_percent}%</small></td>
+      <td><span class="flag f-${e.status}">${label[e.status]}</span></td>
+      <td>${chance(e)}</td>
+      <td>${e.news || '—'}</td></tr>`;
+    }).join('');
+    injPrev.loaded = true; injLastCheck = Date.now();
+    out.innerHTML = `<p class="note" style="text-align:left"><span style="color:var(--green)">● LIVE</span> — this page re-checks FPL automatically every 30 seconds while you keep it open. Last checked <b id="injWhen">${new Date(injLastCheck).toLocaleTimeString()}</b>. Any row that <b>flashes</b> just changed — a status, a chance % or the news was updated by FPL.</p><div class="statgrid">
+      <div class="stat"><b>${counts.i}</b><span>🤕 Injured (popular)</span></div>
+      <div class="stat"><b>${counts.d}</b><span>❓ Doubtful</span></div>
+      <div class="stat"><b>${counts.s}</b><span>⛔ Suspended (popular)</span></div>
+    </div>
+    <table><tr><th>Player</th><th>Status</th><th>Chance</th><th>Latest news</th></tr>${rows}</table>
+    <p class="note" style="text-align:left">Source: official Fantasy Premier League feed, refreshed from FPL every time you open this tab. Players owned by very few managers (under 0.5%) are hidden to keep the list useful — doubtful players are always shown.</p>`;
+  } catch (e) { out.innerHTML = '<div class="err">Injury news could not load right now — try again in a moment.</div>'; }
+}
+
+// ---------- Fixture Difficulty (all remaining weeks) ----------
+async function renderFixtures() {
+  const out = $('#fixturesOut'); out.innerHTML = 'Loading…';
+  try {
+    const all = await api('/api/fixtures-all');
+    const byTeam = {}; // teamId -> gw -> [{txt, diff}]
+    for (const f of all) {
+      if (!f.event) continue;
+      (byTeam[f.team_h] = byTeam[f.team_h] || {})[f.event] = [...((byTeam[f.team_h] || {})[f.event] || []), { txt: teams[f.team_a].short_name + ' (H)', diff: f.team_h_difficulty }];
+      (byTeam[f.team_a] = byTeam[f.team_a] || {})[f.event] = [...((byTeam[f.team_a] || {})[f.event] || []), { txt: teams[f.team_h].short_name + ' (A)', diff: f.team_a_difficulty }];
+    }
+    const gws = []; for (let g = currentGW; g <= 38; g++) gws.push(g);
+    const head = `<tr><th style="text-align:left">Team</th>${gws.map(g => `<th>GW${g}</th>`).join('')}</tr>`;
+    const rows = Object.values(teams).sort((a, b) => a.name.localeCompare(b.name)).map(t => {
+      // Double gameweeks merge into one cell showing both opponents.
+      const merged = gws.map(g => {
+        const fx = (byTeam[t.id] || {})[g];
+        if (!fx) return '<td class="dnone">—</td>';
+        if (fx.length === 1) return `<td class="d${fx[0].diff}">${fx[0].txt}</td>`;
+        return `<td class="d${Math.max(...fx.map(x => x.diff))}">${fx.map(x => x.txt).join('<br>')}</td>`;
+      });
+      return `<tr><td class="teamcell"><img src="${badge(t)}" alt="">${t.name}</td>${merged.join('')}</tr>`;
+    }).join('');
+    out.innerHTML = `<div class="fdrwrap"><table class="fdr">${head}${rows}</table></div>`;
+  } catch (e) { out.innerHTML = '<div class="err">Fixtures could not load right now — try again in a moment.</div>'; }
+}
+
+// ---------- Team News (checked news + live confirmed benches) ----------
+let newsTimer = null, benchPrev = {}, benchLoaded = false;
+async function renderNewsFeed() {
+  const out = $('#newsFeed');
+  let news = null;
+  try { news = await (await fetch('/news.json')).json(); } catch (e) { /* no news file yet */ }
+  if (!news) { out.innerHTML = '<p class="note" style="text-align:left">No news file yet.</p>'; return; }
+  if (!news.items || !news.items.length) {
+    out.innerHTML = `<div class="side"><p style="margin:0">No confirmed bench news for GW${news.gameweek} yet.</p><p class="note" style="text-align:left;margin:8px 0 0">${news.note} Last checked: ${news.updated}.</p></div>`;
+    return;
+  }
+  const badgeFor = s => ({ bench: '<span class="flag f-i">🚨 ON THE BENCH</span>', start: '<span class="flag f-d" style="background:#0a7d3b;color:#fff">✅ STARTS</span>', back: '<span class="flag" style="background:#0a7d3b;color:#fff">✅ BACK</span>', doubt: '<span class="flag f-d">❓ DOUBT</span>' }[s] || '');
+  out.innerHTML = news.items.map(it => {
+    const p = B.elements.find(x => x.web_name === it.player);
+    const img = p ? `<img class="face" src="${photoOf(p)}" onerror="this.onerror=null;this.src='${shirtOf(p)}'" alt="">` : '';
+    const shirtLine = p ? `${shirtImg(p)}<b>${it.player}</b> (${teams[p.team].short_name})` : `<b>${it.player}</b>`;
+    return `<div class="newscard">${img}<div><div>${shirtLine} ${badgeFor(it.status)}</div><div class="hd">${it.headline}</div><div class="src">Source: ${it.source} · ${it.time}</div></div></div>`;
+  }).join('') + `<p class="note" style="text-align:left">${news.note} Last checked: ${news.updated}.</p>`;
+}
+async function renderBench() {
+  const out = $('#benchOut');
+  try {
+    const [fixtures, live] = await Promise.all([api('/api/fixtures/' + currentGW), api('/api/live/' + currentGW)]);
+    const startedTeams = new Set();
+    for (const f of fixtures) if (f.started) { startedTeams.add(f.team_h); startedTeams.add(f.team_a); }
+    if (!startedTeams.size) {
+      out.innerHTML = `<div class="side"><p style="margin:0">No matches have kicked off yet in GW${currentGW}. The confirmed benches appear here automatically as soon as the first match starts — keep this page open, it re-checks every 30 seconds.</p></div>`;
+      return;
+    }
+    const liveById = {}; for (const e of live.elements) liveById[e.id] = e;
+    const benched = [], cameOn = [];
+    for (const p of B.elements) {
+      if (!startedTeams.has(p.team)) continue;
+      if (parseFloat(p.selected_by_percent) < 2) continue; // popular players only
+      const s = liveById[p.id] && liveById[p.id].stats; if (!s) continue;
+      if (s.starts === 0 && s.minutes === 0) benched.push(p);
+      else if (s.starts === 0 && s.minutes > 0) cameOn.push(p);
+    }
+    benched.sort((a, b) => parseFloat(b.selected_by_percent) - parseFloat(a.selected_by_percent));
+    cameOn.sort((a, b) => parseFloat(b.selected_by_percent) - parseFloat(a.selected_by_percent));
+    const card = (p, tag) => {
+      const sig = tag + p.id, isNew = benchLoaded && !benchPrev[sig]; benchPrev[sig] = 1;
+      return `<div class="newscard${isNew ? ' flash' : ''}"><img class="face" src="${photoOf(p)}" onerror="this.onerror=null;this.src='${shirtOf(p)}'" alt=""><div><div>${shirtImg(p)}<b>${p.web_name}</b> (${teams[p.team].short_name}) ${tag === 'bench' ? '<span class="flag f-i">🚨 DID NOT START</span>' : '<span class="flag f-d">↪️ CAME ON AS SUB</span>'}</div><div class="src">Owned by ${p.selected_by_percent}% of managers</div></div></div>`;
+    };
+    benchLoaded = true;
+    out.innerHTML = `<p class="note" style="text-align:left"><span style="color:var(--green)">● LIVE</span> — GW${currentGW} official lineups, re-checked every 30 seconds. Last checked <b>${new Date().toLocaleTimeString()}</b>.</p>`
+      + (benched.length ? benched.map(p => card(p, 'bench')).join('') : '<div class="side"><p style="margin:0">No popular player has been benched so far in the matches that started. 🎉</p></div>')
+      + (cameOn.length ? `<h3 style="margin:16px 0 8px">Came on as substitutes</h3>` + cameOn.map(p => card(p, 'sub')).join('') : '');
+  } catch (e) { out.innerHTML = '<div class="err">Confirmed benches could not load right now — retrying…</div>'; }
 }
 
 // ---------- Statistico & Leagues ----------
@@ -204,8 +328,13 @@ $('#goLeague').onclick = async () => {
 // Tabs
 document.querySelectorAll('nav button').forEach(b => b.onclick = async () => {
   document.querySelectorAll('nav button').forEach(x => x.classList.toggle('active', x === b));
-  for (const t of ['live', 'picks', 'statistico', 'leagues']) $('#tab-' + t).hidden = t !== b.dataset.tab;
+  for (const t of ['live', 'picks', 'injuries', 'teamnews', 'fixtures', 'statistico', 'leagues']) $('#tab-' + t).hidden = t !== b.dataset.tab;
   if (b.dataset.tab === 'picks' && !renderPicks.done) { renderPicks.done = true; try { await renderPicks(); } catch (e) { $('#captains').innerHTML = '<div class="err">Picks could not load right now.</div>'; } }
+  if (injTimer) { clearInterval(injTimer); injTimer = null; }
+  if (newsTimer) { clearInterval(newsTimer); newsTimer = null; }
+  if (b.dataset.tab === 'injuries') { try { await renderInjuries(); } catch (e) { /* handled inside */ } injTimer = setInterval(renderInjuries, 30000); }
+  if (b.dataset.tab === 'fixtures') { try { await renderFixtures(); } catch (e) { /* handled inside */ } }
+  if (b.dataset.tab === 'teamnews') { try { await renderNewsFeed(); await renderBench(); } catch (e) { /* handled inside */ } newsTimer = setInterval(renderBench, 30000); }
 });
 
 // Auto refresh

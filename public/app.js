@@ -14,7 +14,9 @@ async function loadBootstrap() {
   B = await api('/api/bootstrap');
   for (const t of B.teams) teams[t.id] = t;
   for (const e of B.elements) players[e.id] = e;
-  const cur = B.events.find(e => e.is_current) || B.events.find(e => !e.finished) || B.events[B.events.length - 1];
+  let cur = B.events.find(e => e.is_current) || B.events.find(e => !e.finished) || B.events[B.events.length - 1];
+  // When the current gameweek is fully finished, open on the next gameweek instead.
+  if (cur.finished) { const nxt = B.events.find(e => !e.finished); if (nxt) cur = nxt; }
   currentGW = cur.id; selGW = currentGW;
   const gwEl = $('#gws');
   gwEl.innerHTML = B.events.map(e => `<button data-gw="${e.id}" class="${e.id === selGW ? 'active' : ''}">GW ${e.id}</button>`).join('');
@@ -29,7 +31,10 @@ async function refresh() {
     renderMatches(fixtures, pts, bps);
     if (detailFixture) renderDetail(detailFixture, fixtures, live, pts, bps, mins);
     lastUpdate = Date.now();
-    $('#status').textContent = selGW === currentGW ? '● LIVE — Gameweek ' + selGW : 'Gameweek ' + selGW;
+    const anyStarted = fixtures.some(f => f.started);
+    $('#status').textContent = selGW === currentGW
+      ? (anyStarted ? '● LIVE — Gameweek ' + selGW : 'Gameweek ' + selGW + ' — starts ' + new Date(B.events.find(e => e.id === selGW).deadline_time).toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' }))
+      : 'Gameweek ' + selGW;
   } catch (e) { $('#status').textContent = 'Could not load data — retrying…'; }
 }
 

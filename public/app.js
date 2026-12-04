@@ -107,7 +107,7 @@ function renderDetail(fid, fixtures, live, pts, bpsMap, mins) {
 }
 
 // ---------- Live Games (scores, minutes, scorers + official watch link) ----------
-let gamesTimer = null, gamesDay = 0, gamesPrev = {}, gamesLoaded = false;
+let gamesTimer = null, gamesDay = 'next', gamesPrev = {}, gamesLoaded = false;
 function scorersOf(f, side) {
   const st = (f.stats || []).find(s => s.identifier === 'goals_scored');
   if (!st) return [];

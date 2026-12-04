@@ -111,11 +111,21 @@ async function renderGames() {
   const out = $('#gamesOut');
   try {
     const all = await api('/api/fixtures-all');
-    const dayKey = d => d.getFullYear() + '-' + d.getMonth() + '-' + d.getDate();
-    const target = new Date(); target.setDate(target.getDate() + gamesDay);
-    const list = all.filter(f => f.kickoff_time && dayKey(new Date(f.kickoff_time)) === dayKey(target))
-      .sort((a, b) => new Date(a.kickoff_time) - new Date(b.kickoff_time));
-    const label = gamesDay === 0 ? 'today' : gamesDay === -1 ? 'yesterday' : 'tomorrow';
+    let list, label;
+    if (gamesDay === 'next') {
+      const nxt = (B.events.find(e => !e.finished) || B.events[B.events.length - 1]).id;
+      list = all.filter(f => f.event === nxt)
+        .sort((a, b) => new Date(a.kickoff_time) - new Date(b.kickoff_time));
+      label = 'in Gameweek ' + nxt;
+      if (list.length) out.dataset.gwTitle = '📅 Gameweek ' + nxt + ' — all matches, with dates & times';
+    } else {
+      const dayKey = d => d.getFullYear() + '-' + d.getMonth() + '-' + d.getDate();
+      const target = new Date(); target.setDate(target.getDate() + gamesDay);
+      list = all.filter(f => f.kickoff_time && dayKey(new Date(f.kickoff_time)) === dayKey(target))
+        .sort((a, b) => new Date(a.kickoff_time) - new Date(b.kickoff_time));
+      label = gamesDay === 0 ? 'today' : gamesDay === -1 ? 'yesterday' : 'tomorrow';
+      delete out.dataset.gwTitle;
+    }
     if (!list.length) { out.innerHTML = `<div class="side"><p style="margin:0">No Premier League matches ${label}. ⚽</p></div>`; return; }
     const cards = list.map(f => {
       const h = teams[f.team_h], a = teams[f.team_a];
@@ -139,11 +149,11 @@ async function renderGames() {
         <div style="text-align:center;padding:0 0 10px"><a href="https://www.beinsports.com/en/live" target="_blank" rel="noopener" style="display:inline-block;background:var(--purple);color:#fff;text-decoration:none;font-weight:800;font-size:13px;border-radius:999px;padding:7px 16px">📺 Watch on beIN Sports</a><div style="font-size:11.5px;color:var(--muted);margin-top:5px">📅 ${new Date(f.kickoff_time).toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' })} · GW${f.event} · Official Premier League broadcaster for our region</div></div></div>`;
     }).join('');
     gamesLoaded = true;
-    out.innerHTML = `<p class="note" style="text-align:left"><span style="color:var(--green)">● LIVE</span> — re-checked every 30 seconds. Last checked <b>${new Date().toLocaleTimeString()}</b>.</p>` + cards;
+    out.innerHTML = (out.dataset.gwTitle ? `<h3 style="margin:4px 0 10px">${out.dataset.gwTitle}</h3>` : '') + `<p class="note" style="text-align:left"><span style="color:var(--green)">● LIVE</span> — re-checked every 30 seconds. Last checked <b>${new Date().toLocaleTimeString()}</b>.</p>` + cards;
   } catch (e) { out.innerHTML = '<div class="err">Live games could not load right now — retrying…</div>'; }
 }
 document.querySelectorAll('#gamesDays button').forEach(b => b.onclick = () => {
-  gamesDay = +b.dataset.day;
+  gamesDay = b.dataset.day === 'next' ? 'next' : +b.dataset.day;
   document.querySelectorAll('#gamesDays button').forEach(x => x.classList.toggle('active', x === b));
   renderGames();
 });
@@ -291,7 +301,9 @@ async function renderFixtures() {
       (byTeam[f.team_h] = byTeam[f.team_h] || {})[f.event] = [...((byTeam[f.team_h] || {})[f.event] || []), { txt: teams[f.team_a].short_name + ' (H)', diff: f.team_h_difficulty }];
       (byTeam[f.team_a] = byTeam[f.team_a] || {})[f.event] = [...((byTeam[f.team_a] || {})[f.event] || []), { txt: teams[f.team_h].short_name + ' (A)', diff: f.team_a_difficulty }];
     }
-    const gws = []; for (let g = currentGW; g <= 38; g++) gws.push(g);
+    // Start from the first unfinished gameweek: when a week finishes, the table moves on to the new week by itself.
+    const fdrFrom = (B.events.find(e => !e.finished) || B.events[B.events.length - 1]).id;
+    const gws = []; for (let g = fdrFrom; g <= 38; g++) gws.push(g);
     const head = `<tr><th style="text-align:left">Team</th>${gws.map(g => `<th>GW${g}</th>`).join('')}</tr>`;
     const rows = Object.values(teams).sort((a, b) => a.name.localeCompare(b.name)).map(t => {
       // Double gameweeks merge into one cell showing both opponents.

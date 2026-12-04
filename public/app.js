@@ -136,7 +136,7 @@ async function renderGames() {
         <div class="score">${score}<small>${status}</small></div>
         <div class="team right"><span>${a.name}</span><img src="${badge(a)}" alt=""></div></div>
         ${scorers}
-        <div style="text-align:center;padding:0 0 10px"><a href="https://www.beinsports.com/en/live" target="_blank" rel="noopener" style="display:inline-block;background:var(--purple);color:#fff;text-decoration:none;font-weight:800;font-size:13px;border-radius:999px;padding:7px 16px">📺 Watch on beIN Sports</a><div style="font-size:11px;color:var(--muted);margin-top:5px">GW${f.event} · Official Premier League broadcaster for our region</div></div></div>`;
+        <div style="text-align:center;padding:0 0 10px"><a href="https://www.beinsports.com/en/live" target="_blank" rel="noopener" style="display:inline-block;background:var(--purple);color:#fff;text-decoration:none;font-weight:800;font-size:13px;border-radius:999px;padding:7px 16px">📺 Watch on beIN Sports</a><div style="font-size:11.5px;color:var(--muted);margin-top:5px">📅 ${new Date(f.kickoff_time).toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' })} · GW${f.event} · Official Premier League broadcaster for our region</div></div></div>`;
     }).join('');
     gamesLoaded = true;
     out.innerHTML = `<p class="note" style="text-align:left"><span style="color:var(--green)">● LIVE</span> — re-checked every 30 seconds. Last checked <b>${new Date().toLocaleTimeString()}</b>.</p>` + cards;

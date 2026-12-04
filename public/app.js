@@ -57,7 +57,8 @@ function renderMatches(fixtures, pts, bpsMap) {
     const key = f.id, flash = lastScores[key] !== undefined && lastScores[key] !== score ? ' flash' : '';
     lastScores[key] = score;
     const bon = bonusFor(f, bpsMap).map(b => `<span>${shirtImg(players[b.id])}<b>${b.bonus}</b> ${players[b.id].web_name} (${b.bps})</span>`).join('');
-    const when = new Date(f.kickoff_time).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+    const ko = new Date(f.kickoff_time);
+    const when = ko.toLocaleDateString([], { day: 'numeric', month: 'short' }) + '<br>' + ko.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
     return `<div class="match${flash}" data-fid="${f.id}"><div class="row">
       <div class="team"><img src="${badge(h)}" alt=""><span>${h.name}</span></div>
       <div class="score">${score}<small>${f.finished ? 'Full time' : f.started ? 'LIVE' : when}</small></div>

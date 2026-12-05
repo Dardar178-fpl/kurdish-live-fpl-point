@@ -493,4 +493,7 @@ if (shareBtn) shareBtn.addEventListener('click', async () => {
 
 // Auto refresh
 setInterval(() => { $('#updated').textContent = lastUpdate ? 'Updated ' + Math.max(0, Math.round((Date.now() - lastUpdate) / 1000)) + 's ago' : '—'; }, 1000);
-(async () => { try { await loadBootstrap(); await refresh(); setInterval(refresh, 10000); const st = savedTab(); if (st !== 'live') openTab(st); } catch (e) { $('#status').textContent = 'Could not load — check connection'; } })();
+// Live refresh: 10s while daily Cloudflare usage is comfortable. Daryan's rule (2026-12-06):
+// when the day's Requests usage gets close to 60% (60,000 / 100,000), flip this to 30000.
+const LIVE_REFRESH_MS = 10000;
+(async () => { try { await loadBootstrap(); await refresh(); setInterval(refresh, LIVE_REFRESH_MS); const st = savedTab(); if (st !== 'live') openTab(st); } catch (e) { $('#status').textContent = 'Could not load — check connection'; } })();

@@ -290,14 +290,14 @@ async function renderInjuries() {
     let checkedCards = '';
     try {
       const nj = await (await fetch('/news.json')).json();
-      const outs = (nj.items || []).filter(it => it.status === 'out');
+      // Injured only on this page — suspended players are published on Team News instead.
+      const outs = (nj.items || []).filter(it => it.status === 'out' && !/suspend/i.test(it.headline + ' ' + it.source));
       if (outs.length) {
-        checkedCards = `<h3 style="margin:14px 0 8px">🚨 Checked injury &amp; suspension news — GW${nj.gameweek}</h3>` + outs.map(it => {
+        checkedCards = `<h3 style="margin:14px 0 8px">🚨 Checked injury news — GW${nj.gameweek}</h3>` + outs.map(it => {
           const p = fresh.elements.find(x => x.web_name === it.player);
           const img = p ? `<img class="face" src="${photoOf(p)}" onerror="this.onerror=null;this.src='${shirtOf(p)}'" alt="">` : '';
           const shirtLine = p ? `${shirtImg(p)}<b>${it.player}</b> (${tmap[p.team].short_name})` : `<b>${it.player}</b>`;
-          const outBadge = /suspend/i.test(it.headline + ' ' + it.source) ? '<span class="flag f-s">⛔ SUSPENDED</span>' : '<span class="flag f-i">🚨 OUT — INJURED</span>';
-          return `<div class="newscard">${img}<div><div>${shirtLine} ${outBadge}</div><div class="hd">${it.headline}</div><div class="src">Source: ${it.source} · ${it.time}</div></div></div>`;
+          return `<div class="newscard">${img}<div><div>${shirtLine} <span class="flag f-i">🚨 OUT — INJURED</span></div><div class="hd">${it.headline}</div><div class="src">Source: ${it.source} · ${it.time}</div></div></div>`;
         }).join('') + `<p class="note" style="text-align:left">Checked by our team from press conferences and the platforms. The automatic official list is below.</p>`;
       }
     } catch (e) { /* news file unavailable — the automatic table still shows */ }
@@ -347,18 +347,21 @@ async function renderNewsFeed() {
   let news = null;
   try { news = await (await fetch('/news.json')).json(); } catch (e) { /* no news file yet */ }
   if (!news) { out.innerHTML = '<p class="note" style="text-align:left">No news file yet.</p>'; return; }
-  // Injury & suspension stories (status "out") live on the Injuries page — this feed is bench/starting news only.
-  const items = (news.items || []).filter(it => it.status !== 'out');
+  // Injured players (status "out", not suspended) live on the Injuries page.
+  // Suspended players appear here, in their own group at the bottom (under Back).
+  const isSusp = it => it.status === 'suspended' || (it.status === 'out' && /suspend/i.test(it.headline + ' ' + it.source));
+  const items = (news.items || []).filter(it => it.status !== 'out' || isSusp(it));
   if (!items.length) {
     out.innerHTML = `<div class="side"><p style="margin:0">No confirmed bench news for GW${news.gameweek} yet.</p><p class="note" style="text-align:left;margin:8px 0 0">${news.note} Last checked: ${news.updated}.</p></div>`;
     return;
   }
-  const badgeFor = s => ({ bench: '<span class="flag f-i">🚨 ON THE BENCH</span>', start: '<span class="flag f-d" style="background:#0a7d3b;color:#fff">✅ STARTS</span>', back: '<span class="flag" style="background:#0a7d3b;color:#fff">✅ BACK</span>', doubt: '<span class="flag f-d">❓ DOUBT</span>' }[s] || '');
+  const badgeFor = s => ({ bench: '<span class="flag f-i">🚨 ON THE BENCH</span>', start: '<span class="flag f-d" style="background:#0a7d3b;color:#fff">✅ STARTS</span>', back: '<span class="flag" style="background:#0a7d3b;color:#fff">✅ BACK</span>', doubt: '<span class="flag f-d">❓ DOUBT</span>', suspended: '<span class="flag f-s">⛔ SUSPENDED</span>' }[s] || '');
+  const groupOf = it => isSusp(it) ? 'suspended' : it.status;
   const cardFor = it => {
     const p = B.elements.find(x => x.web_name === it.player);
     const img = p ? `<img class="face" src="${photoOf(p)}" onerror="this.onerror=null;this.src='${shirtOf(p)}'" alt="">` : '';
     const shirtLine = p ? `${shirtImg(p)}<b>${it.player}</b> (${teams[p.team].short_name})` : `<b>${it.player}</b>`;
-    return `<div class="newscard">${img}<div><div>${shirtLine} ${badgeFor(it.status)}</div><div class="hd">${it.headline}</div><div class="src">Source: ${it.source} · ${it.time}</div></div></div>`;
+    return `<div class="newscard">${img}<div><div>${shirtLine} ${badgeFor(groupOf(it))}</div><div class="hd">${it.headline}</div><div class="src">Source: ${it.source} · ${it.time}</div></div></div>`;
   };
   // Grouped like a table: one headed section per status — bench, starts, doubts, back.
   const groups = [
@@ -366,9 +369,10 @@ async function renderNewsFeed() {
     ['start', '✅ Starts'],
     ['doubt', '❓ Doubts — may not start'],
     ['back', '✅ Back — available again'],
+    ['suspended', '⛔ Suspended'],
   ];
   out.innerHTML = groups.map(([st, title]) => {
-    const g = items.filter(it => it.status === st);
+    const g = items.filter(it => groupOf(it) === st);
     if (!g.length) return '';
     return `<h3 style="margin:16px 0 8px">${title} <span style="color:var(--muted);font-size:13px">(${g.length})</span></h3>` + g.map(cardFor).join('');
   }).join('') + `<p class="note" style="text-align:left">${news.note} Last checked: ${news.updated}.</p>`;

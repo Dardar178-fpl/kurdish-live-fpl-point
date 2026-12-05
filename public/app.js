@@ -296,7 +296,8 @@ async function renderInjuries() {
           const p = fresh.elements.find(x => x.web_name === it.player);
           const img = p ? `<img class="face" src="${photoOf(p)}" onerror="this.onerror=null;this.src='${shirtOf(p)}'" alt="">` : '';
           const shirtLine = p ? `${shirtImg(p)}<b>${it.player}</b> (${tmap[p.team].short_name})` : `<b>${it.player}</b>`;
-          return `<div class="newscard">${img}<div><div>${shirtLine} <span class="flag f-i">🚨 OUT</span></div><div class="hd">${it.headline}</div><div class="src">Source: ${it.source} · ${it.time}</div></div></div>`;
+          const outBadge = /suspend/i.test(it.headline + ' ' + it.source) ? '<span class="flag f-s">⛔ SUSPENDED</span>' : '<span class="flag f-i">🚨 OUT — INJURED</span>';
+          return `<div class="newscard">${img}<div><div>${shirtLine} ${outBadge}</div><div class="hd">${it.headline}</div><div class="src">Source: ${it.source} · ${it.time}</div></div></div>`;
         }).join('') + `<p class="note" style="text-align:left">Checked by our team from press conferences and the platforms. The automatic official list is below.</p>`;
       }
     } catch (e) { /* news file unavailable — the automatic table still shows */ }

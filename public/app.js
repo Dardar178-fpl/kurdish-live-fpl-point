@@ -459,12 +459,13 @@ async function openTab(name) {
   if (b.dataset.tab === 'teamnews') { try { await renderNewsFeed(); await renderBench(); } catch (e) { /* handled inside */ } newsTimer = setInterval(renderBench, 30000); }
 }
 document.querySelectorAll('nav button').forEach(b => b.onclick = () => openTab(b.dataset.tab));
-// On load, restore the tab the visitor was on (from the URL hash, else saved tab).
-(() => {
+// The saved tab is restored in the init below, AFTER the FPL data has loaded —
+// restoring earlier made the restored page sit on "Loading…" with no data yet.
+function savedTab() {
   let start = (location.hash || '').replace('#', '');
   if (!TABNAMES.includes(start)) { try { start = localStorage.getItem('klfp-tab') || ''; } catch (e) { start = ''; } }
-  if (TABNAMES.includes(start) && start !== 'live') openTab(start);
-})();
+  return TABNAMES.includes(start) ? start : 'live';
+}
 
 // Share button — native share sheet on phones, copy-link fallback elsewhere
 const shareBtn = $('#shareBtn');
@@ -481,4 +482,4 @@ if (shareBtn) shareBtn.addEventListener('click', async () => {
 
 // Auto refresh
 setInterval(() => { $('#updated').textContent = lastUpdate ? 'Updated ' + Math.max(0, Math.round((Date.now() - lastUpdate) / 1000)) + 's ago' : '—'; }, 1000);
-(async () => { try { await loadBootstrap(); await refresh(); setInterval(refresh, 10000); } catch (e) { $('#status').textContent = 'Could not load — check connection'; } })();
+(async () => { try { await loadBootstrap(); await refresh(); setInterval(refresh, 10000); const st = savedTab(); if (st !== 'live') openTab(st); } catch (e) { $('#status').textContent = 'Could not load — check connection'; } })();

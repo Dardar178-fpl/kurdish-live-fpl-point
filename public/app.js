@@ -353,11 +353,23 @@ async function renderNewsFeed() {
     return;
   }
   const badgeFor = s => ({ bench: '<span class="flag f-i">🚨 ON THE BENCH</span>', start: '<span class="flag f-d" style="background:#0a7d3b;color:#fff">✅ STARTS</span>', back: '<span class="flag" style="background:#0a7d3b;color:#fff">✅ BACK</span>', doubt: '<span class="flag f-d">❓ DOUBT</span>' }[s] || '');
-  out.innerHTML = items.map(it => {
+  const cardFor = it => {
     const p = B.elements.find(x => x.web_name === it.player);
     const img = p ? `<img class="face" src="${photoOf(p)}" onerror="this.onerror=null;this.src='${shirtOf(p)}'" alt="">` : '';
     const shirtLine = p ? `${shirtImg(p)}<b>${it.player}</b> (${teams[p.team].short_name})` : `<b>${it.player}</b>`;
     return `<div class="newscard">${img}<div><div>${shirtLine} ${badgeFor(it.status)}</div><div class="hd">${it.headline}</div><div class="src">Source: ${it.source} · ${it.time}</div></div></div>`;
+  };
+  // Grouped like a table: one headed section per status — bench, starts, doubts, back.
+  const groups = [
+    ['bench', '🚨 On the bench'],
+    ['start', '✅ Starts'],
+    ['doubt', '❓ Doubts — may not start'],
+    ['back', '✅ Back — available again'],
+  ];
+  out.innerHTML = groups.map(([st, title]) => {
+    const g = items.filter(it => it.status === st);
+    if (!g.length) return '';
+    return `<h3 style="margin:16px 0 8px">${title} <span style="color:var(--muted);font-size:13px">(${g.length})</span></h3>` + g.map(cardFor).join('');
   }).join('') + `<p class="note" style="text-align:left">${news.note} Last checked: ${news.updated}.</p>`;
 }
 async function renderBench() {

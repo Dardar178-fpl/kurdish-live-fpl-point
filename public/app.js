@@ -439,10 +439,16 @@ $('#goLeague').onclick = async () => {
   } catch (e) { out.innerHTML = `<div class="err">Could not load that league. Check the ID — it must be a public classic league.</div>`; }
 };
 
-// Tabs
-document.querySelectorAll('nav button').forEach(b => b.onclick = async () => {
+// Tabs — the open tab is remembered (URL hash + localStorage), so refreshing the
+// browser keeps you on the same page instead of bouncing back to Live Points.
+const TABNAMES = ['live', 'games', 'picks', 'injuries', 'teamnews', 'fixtures', 'statistico', 'leagues'];
+async function openTab(name) {
+  const b = document.querySelector(`nav button[data-tab="${name}"]`);
+  if (!b) return;
   document.querySelectorAll('nav button').forEach(x => x.classList.toggle('active', x === b));
-  for (const t of ['live', 'games', 'picks', 'injuries', 'teamnews', 'fixtures', 'statistico', 'leagues']) $('#tab-' + t).hidden = t !== b.dataset.tab;
+  try { localStorage.setItem('klfp-tab', name); } catch (e) { /* private mode */ }
+  try { history.replaceState(null, '', '#' + name); } catch (e) { /* ignore */ }
+  for (const t of TABNAMES) $('#tab-' + t).hidden = t !== b.dataset.tab;
   if (b.dataset.tab === 'picks' && !renderPicks.done) { renderPicks.done = true; try { await renderPicks(); } catch (e) { $('#captains').innerHTML = '<div class="err">Picks could not load right now.</div>'; } }
   if (injTimer) { clearInterval(injTimer); injTimer = null; }
   if (newsTimer) { clearInterval(newsTimer); newsTimer = null; }
@@ -451,7 +457,14 @@ document.querySelectorAll('nav button').forEach(b => b.onclick = async () => {
   if (b.dataset.tab === 'injuries') { try { await renderInjuries(); } catch (e) { /* handled inside */ } injTimer = setInterval(renderInjuries, 30000); }
   if (b.dataset.tab === 'fixtures') { try { await renderFixtures(); } catch (e) { /* handled inside */ } }
   if (b.dataset.tab === 'teamnews') { try { await renderNewsFeed(); await renderBench(); } catch (e) { /* handled inside */ } newsTimer = setInterval(renderBench, 30000); }
-});
+}
+document.querySelectorAll('nav button').forEach(b => b.onclick = () => openTab(b.dataset.tab));
+// On load, restore the tab the visitor was on (from the URL hash, else saved tab).
+(() => {
+  let start = (location.hash || '').replace('#', '');
+  if (!TABNAMES.includes(start)) { try { start = localStorage.getItem('klfp-tab') || ''; } catch (e) { start = ''; } }
+  if (TABNAMES.includes(start) && start !== 'live') openTab(start);
+})();
 
 // Share button — native share sheet on phones, copy-link fallback elsewhere
 const shareBtn = $('#shareBtn');

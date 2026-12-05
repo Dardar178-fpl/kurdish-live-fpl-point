@@ -350,7 +350,18 @@ async function renderNewsFeed() {
   // Injured players (status "out", not suspended) live on the Injuries page.
   // Suspended players appear here, in their own group at the bottom (under Back).
   const isSusp = it => it.status === 'suspended' || (it.status === 'out' && /suspend/i.test(it.headline + ' ' + it.source));
-  const items = (news.items || []).filter(it => it.status !== 'out' || isSusp(it));
+  let items = (news.items || []).filter(it => it.status !== 'out' || isSusp(it));
+  // Reality check (Daryan's rule): once the live feed shows a "doubt" or "bench" player
+  // actually STARTED his match, the news went the opposite way — remove his card at once.
+  try {
+    const live = await api('/api/live/' + currentGW);
+    const startedIds = new Set(live.elements.filter(e => e.stats && e.stats.starts === 1).map(e => e.id));
+    if (startedIds.size) items = items.filter(it => {
+      if (it.status !== 'doubt' && it.status !== 'bench') return true;
+      const p = B.elements.find(x => x.web_name === it.player);
+      return !(p && startedIds.has(p.id));
+    });
+  } catch (e) { /* live feed unavailable — show the published news as-is */ }
   if (!items.length) {
     out.innerHTML = `<div class="side"><p style="margin:0">No confirmed bench news for GW${news.gameweek} yet.</p><p class="note" style="text-align:left;margin:8px 0 0">${news.note} Last checked: ${news.updated}.</p></div>`;
     return;
@@ -456,7 +467,7 @@ async function openTab(name) {
   if (b.dataset.tab === 'games') { try { await renderGames(); } catch (e) { /* handled inside */ } gamesTimer = setInterval(renderGames, 30000); }
   if (b.dataset.tab === 'injuries') { try { await renderInjuries(); } catch (e) { /* handled inside */ } injTimer = setInterval(renderInjuries, 30000); }
   if (b.dataset.tab === 'fixtures') { try { await renderFixtures(); } catch (e) { /* handled inside */ } }
-  if (b.dataset.tab === 'teamnews') { try { await renderNewsFeed(); await renderBench(); } catch (e) { /* handled inside */ } newsTimer = setInterval(renderBench, 30000); }
+  if (b.dataset.tab === 'teamnews') { try { await renderNewsFeed(); await renderBench(); } catch (e) { /* handled inside */ } newsTimer = setInterval(async () => { try { await renderNewsFeed(); } catch (e) { /* keep last render */ } try { await renderBench(); } catch (e) { /* handled inside */ } }, 30000); }
 }
 document.querySelectorAll('nav button').forEach(b => b.onclick = () => openTab(b.dataset.tab));
 // The saved tab is restored in the init below, AFTER the FPL data has loaded —

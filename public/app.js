@@ -286,7 +286,21 @@ async function renderInjuries() {
       <td>${e.news || '—'}</td></tr>`;
     }).join('');
     injPrev.loaded = true; injLastCheck = Date.now();
-    out.innerHTML = `<p class="note" style="text-align:left"><span style="color:var(--green)">● LIVE</span> — this page re-checks FPL automatically every 30 seconds while you keep it open. Last checked <b id="injWhen">${new Date(injLastCheck).toLocaleTimeString()}</b>. Any row that <b>flashes</b> just changed — a status, a chance % or the news was updated by FPL.</p><div class="statgrid">
+    // Checked injury & suspension stories from news.json (status "out") — published here, with real photos.
+    let checkedCards = '';
+    try {
+      const nj = await (await fetch('/news.json')).json();
+      const outs = (nj.items || []).filter(it => it.status === 'out');
+      if (outs.length) {
+        checkedCards = `<h3 style="margin:14px 0 8px">🚨 Checked injury &amp; suspension news — GW${nj.gameweek}</h3>` + outs.map(it => {
+          const p = fresh.elements.find(x => x.web_name === it.player);
+          const img = p ? `<img class="face" src="${photoOf(p)}" onerror="this.onerror=null;this.src='${shirtOf(p)}'" alt="">` : '';
+          const shirtLine = p ? `${shirtImg(p)}<b>${it.player}</b> (${tmap[p.team].short_name})` : `<b>${it.player}</b>`;
+          return `<div class="newscard">${img}<div><div>${shirtLine} <span class="flag f-i">🚨 OUT</span></div><div class="hd">${it.headline}</div><div class="src">Source: ${it.source} · ${it.time}</div></div></div>`;
+        }).join('') + `<p class="note" style="text-align:left">Checked by our team from press conferences and the platforms. The automatic official list is below.</p>`;
+      }
+    } catch (e) { /* news file unavailable — the automatic table still shows */ }
+    out.innerHTML = `<p class="note" style="text-align:left"><span style="color:var(--green)">● LIVE</span> — this page re-checks FPL automatically every 30 seconds while you keep it open. Last checked <b id="injWhen">${new Date(injLastCheck).toLocaleTimeString()}</b>. Any row that <b>flashes</b> just changed — a status, a chance % or the news was updated by FPL.</p>${checkedCards}<div class="statgrid">
       <div class="stat"><b>${counts.i}</b><span>🤕 Injured (popular)</span></div>
       <div class="stat"><b>${counts.d}</b><span>❓ Doubtful</span></div>
       <div class="stat"><b>${counts.s}</b><span>⛔ Suspended (popular)</span></div>
@@ -332,12 +346,14 @@ async function renderNewsFeed() {
   let news = null;
   try { news = await (await fetch('/news.json')).json(); } catch (e) { /* no news file yet */ }
   if (!news) { out.innerHTML = '<p class="note" style="text-align:left">No news file yet.</p>'; return; }
-  if (!news.items || !news.items.length) {
+  // Injury & suspension stories (status "out") live on the Injuries page — this feed is bench/starting news only.
+  const items = (news.items || []).filter(it => it.status !== 'out');
+  if (!items.length) {
     out.innerHTML = `<div class="side"><p style="margin:0">No confirmed bench news for GW${news.gameweek} yet.</p><p class="note" style="text-align:left;margin:8px 0 0">${news.note} Last checked: ${news.updated}.</p></div>`;
     return;
   }
   const badgeFor = s => ({ bench: '<span class="flag f-i">🚨 ON THE BENCH</span>', start: '<span class="flag f-d" style="background:#0a7d3b;color:#fff">✅ STARTS</span>', back: '<span class="flag" style="background:#0a7d3b;color:#fff">✅ BACK</span>', doubt: '<span class="flag f-d">❓ DOUBT</span>' }[s] || '');
-  out.innerHTML = news.items.map(it => {
+  out.innerHTML = items.map(it => {
     const p = B.elements.find(x => x.web_name === it.player);
     const img = p ? `<img class="face" src="${photoOf(p)}" onerror="this.onerror=null;this.src='${shirtOf(p)}'" alt="">` : '';
     const shirtLine = p ? `${shirtImg(p)}<b>${it.player}</b> (${teams[p.team].short_name})` : `<b>${it.player}</b>`;

@@ -119,7 +119,7 @@ async function renderGames() {
     const all = await api('/api/fixtures-all');
     let list, label;
     if (gamesDay === 'next') {
-      const nxt = (B.events.find(e => !e.finished) || B.events[B.events.length - 1]).id;
+      const nxt = firstOpenGW(all);
       list = all.filter(f => f.event === nxt)
         .sort((a, b) => new Date(a.kickoff_time) - new Date(b.kickoff_time));
       label = 'in Gameweek ' + nxt;
@@ -175,6 +175,18 @@ function fixtureDifficulty(allFixtures, gwFrom, gwTo) {
   }
   const out = {}; for (const t in sum) out[t] = sum[t] / cnt[t];
   return out;
+}
+function firstOpenGW(all) {
+  // First gameweek that still has a match to play. FPL's own "finished" flag lags hours
+  // behind the final whistle, so a week counts as done when every one of its matches is
+  // finished or provisionally finished (90 minutes played, final score in).
+  let gw = (B.events.find(e => e.is_current) || B.events.find(e => !e.finished) || B.events[B.events.length - 1]).id;
+  while (gw < 38) {
+    const gwFx = all.filter(f => f.event === gw);
+    if (!gwFx.length || gwFx.some(f => !(f.finished || f.finished_provisional))) break;
+    gw++;
+  }
+  return gw;
 }
 function nextFixtureText(allFixtures, gw, teamId) {
   const f = allFixtures.find(x => x.event === gw && (x.team_h === teamId || x.team_a === teamId));
@@ -341,15 +353,8 @@ async function renderFixtures() {
       (byTeam[f.team_h] = byTeam[f.team_h] || {})[f.event] = [...((byTeam[f.team_h] || {})[f.event] || []), { txt: teams[f.team_a].short_name + ' (H)', diff: f.team_h_difficulty }];
       (byTeam[f.team_a] = byTeam[f.team_a] || {})[f.event] = [...((byTeam[f.team_a] || {})[f.event] || []), { txt: teams[f.team_h].short_name + ' (A)', diff: f.team_a_difficulty }];
     }
-    // Start from the first gameweek that still has a match to play. FPL's own "finished" flag
-    // lags hours behind the final whistle, so a week counts as done when every one of its
-    // matches is finished or provisionally finished (90 minutes played, final score in).
-    let fdrFrom = (B.events.find(e => e.is_current) || B.events.find(e => !e.finished) || B.events[B.events.length - 1]).id;
-    while (fdrFrom < 38) {
-      const gwFx = all.filter(f => f.event === fdrFrom);
-      if (!gwFx.length || gwFx.some(f => !(f.finished || f.finished_provisional))) break;
-      fdrFrom++;
-    }
+    // Start from the first gameweek that still has a match to play (see firstOpenGW).
+    const fdrFrom = firstOpenGW(all);
     const gws = []; for (let g = fdrFrom; g <= 38; g++) gws.push(g);
     const head = `<tr><th style="text-align:left">Team</th>${gws.map(g => `<th>GW${g}</th>`).join('')}</tr>`;
     const rows = Object.values(teams).sort((a, b) => a.name.localeCompare(b.name)).map(t => {

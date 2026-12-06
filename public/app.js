@@ -467,7 +467,7 @@ async function renderTable() {
     const rows = Object.values(S).sort((a, b) => b.pts - a.pts || (b.gf - b.ga) - (a.gf - a.ga) || b.gf - a.gf || teams[a.id].name.localeCompare(teams[b.id].name));
     const dots = s => s.form.slice(-5).map(r => `<span class="fdot ${r.toLowerCase()}">${r}</span>`).join('') || '—';
     out.innerHTML = `<p class="note" style="text-align:left"><span style="color:var(--green)">● LIVE</span> — re-checked every 10 seconds. ${anyLive ? '<b>Matches are being played right now — this table uses the live scores.</b>' : 'No matches live right now — the table shows the latest results.'} Last checked <b>${new Date().toLocaleTimeString()}</b>.</p>`
-      + `<div style="overflow-x:auto"><table class="pltable"><tr><th>#</th><th>Team</th><th>P</th><th>W</th><th>D</th><th>L</th><th>GF</th><th>GA</th><th>GD</th><th>Pts</th><th>Form</th></tr>`
+      + `<div class="plwrap"><table class="pltable"><tr><th>#</th><th>Team</th><th>P</th><th>W</th><th>D</th><th>L</th><th>GF</th><th>GA</th><th>GD</th><th>Pts</th><th>Form</th></tr>`
       + rows.map((s, i) => {
           const t = teams[s.id], pos = i + 1;
           const cls = pos <= 4 ? 'ucl' : pos === 5 ? 'uel' : pos >= 18 ? 'rel' : '';

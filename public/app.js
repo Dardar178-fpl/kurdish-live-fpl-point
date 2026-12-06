@@ -316,7 +316,7 @@ async function renderInjuries() {
           const p = fresh.elements.find(x => x.web_name === it.player);
           const img = p ? `<img class="face" src="${photoOf(p)}" onerror="this.onerror=null;this.src='${shirtOf(p)}'" alt="">` : '';
           const shirtLine = p ? `${shirtImg(p)}<b>${it.player}</b> (${tmap[p.team].short_name})` : `<b>${it.player}</b>`;
-          return `<div class="newscard">${img}<div><div>${shirtLine} <span class="flag f-i">🚨 OUT — INJURED</span></div><div class="hd">${it.headline}</div><div class="src">Source: ${it.source} · ${it.time}</div></div></div>`;
+          return `<div class="newscard">${img}<div><div>${shirtLine} <span class="flag f-i">🚨 OUT — INJURED</span> <span class="flag" style="background:#37003c;color:#fff">GW${nj.gameweek}</span></div><div class="hd">${it.headline}</div><div class="src">Source: ${it.source} · ${it.time}</div></div></div>`;
         }).join('') + `<p class="note" style="text-align:left">Checked by our team from press conferences and the platforms. The automatic official list is below.</p>`;
       }
     } catch (e) { /* news file unavailable — the automatic table still shows */ }
@@ -391,7 +391,7 @@ async function renderNewsFeed() {
     const p = B.elements.find(x => x.web_name === it.player);
     const img = p ? `<img class="face" src="${photoOf(p)}" onerror="this.onerror=null;this.src='${shirtOf(p)}'" alt="">` : '';
     const shirtLine = p ? `${shirtImg(p)}<b>${it.player}</b> (${teams[p.team].short_name})` : `<b>${it.player}</b>`;
-    return `<div class="newscard">${img}<div><div>${shirtLine} ${badgeFor(groupOf(it))}</div><div class="hd">${it.headline}</div><div class="src">Source: ${it.source} · ${it.time}</div></div></div>`;
+    return `<div class="newscard">${img}<div><div>${shirtLine} ${badgeFor(groupOf(it))} <span class="flag" style="background:#37003c;color:#fff">GW${news.gameweek}</span></div><div class="hd">${it.headline}</div><div class="src">Source: ${it.source} · ${it.time}</div></div></div>`;
   };
   // Grouped like a table: one headed section per status — bench, starts, doubts, back.
   const groups = [
@@ -401,7 +401,7 @@ async function renderNewsFeed() {
     ['back', '✅ Back — available again'],
     ['suspended', '⛔ Suspended'],
   ];
-  out.innerHTML = groups.map(([st, title]) => {
+  out.innerHTML = `<p class="note" style="text-align:left;margin-top:0">📰 All the news below is for <b>Gameweek ${news.gameweek}</b> — every card is tagged GW${news.gameweek}.</p>` + groups.map(([st, title]) => {
     const g = items.filter(it => groupOf(it) === st);
     if (!g.length) return '';
     return `<h3 style="margin:16px 0 8px">${title} <span style="color:var(--muted);font-size:13px">(${g.length})</span></h3>` + g.map(cardFor).join('');

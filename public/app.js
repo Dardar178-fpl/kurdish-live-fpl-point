@@ -341,8 +341,15 @@ async function renderFixtures() {
       (byTeam[f.team_h] = byTeam[f.team_h] || {})[f.event] = [...((byTeam[f.team_h] || {})[f.event] || []), { txt: teams[f.team_a].short_name + ' (H)', diff: f.team_h_difficulty }];
       (byTeam[f.team_a] = byTeam[f.team_a] || {})[f.event] = [...((byTeam[f.team_a] || {})[f.event] || []), { txt: teams[f.team_h].short_name + ' (A)', diff: f.team_a_difficulty }];
     }
-    // Start from the first unfinished gameweek: when a week finishes, the table moves on to the new week by itself.
-    const fdrFrom = (B.events.find(e => !e.finished) || B.events[B.events.length - 1]).id;
+    // Start from the first gameweek that still has a match to play. FPL's own "finished" flag
+    // lags hours behind the final whistle, so a week counts as done when every one of its
+    // matches is finished or provisionally finished (90 minutes played, final score in).
+    let fdrFrom = (B.events.find(e => e.is_current) || B.events.find(e => !e.finished) || B.events[B.events.length - 1]).id;
+    while (fdrFrom < 38) {
+      const gwFx = all.filter(f => f.event === fdrFrom);
+      if (!gwFx.length || gwFx.some(f => !(f.finished || f.finished_provisional))) break;
+      fdrFrom++;
+    }
     const gws = []; for (let g = fdrFrom; g <= 38; g++) gws.push(g);
     const head = `<tr><th style="text-align:left">Team</th>${gws.map(g => `<th>GW${g}</th>`).join('')}</tr>`;
     const rows = Object.values(teams).sort((a, b) => a.name.localeCompare(b.name)).map(t => {
@@ -454,7 +461,7 @@ async function renderTable() {
       const H = S[f.team_h], A = S[f.team_a], hs = f.team_h_score, as = f.team_a_score;
       H.p++; A.p++; H.gf += hs; H.ga += as; A.gf += as; A.ga += hs;
       if (hs > as) { H.w++; A.l++; H.pts += 3; } else if (hs < as) { A.w++; H.l++; A.pts += 3; } else { H.d++; A.d++; H.pts++; A.pts++; }
-      if (f.finished) { H.form.push(hs > as ? 'W' : hs < as ? 'L' : 'D'); A.form.push(as > hs ? 'W' : as < hs ? 'L' : 'D'); }
+      if (f.finished || f.finished_provisional) { H.form.push(hs > as ? 'W' : hs < as ? 'L' : 'D'); A.form.push(as > hs ? 'W' : as < hs ? 'L' : 'D'); }
       else anyLive = true;
     }
     const rows = Object.values(S).sort((a, b) => b.pts - a.pts || (b.gf - b.ga) - (a.gf - a.ga) || b.gf - a.gf || teams[a.id].name.localeCompare(teams[b.id].name));

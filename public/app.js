@@ -198,6 +198,12 @@ function pickSquad(scoreFn, counts, budget) {
     if (cost + p.now_cost > budget + 30) continue;
     squad.push(p); perTeam[p.team] = (perTeam[p.team] || 0) + 1; cost += p.now_cost; need[p.element_type]--;
   }
+  // Last resort: never return a short squad — fill leftover slots with the cheapest players left.
+  for (const p of [...B.elements].sort((a, b) => a.now_cost - b.now_cost)) {
+    if (!need[p.element_type]) continue;
+    if ((perTeam[p.team] || 0) >= 3 || squad.includes(p)) continue;
+    squad.push(p); perTeam[p.team] = (perTeam[p.team] || 0) + 1; cost += p.now_cost; need[p.element_type]--;
+  }
   return { squad, cost };
 }
 function squadHtml(title, squad, cost, scoreFn, fxFn, bench) {
@@ -225,8 +231,10 @@ async function renderPicks() {
   const played = Math.max(1, currentGW - 1);
   const reliability = p => Math.min(1, (p.minutes || 0) / (played * 90));
   const boost = (list, p) => { if (!list) return 0; const i = list.indexOf(p.web_name); return i < 0 ? 0 : (list.length - i) * 1.1; };
-  const score1 = p => (parseFloat(p.ep_next) || 0) * 2 + parseFloat(p.form) + (6 - (diff1[p.team] || 3)) * 1.2 + reliability(p) * 2 + boost(picks && picks.freeHitCore, p);
-  const score5 = p => parseFloat(p.form) * 1.5 + parseFloat(p.points_per_game) + (6 - (diff5[p.team] || 3)) * 1.5 + reliability(p) * 2 + (parseFloat(p.ep_next) || 0) + boost(picks && picks.wildcardCore, p);
+  // The expert captain ranking steers the model too: the site's #1 captain must never end up benched.
+  const capBoost = p => { if (!picks || !picks.captains) return 0; const i = picks.captains.indexOf(p.web_name); return i < 0 ? 0 : (picks.captains.length - i) * 2; };
+  const score1 = p => (parseFloat(p.ep_next) || 0) * 2 + parseFloat(p.form) + (6 - (diff1[p.team] || 3)) * 1.2 + reliability(p) * 2 + boost(picks && picks.freeHitCore, p) + capBoost(p);
+  const score5 = p => parseFloat(p.form) * 1.5 + parseFloat(p.points_per_game) + (6 - (diff5[p.team] || 3)) * 1.5 + reliability(p) * 2 + (parseFloat(p.ep_next) || 0) + boost(picks && picks.wildcardCore, p) + capBoost(p);
   // Captains: expert consensus order first (from picks.json), with the stats model as backup.
   let caps = [];
   if (picks && picks.captains) caps = picks.captains.map(n => B.elements.find(p => p.web_name === n)).filter(Boolean);
@@ -237,7 +245,13 @@ async function renderPicks() {
   const srcHtml = picks ? `<div class="side" style="margin-top:16px"><h3>Sources checked this week</h3><ul>${picks.sources.map(s => `<li>${s}</li>`).join('')}</ul><p class="note" style="text-align:left">${picks.note} Last collected: ${picks.updated}.</p></div>` : '';
   $('#captains').innerHTML = `<h2>👑 Best Captain Options — GW${gw}</h2><div class="side"><ul>${caps.map((p, i) => `<li>${shirtImg(p)}<b>${i + 1}. ${p.web_name}</b> (${teams[p.team].short_name}) vs ${nextFixtureText(all, gw, p.team)} — Form ${p.form}, expected pts ${p.ep_next}, ${money(p.now_cost)}${picks && picks.captains && picks.captains.includes(p.web_name) ? ' · ⭐ Expert consensus' : ''}</li>`).join('')}</ul></div>`;
   $('#consensusBox').innerHTML = srcHtml;
+  const topCap = picks && picks.captains && picks.captains.length ? B.elements.find(p => p.web_name === picks.captains[0]) : null;
   const fh = pickSquad(score1, { 1: 1, 2: 4, 3: 4, 4: 2 }, 1000);
+  // Guarantee: the #1 captain is always in the Free Hit XI (swap out the weakest player in his position).
+  if (topCap && !fh.squad.includes(topCap)) {
+    const samePos = fh.squad.filter(p => p.element_type === topCap.element_type).sort((a, b) => score1(a) - score1(b));
+    if (samePos.length) { const outP = samePos[0]; fh.squad[fh.squad.indexOf(outP)] = topCap; fh.cost += topCap.now_cost - outP.now_cost; }
+  }
   // Best valid formation may vary; the XI above uses 4-4-2 as a balanced default.
   $('#freehit').innerHTML = squadHtml('Best XI (4-4-2) for GW' + gw, fh.squad, fh.cost, score1, p => nextFixtureText(all, gw, p.team));
   const wc = pickSquad(score5, { 1: 2, 2: 5, 3: 5, 4: 3 }, 1000);
@@ -250,6 +264,11 @@ async function renderPicks() {
     const xi = [gkP[0], ...defP.slice(0, d), ...midP.slice(0, m), ...fwdP.slice(0, f)];
     const tot = xi.reduce((s, p) => s + score5(p), 0);
     if (!bestXI || tot > bestXI.tot) bestXI = { xi, tot };
+  }
+  // Guarantee: if the #1 captain is in the 15 he starts — swap out the weakest XI player in his position.
+  if (topCap && wc.squad.includes(topCap) && !bestXI.xi.includes(topCap)) {
+    const samePos = bestXI.xi.filter(p => p.element_type === topCap.element_type).sort((a, b) => score5(a) - score5(b));
+    if (samePos.length) { const outP = samePos[0]; bestXI.xi[bestXI.xi.indexOf(outP)] = topCap; }
   }
   const wcBench = wc.squad.filter(p => !bestXI.xi.includes(p)).sort((a, b) => (a.element_type - b.element_type) || byScore5(a, b));
   $('#wildcard').innerHTML = squadHtml('Best 15 for GW' + gw + '–' + (gw + 4), bestXI.xi, wc.cost, score5, p => nextFixtureText(all, gw, p.team), wcBench);

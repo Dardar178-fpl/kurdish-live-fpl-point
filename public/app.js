@@ -472,6 +472,29 @@ async function renderTable() {
   } catch (e) { out.innerHTML = '<div class="err">The league table could not load right now — retrying…</div>'; }
 }
 
+// ---------- Player Stats (season leaders) ----------
+let statsTimer = null;
+async function renderStats() {
+  const out = $('#leadersOut');
+  try {
+    const fresh = await api('/api/bootstrap');
+    const els = fresh.elements;
+    const cats = [
+      ['⚽ Top Scorers', 'goals_scored'],
+      ['🅰️ Top Assists', 'assists'],
+      ['🧱 Clean Sheets', 'clean_sheets'],
+      ['🧤 Most Saves', 'saves'],
+      ['⭐ Bonus Points', 'bonus'],
+      ['👑 Most FPL Points', 'total_points'],
+    ];
+    const board = ([title, key]) => {
+      const top = els.filter(p => (p[key] || 0) > 0).sort((a, b) => (b[key] - a[key]) || (b.total_points - a.total_points)).slice(0, 10);
+      return `<div class="side"><h3 style="margin-top:0">${title}</h3>` + top.map((p, i) => `<div class="srow"><span class="rk">${i + 1}</span><img class="face" src="${photoOf(p)}" onerror="this.onerror=null;this.src='${shirtOf(p)}'" alt=""><div class="who"><b>${p.web_name}</b><span>${teams[p.team].name} · ${money(p.now_cost)}</span></div><span class="val">${p[key]}</span></div>`).join('') + `</div>`;
+    };
+    out.innerHTML = `<p class="note" style="text-align:left"><span style="color:var(--green)">● LIVE</span> — re-checked every 30 seconds. Last checked <b>${new Date().toLocaleTimeString()}</b>.</p><div class="statsgrid">${cats.map(board).join('')}</div><p class="note" style="text-align:left">Source: official Fantasy Premier League feed — the same season totals behind every player's points.</p>`;
+  } catch (e) { out.innerHTML = '<div class="err">The player stats could not load right now — retrying…</div>'; }
+}
+
 // ---------- Statistico & Leagues ----------
 $('#goStats').onclick = async () => {
   const id = $('#teamId').value.trim(); if (!id) return;
@@ -504,7 +527,7 @@ $('#goLeague').onclick = async () => {
 
 // Tabs — the open tab is remembered (URL hash + localStorage), so refreshing the
 // browser keeps you on the same page instead of bouncing back to Live Points.
-const TABNAMES = ['live', 'games', 'picks', 'injuries', 'teamnews', 'fixtures', 'table', 'statistico', 'leagues'];
+const TABNAMES = ['live', 'games', 'picks', 'injuries', 'teamnews', 'fixtures', 'table', 'stats', 'statistico', 'leagues'];
 async function openTab(name) {
   const b = document.querySelector(`nav button[data-tab="${name}"]`);
   if (!b) return;
@@ -517,10 +540,12 @@ async function openTab(name) {
   if (newsTimer) { clearInterval(newsTimer); newsTimer = null; }
   if (gamesTimer) { clearInterval(gamesTimer); gamesTimer = null; }
   if (tableTimer) { clearInterval(tableTimer); tableTimer = null; }
+  if (statsTimer) { clearInterval(statsTimer); statsTimer = null; }
   if (b.dataset.tab === 'games') { try { await renderGames(); } catch (e) { /* handled inside */ } gamesTimer = setInterval(renderGames, 30000); }
   if (b.dataset.tab === 'injuries') { try { await renderInjuries(); } catch (e) { /* handled inside */ } injTimer = setInterval(renderInjuries, 30000); }
   if (b.dataset.tab === 'fixtures') { try { await renderFixtures(); } catch (e) { /* handled inside */ } }
   if (b.dataset.tab === 'table') { try { await renderTable(); } catch (e) { /* handled inside */ } tableTimer = setInterval(renderTable, 30000); }
+  if (b.dataset.tab === 'stats') { try { await renderStats(); } catch (e) { /* handled inside */ } statsTimer = setInterval(renderStats, 30000); }
   if (b.dataset.tab === 'teamnews') { try { await renderNewsFeed(); await renderBench(); } catch (e) { /* handled inside */ } newsTimer = setInterval(async () => { try { await renderNewsFeed(); } catch (e) { /* keep last render */ } try { await renderBench(); } catch (e) { /* handled inside */ } }, 30000); }
 }
 document.querySelectorAll('nav button').forEach(b => b.onclick = () => openTab(b.dataset.tab));

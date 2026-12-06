@@ -35,6 +35,8 @@ async function refresh() {
     $('#status').textContent = selGW === currentGW
       ? (anyStarted ? '● LIVE — Gameweek ' + selGW : 'Gameweek ' + selGW + ' — starts ' + new Date(B.events.find(e => e.id === selGW).deadline_time).toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' }))
       : 'Gameweek ' + selGW;
+    const dlEv = B.events.find(e => e.id === currentGW);
+    if (dlEv) { const d = new Date(dlEv.deadline_time); $('#deadlinePill').textContent = '⏰ GW' + currentGW + ' deadline: ' + d.toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' }) + ' · ' + d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); }
   } catch (e) { $('#status').textContent = 'Could not load data — retrying…'; }
 }
 
@@ -237,7 +239,8 @@ async function renderPicks() {
   let picks = null;
   try { picks = await (await fetch('/picks.json')).json(); } catch (e) { /* stats-only fallback */ }
   const gw = (picks && picks.gameweek) || currentGW;
-  $('#picksGw').textContent = 'Gameweek ' + gw + ' (next deadline)';
+  const gwEv = B.events.find(e => e.id === gw);
+  $('#picksGw').textContent = 'Gameweek ' + gw + (gwEv ? ' — deadline ' + new Date(gwEv.deadline_time).toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' }) + ' · ' + new Date(gwEv.deadline_time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : ' (next deadline)');
   const diff1 = fixtureDifficulty(all, gw, gw);            // this week only
   const diff5 = fixtureDifficulty(all, gw, gw + 4);        // next 5 weeks
   const played = Math.max(1, currentGW - 1);
@@ -587,4 +590,17 @@ setInterval(() => { $('#updated').textContent = lastUpdate ? 'Updated ' + Math.m
 // Live refresh: 10s while daily Cloudflare usage is comfortable. Daryan's rule (2026-12-06):
 // when the day's Requests usage gets close to 60% (60,000 / 100,000), flip this to 30000.
 const LIVE_REFRESH_MS = 10000;
-(async () => { try { await loadBootstrap(); await refresh(); setInterval(refresh, LIVE_REFRESH_MS); const st = savedTab(); if (st !== 'live') openTab(st); } catch (e) { $('#status').textContent = 'Could not load — check connection'; } })();
+async function alignCurrentGW() {
+  // FPL keeps the just-finished week flagged "current" for hours after the last match.
+  // If every match of that week has been played, roll the site's current week forward
+  // to the next gameweek (same rule as the Fixtures and Live Games pages).
+  try {
+    const all = await api('/api/fixtures-all');
+    const open = firstOpenGW(all);
+    if (open > currentGW) {
+      currentGW = open; selGW = open;
+      document.querySelectorAll('#gws button').forEach(x => x.classList.toggle('active', +x.dataset.gw === selGW));
+    }
+  } catch (e) { /* keep FPL's own current week */ }
+}
+(async () => { try { await loadBootstrap(); await alignCurrentGW(); await refresh(); setInterval(refresh, LIVE_REFRESH_MS); const st = savedTab(); if (st !== 'live') openTab(st); } catch (e) { $('#status').textContent = 'Could not load — check connection'; } })();

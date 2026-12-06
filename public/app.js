@@ -155,7 +155,7 @@ async function renderGames() {
         <div style="text-align:center;padding:0 0 10px"><a href="https://www.beinsports.com/en/live" target="_blank" rel="noopener" style="display:inline-block;background:var(--purple);color:#fff;text-decoration:none;font-weight:800;font-size:13px;border-radius:999px;padding:7px 16px">📺 Watch on beIN Sports</a><div style="font-size:11.5px;color:var(--muted);margin-top:5px">📅 ${new Date(f.kickoff_time).toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' })} · GW${f.event} · Official Premier League broadcaster for our region</div></div></div>`;
     }).join('');
     gamesLoaded = true;
-    out.innerHTML = (out.dataset.gwTitle ? `<h3 style="margin:4px 0 10px">${out.dataset.gwTitle}</h3>` : '') + `<p class="note" style="text-align:left"><span style="color:var(--green)">● LIVE</span> — re-checked every 30 seconds. Last checked <b>${new Date().toLocaleTimeString()}</b>.</p>` + cards;
+    out.innerHTML = (out.dataset.gwTitle ? `<h3 style="margin:4px 0 10px">${out.dataset.gwTitle}</h3>` : '') + `<p class="note" style="text-align:left"><span style="color:var(--green)">● LIVE</span> — re-checked every 10 seconds. Last checked <b>${new Date().toLocaleTimeString()}</b>.</p>` + cards;
   } catch (e) { out.innerHTML = '<div class="err">Live games could not load right now — retrying…</div>'; }
 }
 document.querySelectorAll('#gamesDays button').forEach(b => b.onclick = () => {
@@ -459,7 +459,7 @@ async function renderTable() {
     }
     const rows = Object.values(S).sort((a, b) => b.pts - a.pts || (b.gf - b.ga) - (a.gf - a.ga) || b.gf - a.gf || teams[a.id].name.localeCompare(teams[b.id].name));
     const dots = s => s.form.slice(-5).map(r => `<span class="fdot ${r.toLowerCase()}">${r}</span>`).join('') || '—';
-    out.innerHTML = `<p class="note" style="text-align:left"><span style="color:var(--green)">● LIVE</span> — re-checked every 30 seconds. ${anyLive ? '<b>Matches are being played right now — this table uses the live scores.</b>' : 'No matches live right now — the table shows the latest results.'} Last checked <b>${new Date().toLocaleTimeString()}</b>.</p>`
+    out.innerHTML = `<p class="note" style="text-align:left"><span style="color:var(--green)">● LIVE</span> — re-checked every 10 seconds. ${anyLive ? '<b>Matches are being played right now — this table uses the live scores.</b>' : 'No matches live right now — the table shows the latest results.'} Last checked <b>${new Date().toLocaleTimeString()}</b>.</p>`
       + `<div style="overflow-x:auto"><table class="pltable"><tr><th>#</th><th>Team</th><th>P</th><th>W</th><th>D</th><th>L</th><th>GF</th><th>GA</th><th>GD</th><th>Pts</th><th>Form</th></tr>`
       + rows.map((s, i) => {
           const t = teams[s.id], pos = i + 1;
@@ -491,7 +491,7 @@ async function renderStats() {
       const top = els.filter(p => (p[key] || 0) > 0).sort((a, b) => (b[key] - a[key]) || (b.total_points - a.total_points)).slice(0, 10);
       return `<div class="side"><h3 style="margin-top:0">${title}</h3>` + top.map((p, i) => `<div class="srow"><span class="rk">${i + 1}</span><img class="face" src="${photoOf(p)}" onerror="this.onerror=null;this.src='${shirtOf(p)}'" alt=""><div class="who"><b>${p.web_name}</b><span>${teams[p.team].name} · ${money(p.now_cost)}</span></div><span class="val">${p[key]}</span></div>`).join('') + `</div>`;
     };
-    out.innerHTML = `<p class="note" style="text-align:left"><span style="color:var(--green)">● LIVE</span> — re-checked every 30 seconds. Last checked <b>${new Date().toLocaleTimeString()}</b>.</p><div class="statsgrid">${cats.map(board).join('')}</div><p class="note" style="text-align:left">Source: official Fantasy Premier League feed — the same season totals behind every player's points.</p>`;
+    out.innerHTML = `<p class="note" style="text-align:left"><span style="color:var(--green)">● LIVE</span> — re-checked every 10 seconds. Last checked <b>${new Date().toLocaleTimeString()}</b>.</p><div class="statsgrid">${cats.map(board).join('')}</div><p class="note" style="text-align:left">Source: official Fantasy Premier League feed — the same season totals behind every player's points.</p>`;
   } catch (e) { out.innerHTML = '<div class="err">The player stats could not load right now — retrying…</div>'; }
 }
 
@@ -544,8 +544,8 @@ async function openTab(name) {
   if (b.dataset.tab === 'games') { try { await renderGames(); } catch (e) { /* handled inside */ } gamesTimer = setInterval(renderGames, 30000); }
   if (b.dataset.tab === 'injuries') { try { await renderInjuries(); } catch (e) { /* handled inside */ } injTimer = setInterval(renderInjuries, 30000); }
   if (b.dataset.tab === 'fixtures') { try { await renderFixtures(); } catch (e) { /* handled inside */ } }
-  if (b.dataset.tab === 'table') { try { await renderTable(); } catch (e) { /* handled inside */ } tableTimer = setInterval(renderTable, 30000); }
-  if (b.dataset.tab === 'stats') { try { await renderStats(); } catch (e) { /* handled inside */ } statsTimer = setInterval(renderStats, 30000); }
+  if (b.dataset.tab === 'table') { try { await renderTable(); } catch (e) { /* handled inside */ } tableTimer = setInterval(renderTable, LIVE_REFRESH_MS); }
+  if (b.dataset.tab === 'stats') { try { await renderStats(); } catch (e) { /* handled inside */ } statsTimer = setInterval(renderStats, LIVE_REFRESH_MS); }
   if (b.dataset.tab === 'teamnews') { try { await renderNewsFeed(); await renderBench(); } catch (e) { /* handled inside */ } newsTimer = setInterval(async () => { try { await renderNewsFeed(); } catch (e) { /* keep last render */ } try { await renderBench(); } catch (e) { /* handled inside */ } }, 30000); }
 }
 document.querySelectorAll('nav button').forEach(b => b.onclick = () => openTab(b.dataset.tab));

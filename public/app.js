@@ -439,6 +439,39 @@ async function renderBench() {
   } catch (e) { out.innerHTML = '<div class="err">Confirmed benches could not load right now — retrying…</div>'; }
 }
 
+// ---------- League Table ----------
+let tableTimer = null;
+async function renderTable() {
+  const out = $('#tableOut');
+  try {
+    const all = await api('/api/fixtures-all');
+    const S = {};
+    for (const t of B.teams) S[t.id] = { id: t.id, p: 0, w: 0, d: 0, l: 0, gf: 0, ga: 0, pts: 0, form: [] };
+    const playedFx = all.filter(f => f.started && f.team_h_score !== null && f.team_a_score !== null)
+      .sort((a, b) => (a.event - b.event) || (new Date(a.kickoff_time) - new Date(b.kickoff_time)));
+    let anyLive = false;
+    for (const f of playedFx) {
+      const H = S[f.team_h], A = S[f.team_a], hs = f.team_h_score, as = f.team_a_score;
+      H.p++; A.p++; H.gf += hs; H.ga += as; A.gf += as; A.ga += hs;
+      if (hs > as) { H.w++; A.l++; H.pts += 3; } else if (hs < as) { A.w++; H.l++; A.pts += 3; } else { H.d++; A.d++; H.pts++; A.pts++; }
+      if (f.finished) { H.form.push(hs > as ? 'W' : hs < as ? 'L' : 'D'); A.form.push(as > hs ? 'W' : as < hs ? 'L' : 'D'); }
+      else anyLive = true;
+    }
+    const rows = Object.values(S).sort((a, b) => b.pts - a.pts || (b.gf - b.ga) - (a.gf - a.ga) || b.gf - a.gf || teams[a.id].name.localeCompare(teams[b.id].name));
+    const dots = s => s.form.slice(-5).map(r => `<span class="fdot ${r.toLowerCase()}">${r}</span>`).join('') || '—';
+    out.innerHTML = `<p class="note" style="text-align:left"><span style="color:var(--green)">● LIVE</span> — re-checked every 30 seconds. ${anyLive ? '<b>Matches are being played right now — this table uses the live scores.</b>' : 'No matches live right now — the table shows the latest results.'} Last checked <b>${new Date().toLocaleTimeString()}</b>.</p>`
+      + `<div style="overflow-x:auto"><table class="pltable"><tr><th>#</th><th>Team</th><th>P</th><th>W</th><th>D</th><th>L</th><th>GF</th><th>GA</th><th>GD</th><th>Pts</th><th>Form</th></tr>`
+      + rows.map((s, i) => {
+          const t = teams[s.id], pos = i + 1;
+          const cls = pos <= 4 ? 'ucl' : pos === 5 ? 'uel' : pos >= 18 ? 'rel' : '';
+          const gd = s.gf - s.ga;
+          return `<tr class="${cls}"><td><b>${pos}</b></td><td class="teamcell"><img src="https://resources.premierleague.com/premierleague/badges/50/t${t.code}.png" onerror="this.style.display='none'" alt="">${t.name}</td><td>${s.p}</td><td>${s.w}</td><td>${s.d}</td><td>${s.l}</td><td>${s.gf}</td><td>${s.ga}</td><td>${gd > 0 ? '+' + gd : gd}</td><td><b>${s.pts}</b></td><td style="white-space:nowrap">${dots(s)}</td></tr>`;
+        }).join('')
+      + `</table></div>`
+      + `<p class="note" style="text-align:left"><span style="color:#2f7bff">▌</span> Champions League (1–4) &nbsp; <span style="color:#ff8a00">▌</span> Europa League (5) &nbsp; <span style="color:#e33">▌</span> Relegation (18–20). Form = last five finished matches, oldest first. Built from the official FPL results feed.</p>`;
+  } catch (e) { out.innerHTML = '<div class="err">The league table could not load right now — retrying…</div>'; }
+}
+
 // ---------- Statistico & Leagues ----------
 $('#goStats').onclick = async () => {
   const id = $('#teamId').value.trim(); if (!id) return;
@@ -471,7 +504,7 @@ $('#goLeague').onclick = async () => {
 
 // Tabs — the open tab is remembered (URL hash + localStorage), so refreshing the
 // browser keeps you on the same page instead of bouncing back to Live Points.
-const TABNAMES = ['live', 'games', 'picks', 'injuries', 'teamnews', 'fixtures', 'statistico', 'leagues'];
+const TABNAMES = ['live', 'games', 'picks', 'injuries', 'teamnews', 'fixtures', 'table', 'statistico', 'leagues'];
 async function openTab(name) {
   const b = document.querySelector(`nav button[data-tab="${name}"]`);
   if (!b) return;
@@ -483,9 +516,11 @@ async function openTab(name) {
   if (injTimer) { clearInterval(injTimer); injTimer = null; }
   if (newsTimer) { clearInterval(newsTimer); newsTimer = null; }
   if (gamesTimer) { clearInterval(gamesTimer); gamesTimer = null; }
+  if (tableTimer) { clearInterval(tableTimer); tableTimer = null; }
   if (b.dataset.tab === 'games') { try { await renderGames(); } catch (e) { /* handled inside */ } gamesTimer = setInterval(renderGames, 30000); }
   if (b.dataset.tab === 'injuries') { try { await renderInjuries(); } catch (e) { /* handled inside */ } injTimer = setInterval(renderInjuries, 30000); }
   if (b.dataset.tab === 'fixtures') { try { await renderFixtures(); } catch (e) { /* handled inside */ } }
+  if (b.dataset.tab === 'table') { try { await renderTable(); } catch (e) { /* handled inside */ } tableTimer = setInterval(renderTable, 30000); }
   if (b.dataset.tab === 'teamnews') { try { await renderNewsFeed(); await renderBench(); } catch (e) { /* handled inside */ } newsTimer = setInterval(async () => { try { await renderNewsFeed(); } catch (e) { /* keep last render */ } try { await renderBench(); } catch (e) { /* handled inside */ } }, 30000); }
 }
 document.querySelectorAll('nav button').forEach(b => b.onclick = () => openTab(b.dataset.tab));

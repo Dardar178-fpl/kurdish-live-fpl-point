@@ -210,29 +210,57 @@ function nextFixtureText(allFixtures, gw, teamId) {
   return f.team_h === teamId ? teams[f.team_a].short_name + ' (H)' : teams[f.team_h].short_name + ' (A)';
 }
 function pickSquad(scoreFn, counts, budget) {
-  // Greedy by score with max 3 per team and budget; then fill any gaps with cheapest reliable players.
-  const sorted = [...B.elements].filter(e => e.status !== 'u' && e.status !== 'i' || e.chance_of_playing_next_round > 25).sort((a, b) => scoreFn(b) - scoreFn(a));
+  // Greedy by score with max 3 per team and a HARD budget: before taking a player we
+  // always keep enough money in reserve to fill the remaining slots at the cheapest
+  // prices for those positions — a suggested team must never cost more than £100.0m.
+  const eligible = e => (e.status !== 'u' && e.status !== 'i') || e.chance_of_playing_next_round > 25;
+  const sorted = [...B.elements].filter(eligible).sort((a, b) => scoreFn(b) - scoreFn(a));
+  const floor = {};
+  for (const t of [1, 2, 3, 4]) floor[t] = Math.min(...B.elements.filter(e => e.element_type === t && eligible(e)).map(e => e.now_cost));
+  const reserveFor = need => Object.entries(need).reduce((s, [t, n]) => s + n * (floor[t] || 40), 0);
   const squad = [], perTeam = {}; let cost = 0;
   const need = { ...counts };
-  for (const p of sorted) {
-    if (!need[p.element_type]) continue;
-    if ((perTeam[p.team] || 0) >= 3) continue;
-    if (cost + p.now_cost > budget) continue;
+  const tryTake = p => {
+    if (!need[p.element_type] || squad.includes(p)) return false;
+    if ((perTeam[p.team] || 0) >= 3) return false;
+    const needAfter = { ...need, [p.element_type]: need[p.element_type] - 1 };
+    if (cost + p.now_cost + reserveFor(needAfter) > budget) return false;
     squad.push(p); perTeam[p.team] = (perTeam[p.team] || 0) + 1; cost += p.now_cost; need[p.element_type]--;
-  }
-  for (const p of [...B.elements].sort((a, b) => a.now_cost - b.now_cost)) {
-    if (!need[p.element_type]) continue;
-    if ((perTeam[p.team] || 0) >= 3 || squad.includes(p)) continue;
-    if (cost + p.now_cost > budget + 30) continue;
-    squad.push(p); perTeam[p.team] = (perTeam[p.team] || 0) + 1; cost += p.now_cost; need[p.element_type]--;
-  }
-  // Last resort: never return a short squad — fill leftover slots with the cheapest players left.
-  for (const p of [...B.elements].sort((a, b) => a.now_cost - b.now_cost)) {
-    if (!need[p.element_type]) continue;
-    if ((perTeam[p.team] || 0) >= 3 || squad.includes(p)) continue;
-    squad.push(p); perTeam[p.team] = (perTeam[p.team] || 0) + 1; cost += p.now_cost; need[p.element_type]--;
+    return true;
+  };
+  for (const p of sorted) tryTake(p);
+  // Any slot still open: fill cheapest-first, still always inside the budget.
+  for (const p of [...B.elements].filter(eligible).sort((a, b) => a.now_cost - b.now_cost)) tryTake(p);
+  // Last resort (per-team cap blocked everything): relax the cap, keep the budget.
+  if (Object.values(need).some(n => n > 0)) {
+    for (const p of [...B.elements].filter(eligible).sort((a, b) => a.now_cost - b.now_cost)) {
+      if (!need[p.element_type] || squad.includes(p)) continue;
+      const needAfter = { ...need, [p.element_type]: need[p.element_type] - 1 };
+      if (cost + p.now_cost + reserveFor(needAfter) > budget) continue;
+      squad.push(p); cost += p.now_cost; need[p.element_type]--;
+    }
   }
   return { squad, cost };
+}
+// If a captain-guarantee swap pushed a squad over budget, downgrade the player whose
+// cheaper same-position replacement loses the least score, until it fits again.
+function trimToBudget(squadObj, scoreFn, budget, protect) {
+  let guard = 0;
+  while (squadObj.cost > budget && guard++ < 30) {
+    let bestSwap = null;
+    for (const outP of squadObj.squad) {
+      if (protect && outP === protect) continue;
+      const alt = B.elements.filter(e => e.element_type === outP.element_type && !squadObj.squad.includes(e) && e.now_cost < outP.now_cost)
+        .sort((a, b) => scoreFn(b) - scoreFn(a))[0];
+      if (!alt) continue;
+      const saving = outP.now_cost - alt.now_cost;
+      const loss = (scoreFn(outP) - scoreFn(alt)) / saving;
+      if (!bestSwap || loss < bestSwap.loss) bestSwap = { outP, alt, saving, loss };
+    }
+    if (!bestSwap) break;
+    squadObj.squad[squadObj.squad.indexOf(bestSwap.outP)] = bestSwap.alt;
+    squadObj.cost -= bestSwap.saving;
+  }
 }
 function squadHtml(title, squad, cost, scoreFn, fxFn, bench) {
   const rows = { 1: [], 2: [], 3: [], 4: [] };
@@ -280,6 +308,7 @@ async function renderPicks() {
   if (topCap && !fh.squad.includes(topCap)) {
     const samePos = fh.squad.filter(p => p.element_type === topCap.element_type).sort((a, b) => score1(a) - score1(b));
     if (samePos.length) { const outP = samePos[0]; fh.squad[fh.squad.indexOf(outP)] = topCap; fh.cost += topCap.now_cost - outP.now_cost; }
+    if (fh.cost > 1000) trimToBudget(fh, score1, 1000, topCap);
   }
   // Best valid formation may vary; the XI above uses 4-4-2 as a balanced default.
   $('#freehit').innerHTML = squadHtml(tt('p.fhTitle') + gw, fh.squad, fh.cost, score1, p => nextFixtureText(all, gw, p.team));

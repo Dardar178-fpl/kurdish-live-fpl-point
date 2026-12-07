@@ -136,6 +136,7 @@ table.pltable tr.rel td:first-child{box-shadow:inset 3px 0 0 #e33}
 .srow .who b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .srow .who span{color:var(--muted);font-size:12.5px}
 .srow .val{font-size:20px;font-weight:800;color:var(--green)}
+.srow .val.down{color:#ff5a76}
 .d1{background:#0a7d3b;color:#fff}.d2{background:#00c853;color:#04150a}.d3{background:#e8e8e8;color:#222}.d4{background:#ff5a76;color:#fff}.d5{background:#8e1030;color:#fff}.dnone{background:var(--card2);color:var(--muted)}
 .benchstrip{background:#0d2f1c;border:2px solid #ffffff22;border-radius:14px;padding:10px 6px 4px;margin:0 0 12px}
 .benchstrip h3{margin:2px 0 4px;text-align:center;color:#dfffe9;font-size:15px}
@@ -162,6 +163,7 @@ footer{text-align:center;color:var(--muted);padding:24px;font-size:13px}
   <button data-tab="fixtures">Fixtures</button>
   <button data-tab="table">Table</button>
   <button data-tab="stats">Stats</button>
+  <button data-tab="prices">Price Changes</button>
   <button data-tab="statistico">FPL Statistico</button>
   <button data-tab="leagues">Leagues</button>
 </nav>
@@ -220,6 +222,11 @@ footer{text-align:center;color:var(--muted);padding:24px;font-size:13px}
     <h2>📊 Player Stats — season leaders</h2>
     <p class="note" style="text-align:left">The Premier League's top performers this season, from the <b>official FPL feed</b>: top scorers, top assists, clean sheets, saves, bonus points and total FPL points — each list is the top 10, with the player's real photo. The page re-checks every 10 seconds while you keep it open.</p>
     <div id="leadersOut">Loading…</div>
+  </section>
+  <section id="tab-prices" hidden>
+    <h2>💸 Price Changes &amp; Transfers</h2>
+    <p class="note" style="text-align:left">Every price rise and fall this gameweek, plus the players everyone is buying and selling — all from the <b>official FPL feed</b>. Prices usually change overnight; transfer counts update through the day. The page re-checks every 10 seconds while you keep it open.</p>
+    <div id="pricesOut">Loading…</div>
   </section>
   <section id="tab-statistico" hidden>
     <h2>Your FPL season, analysed</h2>

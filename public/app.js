@@ -654,7 +654,7 @@ async function buildTicker() {
   const faller = [...B.elements].filter(p => p.cost_change_event_fall > 0).sort((a, b) => b.transfers_out_event - a.transfers_out_event)[0];
   if (faller) items.push(withPhoto(faller, `📉 <b>${faller.web_name}</b> price down to ${money(faller.now_cost)}`));
   const scorer = [...B.elements].sort((a, b) => b.goals_scored - a.goals_scored)[0];
-  if (scorer && scorer.goals_scored > 0) items.push(withPhoto(scorer, `🏆 Top scorer this season: <b>${scorer.web_name}</b> (${scorer.goals_scored})`));
+  if (scorer && scorer.goals_scored > 0) items.push(`<img class="ttrophy" src="/trophy.png" alt="Premier League trophy"><span>Top scorer this season: <b>${scorer.web_name}</b> (${scorer.goals_scored})</span>`);
   try {
     const news = await (await fetch('/news.json')).json();
     // Only the CURRENT gameweek's news goes in the ticker — a past week's news

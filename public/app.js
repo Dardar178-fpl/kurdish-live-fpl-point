@@ -33,11 +33,11 @@ async function refresh() {
     lastUpdate = Date.now();
     const anyStarted = fixtures.some(f => f.started);
     $('#status').textContent = selGW === currentGW
-      ? (anyStarted ? '● LIVE — Gameweek ' + selGW : 'Gameweek ' + selGW + ' — starts ' + new Date(B.events.find(e => e.id === selGW).deadline_time).toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' }))
-      : 'Gameweek ' + selGW;
+      ? (anyStarted ? tt('st.live') + selGW : tt('st.gw') + selGW + tt('st.starts') + new Date(B.events.find(e => e.id === selGW).deadline_time).toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' }))
+      : tt('st.gw') + selGW;
     const dlEv = B.events.find(e => e.id === currentGW);
     if (dlEv) { deadlineAt = dlEv.deadline_time; deadlineGW = currentGW; tickCountdown(); if (!countdownTimer) countdownTimer = setInterval(tickCountdown, 1000); }
-  } catch (e) { $('#status').textContent = 'Could not load data — retrying…'; }
+  } catch (e) { $('#status').textContent = tt('err.retry'); }
 }
 
 let deadlineAt = null, deadlineGW = 0, countdownTimer = null;
@@ -45,13 +45,13 @@ function tickCountdown() {
   const pill = $('#deadlinePill');
   if (!pill || !deadlineAt) return;
   const d = new Date(deadlineAt);
-  const base = '⏰ GW' + deadlineGW + ' deadline: ' + d.toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' }) + ' · ' + d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  const base = (siteLang === 'ku' ? '⏰ کۆتا وادەی GW' + deadlineGW + ': ' : '⏰ GW' + deadlineGW + ' deadline: ') + d.toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' }) + ' · ' + d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
   let diff = Math.floor((d - new Date()) / 1000);
-  if (diff <= 0) { pill.textContent = base + ' — passed'; return; }
+  if (diff <= 0) { pill.textContent = base + (siteLang === 'ku' ? ' — تێپەڕی' : ' — passed'); return; }
   const days = Math.floor(diff / 86400); diff -= days * 86400;
   const hrs = Math.floor(diff / 3600); diff -= hrs * 3600;
   const min = Math.floor(diff / 60); const sec = diff - min * 60;
-  pill.textContent = base + ' — ' + (days > 0 ? days + 'd ' + hrs + 'h ' + min + 'm left' : hrs + 'h ' + String(min).padStart(2, '0') + 'm ' + String(sec).padStart(2, '0') + 's left');
+  pill.textContent = base + ' — ' + (days > 0 ? days + 'd ' + hrs + 'h ' + min + 'm' : hrs + 'h ' + String(min).padStart(2, '0') + 'm ' + String(sec).padStart(2, '0') + 's') + (siteLang === 'ku' ? ' ماوە' : ' left');
 }
 
 function bonusFor(fixture, bpsMap) {
@@ -77,7 +77,7 @@ function renderMatches(fixtures, pts, bpsMap) {
     const when = ko.toLocaleDateString([], { day: 'numeric', month: 'short' }) + '<br>' + ko.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
     return `<div class="match${flash}" data-fid="${f.id}"><div class="row">
       <div class="team"><img src="${badge(h)}" alt=""><span>${h.name}</span></div>
-      <div class="score">${score}<small>${f.finished ? 'Full time' : f.started ? 'LIVE' : when}</small></div>
+      <div class="score">${score}<small>${f.finished ? tt('ft') : f.started ? 'LIVE' : when}</small></div>
       <div class="team right"><span>${a.name}</span><img src="${badge(a)}" alt=""></div></div>
       ${bon ? `<div class="bonus">${bon}</div>` : ''}</div>`;
   }).join('');
@@ -115,10 +115,10 @@ function renderDetail(fid, fixtures, live, pts, bpsMap, mins) {
   <div class="pitchwrap"><div class="pitch"><h3>${h.name}</h3>${teamPitch(f.team_h, liveById)}</div>
   <div class="pitch"><h3>${a.name}</h3>${teamPitch(f.team_a, liveById)}</div></div>
   <div class="side">
-    ${bon.length ? `<h3>Bonus Points (provisional)</h3><ul>${bon.map(b => `<li><b>${b.bonus}</b> — ${players[b.id].web_name} (BPS ${b.bps})</li>`).join('')}</ul>` : ''}
-    ${statList(f, 'goals_scored', 'Goals')}${statList(f, 'assists', 'Assists')}
-    ${statList(f, 'yellow_cards', 'Yellow cards')}${statList(f, 'red_cards', 'Red cards')}
-    ${defcon.length ? `<h3>Defensive Contributions</h3><ul>${defcon.map(x => `<li>${x[0].web_name} (${x[1]})</li>`).join('')}</ul>` : ''}
+    ${bon.length ? `<h3>${tt('bonus.prov')}</h3><ul>${bon.map(b => `<li><b>${b.bonus}</b> — ${players[b.id].web_name} (BPS ${b.bps})</li>`).join('')}</ul>` : ''}
+    ${statList(f, 'goals_scored', tt('goals'))}${statList(f, 'assists', tt('assists'))}
+    ${statList(f, 'yellow_cards', tt('yellow'))}${statList(f, 'red_cards', tt('red'))}
+    ${defcon.length ? `<h3>${tt('defcon')}</h3><ul>${defcon.map(x => `<li>${x[0].web_name} (${x[1]})</li>`).join('')}</ul>` : ''}
   </div>`;
 }
 
@@ -138,17 +138,17 @@ async function renderGames() {
       const nxt = firstOpenGW(all);
       list = all.filter(f => f.event === nxt)
         .sort((a, b) => new Date(a.kickoff_time) - new Date(b.kickoff_time));
-      label = 'in Gameweek ' + nxt;
-      if (list.length) out.dataset.gwTitle = '📅 Gameweek ' + nxt + ' — all matches, with dates & times';
+      label = tt('g.in') + nxt;
+      if (list.length) out.dataset.gwTitle = tt('g.title').replace('{gw}', nxt);
     } else {
       const dayKey = d => d.getFullYear() + '-' + d.getMonth() + '-' + d.getDate();
       const target = new Date(); target.setDate(target.getDate() + gamesDay);
       list = all.filter(f => f.kickoff_time && dayKey(new Date(f.kickoff_time)) === dayKey(target))
         .sort((a, b) => new Date(a.kickoff_time) - new Date(b.kickoff_time));
-      label = gamesDay === 0 ? 'today' : gamesDay === -1 ? 'yesterday' : 'tomorrow';
+      label = gamesDay === 0 ? tt('day.0') : gamesDay === -1 ? tt('day.-1') : tt('day.1');
       delete out.dataset.gwTitle;
     }
-    if (!list.length) { out.innerHTML = `<div class="side"><p style="margin:0">No Premier League matches ${label}. ⚽</p></div>`; return; }
+    if (!list.length) { out.innerHTML = `<div class="side"><p style="margin:0">${tt('g.none')}${label}.</p></div>`; return; }
     const cards = list.map(f => {
       const h = teams[f.team_h], a = teams[f.team_a];
       const score = f.started ? `${f.team_h_score} - ${f.team_a_score}` : 'vs';
@@ -168,11 +168,11 @@ async function renderGames() {
         <div class="score">${score}<small>${status}</small></div>
         <div class="team right"><span>${a.name}</span><img src="${badge(a)}" alt=""></div></div>
         ${scorers}
-        <div style="text-align:center;padding:0 0 10px"><a href="https://www.beinsports.com/en/live" target="_blank" rel="noopener" style="display:inline-block;background:var(--purple);color:#fff;text-decoration:none;font-weight:800;font-size:13px;border-radius:999px;padding:7px 16px">📺 Watch on beIN Sports</a><div style="font-size:11.5px;color:var(--muted);margin-top:5px">📅 ${new Date(f.kickoff_time).toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' })} · GW${f.event} · Official Premier League broadcaster for our region</div></div></div>`;
+        <div style="text-align:center;padding:0 0 10px"><a href="https://www.beinsports.com/en/live" target="_blank" rel="noopener" style="display:inline-block;background:var(--purple);color:#fff;text-decoration:none;font-weight:800;font-size:13px;border-radius:999px;padding:7px 16px">${tt('g.watch')}</a><div style="font-size:11.5px;color:var(--muted);margin-top:5px">📅 ${new Date(f.kickoff_time).toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' })} · GW${f.event} · ${tt('g.broadcaster')}</div></div></div>`;
     }).join('');
     gamesLoaded = true;
-    out.innerHTML = (out.dataset.gwTitle ? `<h3 style="margin:4px 0 10px">${out.dataset.gwTitle}</h3>` : '') + `<p class="note" style="text-align:left"><span style="color:var(--green)">● LIVE</span> — re-checked every 10 seconds. Last checked <b>${new Date().toLocaleTimeString()}</b>.</p>` + cards;
-  } catch (e) { out.innerHTML = '<div class="err">Live games could not load right now — retrying…</div>'; }
+    out.innerHTML = (out.dataset.gwTitle ? `<h3 style="margin:4px 0 10px">${out.dataset.gwTitle}</h3>` : '') + `<p class="note" style="text-align:left">${tt('g.live')}${new Date().toLocaleTimeString()}</b>.</p>` + cards;
+  } catch (e) { out.innerHTML = '<div class="err">' + tt('err.games') + '</div>'; }
 }
 document.querySelectorAll('#gamesDays button').forEach(b => b.onclick = () => {
   gamesDay = b.dataset.day === 'next' ? 'next' : +b.dataset.day;
@@ -237,14 +237,14 @@ function pickSquad(scoreFn, counts, budget) {
 function squadHtml(title, squad, cost, scoreFn, fxFn, bench) {
   const rows = { 1: [], 2: [], 3: [], 4: [] };
   for (const p of squad) rows[p.element_type].push(p);
-  const posName = { 1: 'Goalkeepers', 2: 'Defenders', 3: 'Midfielders', 4: 'Forwards' };
-  const cell = p => `<div class="player"><img src="${shirtOf(p)}" alt=""><div class="nm">${p.web_name}</div>${fxFn ? `<span class="fx">${fxFn(p)}</span>` : ''}<div class="min">${money(p.now_cost)} · Form ${p.form}</div></div>`;
+  const posName = { 1: tt('pos.1'), 2: tt('pos.2'), 3: tt('pos.3'), 4: tt('pos.4') };
+  const cell = p => `<div class="player"><img src="${shirtOf(p)}" alt=""><div class="nm">${p.web_name}</div>${fxFn ? `<span class="fx">${fxFn(p)}</span>` : ''}<div class="min">${money(p.now_cost)}${tt('form.word')}${p.form}</div></div>`;
   const pitch = [1, 2, 3, 4].map(k => rows[k].length ? `<div class="prow">${rows[k].map(cell).join('')}</div>` : '').join('');
-  const benchHtml = bench && bench.length ? `<div class="benchstrip"><h3>🪑 Substitutes</h3><div class="prow">${bench.map(cell).join('')}</div></div>` : '';
-  let h = `<div class="pitch" style="margin-bottom:12px">${pitch}</div>${benchHtml}<div class="side"><h3>${title} — total ${money(cost)}</h3>`;
+  const benchHtml = bench && bench.length ? `<div class="benchstrip"><h3>${tt('subs')}</h3><div class="prow">${bench.map(cell).join('')}</div></div>` : '';
+  let h = `<div class="pitch" style="margin-bottom:12px">${pitch}</div>${benchHtml}<div class="side"><h3>${title}${tt('total.word')}${money(cost)}</h3>`;
   const listRows = { 1: [], 2: [], 3: [], 4: [] };
   for (const p of squad.concat(bench || [])) listRows[p.element_type].push(p);
-  for (const k of [1, 2, 3, 4]) if (listRows[k].length) h += `<h3>${posName[k]}</h3><ul>${listRows[k].map(p => `<li>${shirtImg(p)}${p.web_name} (${teams[p.team].short_name}) — ${money(p.now_cost)} · Form ${p.form}${bench && bench.includes(p) ? ' · 🪑 sub' : ''}</li>`).join('')}</ul>`;
+  for (const k of [1, 2, 3, 4]) if (listRows[k].length) h += `<h3>${posName[k]}</h3><ul>${listRows[k].map(p => `<li>${shirtImg(p)}${p.web_name} (${teams[p.team].short_name}) — ${money(p.now_cost)}${tt('form.word')}${p.form}${bench && bench.includes(p) ? tt('sub.tag') : ''}</li>`).join('')}</ul>`;
   return h + '</div>';
 }
 async function renderPicks() {
@@ -254,7 +254,7 @@ async function renderPicks() {
   try { picks = await (await fetch('/picks.json')).json(); } catch (e) { /* stats-only fallback */ }
   const gw = (picks && picks.gameweek) || currentGW;
   const gwEv = B.events.find(e => e.id === gw);
-  $('#picksGw').textContent = 'Gameweek ' + gw + (gwEv ? ' — deadline ' + new Date(gwEv.deadline_time).toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' }) + ' · ' + new Date(gwEv.deadline_time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : ' (next deadline)');
+  $('#picksGw').textContent = tt('st.gw') + gw + (gwEv ? tt('p.deadline') + new Date(gwEv.deadline_time).toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' }) + ' · ' + new Date(gwEv.deadline_time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : tt('p.nextdl'));
   const diff1 = fixtureDifficulty(all, gw, gw);            // this week only
   const diff5 = fixtureDifficulty(all, gw, gw + 4);        // next 5 weeks
   const played = Math.max(1, currentGW - 1);
@@ -271,8 +271,8 @@ async function renderPicks() {
     const extra = [...B.elements].filter(p => p.element_type >= 3 && !caps.includes(p)).sort((a, b) => score1(b) - score1(a));
     caps = caps.concat(extra).slice(0, 5);
   } else caps = caps.slice(0, 5);
-  const srcHtml = picks ? `<div class="side" style="margin-top:16px"><h3>Sources checked this week</h3><ul>${picks.sources.map(s => `<li>${s}</li>`).join('')}</ul><p class="note" style="text-align:left">${picks.note} Last collected: ${picks.updated}.</p></div>` : '';
-  $('#captains').innerHTML = `<h2>👑 Best Captain Options — GW${gw}</h2><div class="side"><ul>${caps.map((p, i) => `<li>${shirtImg(p)}<b>${i + 1}. ${p.web_name}</b> (${teams[p.team].short_name}) vs ${nextFixtureText(all, gw, p.team)} — Form ${p.form}, expected pts ${p.ep_next}, ${money(p.now_cost)}${picks && picks.captains && picks.captains.includes(p.web_name) ? ' · ⭐ Expert consensus' : ''}</li>`).join('')}</ul></div>`;
+  const srcHtml = picks ? `<div class="side" style="margin-top:16px"><h3>${tt('p.sources')}</h3><ul>${picks.sources.map(s => `<li>${s}</li>`).join('')}</ul><p class="note" style="text-align:left">${siteLang === 'ku' && picks.note_ku ? picks.note_ku : picks.note}${tt('p.collected')}${picks.updated}.</p></div>` : '';
+  $('#captains').innerHTML = `<h2>${tt('p.caps')}${gw}</h2><div class="side"><ul>${caps.map((p, i) => `<li>${shirtImg(p)}<b>${i + 1}. ${p.web_name}</b> (${teams[p.team].short_name}) vs ${nextFixtureText(all, gw, p.team)} — ${tt('p.form')} ${p.form}, ${tt('p.exp')} ${p.ep_next}, ${money(p.now_cost)}${picks && picks.captains && picks.captains.includes(p.web_name) ? tt('p.consensus') : ''}</li>`).join('')}</ul></div>`;
   $('#consensusBox').innerHTML = srcHtml;
   const topCap = picks && picks.captains && picks.captains.length ? B.elements.find(p => p.web_name === picks.captains[0]) : null;
   const fh = pickSquad(score1, { 1: 1, 2: 4, 3: 4, 4: 2 }, 1000);
@@ -282,7 +282,7 @@ async function renderPicks() {
     if (samePos.length) { const outP = samePos[0]; fh.squad[fh.squad.indexOf(outP)] = topCap; fh.cost += topCap.now_cost - outP.now_cost; }
   }
   // Best valid formation may vary; the XI above uses 4-4-2 as a balanced default.
-  $('#freehit').innerHTML = squadHtml('Best XI (4-4-2) for GW' + gw, fh.squad, fh.cost, score1, p => nextFixtureText(all, gw, p.team));
+  $('#freehit').innerHTML = squadHtml(tt('p.fhTitle') + gw, fh.squad, fh.cost, score1, p => nextFixtureText(all, gw, p.team));
   const wc = pickSquad(score5, { 1: 2, 2: 5, 3: 5, 4: 3 }, 1000);
   // Show the Wildcard like a real FPL team: best starting XI on the pitch, the other 4 as substitutes below.
   const byScore5 = (a, b) => score5(b) - score5(a);
@@ -300,17 +300,17 @@ async function renderPicks() {
     if (samePos.length) { const outP = samePos[0]; bestXI.xi[bestXI.xi.indexOf(outP)] = topCap; }
   }
   const wcBench = wc.squad.filter(p => !bestXI.xi.includes(p)).sort((a, b) => (a.element_type - b.element_type) || byScore5(a, b));
-  $('#wildcard').innerHTML = squadHtml('Best 15 for GW' + gw + '–' + (gw + 4), bestXI.xi, wc.cost, score5, p => nextFixtureText(all, gw, p.team), wcBench);
+  $('#wildcard').innerHTML = squadHtml(tt('p.wcTitle') + gw + '–' + (gw + 4), bestXI.xi, wc.cost, score5, p => nextFixtureText(all, gw, p.team), wcBench);
 }
 
 // ---------- Injuries & News ----------
 let injPrev = {}, injTimer = null, injLastCheck = 0;
 async function renderInjuries() {
-  const out = $('#injuriesOut'); if (!injPrev.loaded) out.innerHTML = 'Loading…';
+  const out = $('#injuriesOut'); if (!injPrev.loaded) out.innerHTML = tt('loading');
   try {
     const fresh = await api('/api/bootstrap'); // fresh copy so flags are as new as FPL's feed
     const tmap = {}; for (const t of fresh.teams) tmap[t.id] = t;
-    const label = { i: '🤕 Injured', d: '❓ Doubtful', s: '⛔ Suspended', n: 'Unavailable' };
+    const label = { i: tt('inj.i'), d: tt('inj.d'), s: tt('inj.s'), n: tt('inj.n') };
     const flagged = fresh.elements.filter(e => ['i', 'd', 's', 'n'].includes(e.status))
       // Keep it relevant: all doubtful, plus injured/suspended owned by at least 0.5% of managers.
       .filter(e => e.status === 'd' || parseFloat(e.selected_by_percent) >= 0.5)
@@ -328,7 +328,7 @@ async function renderInjuries() {
       const isNew = injPrev.loaded && injPrev[e.id] === undefined;
       injPrev[e.id] = sig;
       return `<tr${changed || isNew ? ' class="flash"' : ''}>
-      <td><img class="pimg" src="${shirtOf(e)}" alt=""><b>${e.web_name}</b>${isNew ? ' <span class="flag f-i">NEW</span>' : ''}<br><small style="color:var(--muted)">${tmap[e.team].name} · owned by ${e.selected_by_percent}%</small></td>
+      <td><img class="pimg" src="${shirtOf(e)}" alt=""><b>${e.web_name}</b>${isNew ? ' <span class="flag f-i">NEW</span>' : ''}<br><small style="color:var(--muted)">${tmap[e.team].name}${tt('inj.owned').replace('{x}', e.selected_by_percent)}</small></td>
       <td><span class="flag f-${e.status}">${label[e.status]}</span></td>
       <td>${chance(e)}</td>
       <td>${e.news || '—'}</td></tr>`;
@@ -341,27 +341,27 @@ async function renderInjuries() {
       // Injured only on this page — suspended players are published on Team News instead.
       const outs = (nj.items || []).filter(it => it.status === 'out' && !/suspend/i.test(it.headline + ' ' + it.source));
       if (outs.length) {
-        checkedCards = `<h3 style="margin:14px 0 8px">🚨 Checked injury news — GW${nj.gameweek}</h3>` + outs.map(it => {
+        checkedCards = `<h3 style="margin:14px 0 8px">${tt('inj.checked')}${nj.gameweek}</h3>` + outs.map(it => {
           const p = fresh.elements.find(x => x.web_name === it.player);
           const img = p ? `<img class="face" src="${photoOf(p)}" onerror="this.onerror=null;this.src='${shirtOf(p)}'" alt="">` : '';
           const shirtLine = p ? `${shirtImg(p)}<b>${it.player}</b> (${tmap[p.team].short_name})` : `<b>${it.player}</b>`;
-          return `<div class="newscard">${img}<div><div>${shirtLine} <span class="flag f-i">🚨 OUT — INJURED</span> <span class="flag" style="background:#37003c;color:#fff">GW${nj.gameweek}</span></div><div class="hd">${it.headline}</div><div class="src">Source: ${it.source} · ${it.time}</div></div></div>`;
-        }).join('') + `<p class="note" style="text-align:left">Checked by our team from press conferences and the platforms. The automatic official list is below.</p>`;
+          return `<div class="newscard">${img}<div><div>${shirtLine} <span class="flag f-i">${tt('inj.out')}</span> <span class="flag" style="background:#37003c;color:#fff">GW${nj.gameweek}</span></div><div class="hd">${siteLang === 'ku' && it.headline_ku ? it.headline_ku : it.headline}</div><div class="src">${tt('src.word')}${it.source} · ${it.time}</div></div></div>`;
+        }).join('') + `<p class="note" style="text-align:left">${tt('inj.checkednote')}</p>`;
       }
     } catch (e) { /* news file unavailable — the automatic table still shows */ }
-    out.innerHTML = `<p class="note" style="text-align:left"><span style="color:var(--green)">● LIVE</span> — this page re-checks FPL automatically every 30 seconds while you keep it open. Last checked <b id="injWhen">${new Date(injLastCheck).toLocaleTimeString()}</b>. Any row that <b>flashes</b> just changed — a status, a chance % or the news was updated by FPL.</p>${checkedCards}<div class="statgrid">
-      <div class="stat"><b>${counts.i}</b><span>🤕 Injured (popular)</span></div>
-      <div class="stat"><b>${counts.d}</b><span>❓ Doubtful</span></div>
-      <div class="stat"><b>${counts.s}</b><span>⛔ Suspended (popular)</span></div>
+    out.innerHTML = `<p class="note" style="text-align:left"><span style="color:var(--green)">● LIVE</span>${tt('inj.intro')}${new Date(injLastCheck).toLocaleTimeString()}${tt('inj.intro2')}</p>${checkedCards}<div class="statgrid">
+      <div class="stat"><b>${counts.i}</b><span>${tt('inj.t1')}</span></div>
+      <div class="stat"><b>${counts.d}</b><span>${tt('inj.t2')}</span></div>
+      <div class="stat"><b>${counts.s}</b><span>${tt('inj.t3')}</span></div>
     </div>
-    <table><tr><th>Player</th><th>Status</th><th>Chance</th><th>Latest news</th></tr>${rows}</table>
-    <p class="note" style="text-align:left">Source: official Fantasy Premier League feed, refreshed from FPL every time you open this tab. Players owned by very few managers (under 0.5%) are hidden to keep the list useful — doubtful players are always shown.</p>`;
-  } catch (e) { out.innerHTML = '<div class="err">Injury news could not load right now — try again in a moment.</div>'; }
+    <table><tr><th>${tt('th.player')}</th><th>${tt('th.status')}</th><th>${tt('th.chance')}</th><th>${tt('th.news')}</th></tr>${rows}</table>
+    <p class="note" style="text-align:left">${tt('inj.foot')}</p>`;
+  } catch (e) { out.innerHTML = '<div class="err">' + tt('err.inj') + '</div>'; }
 }
 
 // ---------- Fixture Difficulty (all remaining weeks) ----------
 async function renderFixtures() {
-  const out = $('#fixturesOut'); out.innerHTML = 'Loading…';
+  const out = $('#fixturesOut'); out.innerHTML = tt('loading');
   try {
     const all = await api('/api/fixtures-all');
     const byTeam = {}; // teamId -> gw -> [{txt, diff}]
@@ -373,7 +373,7 @@ async function renderFixtures() {
     // Start from the first gameweek that still has a match to play (see firstOpenGW).
     const fdrFrom = firstOpenGW(all);
     const gws = []; for (let g = fdrFrom; g <= 38; g++) gws.push(g);
-    const head = `<tr><th style="text-align:left">Team</th>${gws.map(g => `<th>GW${g}</th>`).join('')}</tr>`;
+    const head = `<tr><th style="text-align:left">${tt('th.team')}</th>${gws.map(g => `<th>GW${g}</th>`).join('')}</tr>`;
     const rows = Object.values(teams).sort((a, b) => a.name.localeCompare(b.name)).map(t => {
       // Double gameweeks merge into one cell showing both opponents.
       const merged = gws.map(g => {
@@ -385,7 +385,7 @@ async function renderFixtures() {
       return `<tr><td class="teamcell"><img src="${badge(t)}" alt="">${t.name}</td>${merged.join('')}</tr>`;
     }).join('');
     out.innerHTML = `<div class="fdrwrap"><table class="fdr">${head}${rows}</table></div>`;
-  } catch (e) { out.innerHTML = '<div class="err">Fixtures could not load right now — try again in a moment.</div>'; }
+  } catch (e) { out.innerHTML = '<div class="err">' + tt('err.fx') + '</div>'; }
 }
 
 // ---------- Team News (checked news + live confirmed benches) ----------
@@ -419,33 +419,33 @@ async function renderNewsFeed() {
     const pub = new Date(dl.getTime() - 2.5 * 3600 * 1000);
     const fmt = d => d.toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' }) + ' · ' + d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
     const liveNow = new Date() >= pub && new Date() <= dl;
-    banner = `<div class="side" style="text-align:center;padding:16px;margin-bottom:14px"><div style="font-size:19px;font-weight:800">📰 GW${currentGW} bench news ${liveNow ? 'is LIVE — updating now' : 'is published on deadline day'}</div><div style="margin-top:6px">Main update: <b>${fmt(pub)}</b> — then live updates until the GW${currentGW} deadline at <b>${fmt(dl)}</b> (your time).</div></div>`;
+    banner = `<div class="side" style="text-align:center;padding:16px;margin-bottom:14px"><div style="font-size:19px;font-weight:800">${tt(liveNow ? 'n.title.live' : 'n.title.pub').replace('{gw}', currentGW)}</div><div style="margin-top:6px">${tt('n.main')}<b>${fmt(pub)}</b>${tt('n.until')}${currentGW}${tt('n.deadlineat')}<b>${fmt(dl)}</b>${tt('n.yourtime')}</div></div>`;
   }
   if (!items.length) {
-    out.innerHTML = banner + `<div class="side"><p style="margin:0">No confirmed bench news for GW${news.gameweek} yet.</p><p class="note" style="text-align:left;margin:8px 0 0">${news.note} Last checked: ${news.updated}.</p></div>`;
+    out.innerHTML = banner + `<div class="side"><p style="margin:0">${tt('n.none').replace('{gw}', news.gameweek)}</p><p class="note" style="text-align:left;margin:8px 0 0">${siteLang === 'ku' && news.note_ku ? news.note_ku : news.note}${tt('n.lastchecked')}${news.updated}.</p></div>`;
     return;
   }
-  const badgeFor = s => ({ bench: '<span class="flag f-i">🚨 ON THE BENCH</span>', start: '<span class="flag f-d" style="background:#0a7d3b;color:#fff">✅ STARTS</span>', back: '<span class="flag" style="background:#0a7d3b;color:#fff">✅ BACK</span>', doubt: '<span class="flag f-d">❓ DOUBT</span>', suspended: '<span class="flag f-s">⛔ SUSPENDED</span>' }[s] || '');
+  const badgeFor = s => ({ bench: '<span class="flag f-i">' + tt('b.bench') + '</span>', start: '<span class="flag f-d" style="background:#0a7d3b;color:#fff">' + tt('b.start') + '</span>', back: '<span class="flag" style="background:#0a7d3b;color:#fff">' + tt('b.back') + '</span>', doubt: '<span class="flag f-d">' + tt('b.doubt') + '</span>', suspended: '<span class="flag f-s">' + tt('b.susp') + '</span>' }[s] || '');
   const groupOf = it => isSusp(it) ? 'suspended' : it.status;
   const cardFor = it => {
     const p = B.elements.find(x => x.web_name === it.player);
     const img = p ? `<img class="face" src="${photoOf(p)}" onerror="this.onerror=null;this.src='${shirtOf(p)}'" alt="">` : '';
     const shirtLine = p ? `${shirtImg(p)}<b>${it.player}</b> (${teams[p.team].short_name})` : `<b>${it.player}</b>`;
-    return `<div class="newscard">${img}<div><div>${shirtLine} ${badgeFor(groupOf(it))} <span class="flag" style="background:#37003c;color:#fff">GW${news.gameweek}</span></div><div class="hd">${it.headline}</div><div class="src">Source: ${it.source} · ${it.time}</div></div></div>`;
+    return `<div class="newscard">${img}<div><div>${shirtLine} ${badgeFor(groupOf(it))} <span class="flag" style="background:#37003c;color:#fff">GW${news.gameweek}</span></div><div class="hd">${siteLang === 'ku' && it.headline_ku ? it.headline_ku : it.headline}</div><div class="src">${tt('src.word')}${it.source} · ${it.time}</div></div></div>`;
   };
   // Grouped like a table: one headed section per status — bench, starts, doubts, back.
   const groups = [
-    ['bench', '🚨 On the bench'],
-    ['start', '✅ Starts'],
-    ['doubt', '❓ Doubts — may not start'],
-    ['back', '✅ Back — available again'],
-    ['suspended', '⛔ Suspended'],
+    ['bench', tt('g.bench')],
+    ['start', tt('g.start')],
+    ['doubt', tt('g.doubt')],
+    ['back', tt('g.back')],
+    ['suspended', tt('g.susp')],
   ];
-  out.innerHTML = banner + `<p class="note" style="text-align:left;margin-top:0">📰 All the news below is for <b>Gameweek ${news.gameweek}</b> — every card is tagged GW${news.gameweek}.</p>` + groups.map(([st, title]) => {
+  out.innerHTML = banner + `<p class="note" style="text-align:left;margin-top:0">${tt('n.allfor').replaceAll('{gw}', news.gameweek)}</p>` + groups.map(([st, title]) => {
     const g = items.filter(it => groupOf(it) === st);
     if (!g.length) return '';
     return `<h3 style="margin:16px 0 8px">${title} <span style="color:var(--muted);font-size:13px">(${g.length})</span></h3>` + g.map(cardFor).join('');
-  }).join('') + `<p class="note" style="text-align:left">${news.note} Last checked: ${news.updated}.</p>`;
+  }).join('') + `<p class="note" style="text-align:left">${siteLang === 'ku' && news.note_ku ? news.note_ku : news.note}${tt('n.lastchecked')}${news.updated}.</p>`;
 }
 async function renderBench() {
   const out = $('#benchOut');
@@ -454,7 +454,7 @@ async function renderBench() {
     const startedTeams = new Set();
     for (const f of fixtures) if (f.started) { startedTeams.add(f.team_h); startedTeams.add(f.team_a); }
     if (!startedTeams.size) {
-      out.innerHTML = `<div class="side"><p style="margin:0">No matches have kicked off yet in GW${currentGW}. The confirmed benches appear here automatically as soon as the first match starts — keep this page open, it re-checks every 30 seconds.</p></div>`;
+      out.innerHTML = `<div class="side"><p style="margin:0">${tt('bn.none').replace('{gw}', currentGW)}</p></div>`;
       return;
     }
     const liveById = {}; for (const e of live.elements) liveById[e.id] = e;
@@ -470,13 +470,13 @@ async function renderBench() {
     cameOn.sort((a, b) => parseFloat(b.selected_by_percent) - parseFloat(a.selected_by_percent));
     const card = (p, tag) => {
       const sig = tag + p.id, isNew = benchLoaded && !benchPrev[sig]; benchPrev[sig] = 1;
-      return `<div class="newscard${isNew ? ' flash' : ''}"><img class="face" src="${photoOf(p)}" onerror="this.onerror=null;this.src='${shirtOf(p)}'" alt=""><div><div>${shirtImg(p)}<b>${p.web_name}</b> (${teams[p.team].short_name}) ${tag === 'bench' ? '<span class="flag f-i">🚨 DID NOT START</span>' : '<span class="flag f-d">↪️ CAME ON AS SUB</span>'}</div><div class="src">Owned by ${p.selected_by_percent}% of managers</div></div></div>`;
+      return `<div class="newscard${isNew ? ' flash' : ''}"><img class="face" src="${photoOf(p)}" onerror="this.onerror=null;this.src='${shirtOf(p)}'" alt=""><div><div>${shirtImg(p)}<b>${p.web_name}</b> (${teams[p.team].short_name}) ${tag === 'bench' ? '<span class="flag f-i">' + tt('bn.didnot') + '</span>' : '<span class="flag f-d">' + tt('bn.cameon') + '</span>'}</div><div class="src">${tt('bn.owned').replace('{x}', p.selected_by_percent)}</div></div></div>`;
     };
     benchLoaded = true;
-    out.innerHTML = `<p class="note" style="text-align:left"><span style="color:var(--green)">● LIVE</span> — GW${currentGW} official lineups, re-checked every 30 seconds. Last checked <b>${new Date().toLocaleTimeString()}</b>.</p>`
-      + (benched.length ? benched.map(p => card(p, 'bench')).join('') : '<div class="side"><p style="margin:0">No popular player has been benched so far in the matches that started. 🎉</p></div>')
-      + (cameOn.length ? `<h3 style="margin:16px 0 8px">Came on as substitutes</h3>` + cameOn.map(p => card(p, 'sub')).join('') : '');
-  } catch (e) { out.innerHTML = '<div class="err">Confirmed benches could not load right now — retrying…</div>'; }
+    out.innerHTML = `<p class="note" style="text-align:left"><span style="color:var(--green)">● LIVE</span>${tt('bn.live').replace('{gw}', currentGW)}${new Date().toLocaleTimeString()}</b>.</p>`
+      + (benched.length ? benched.map(p => card(p, 'bench')).join('') : '<div class="side"><p style="margin:0">' + tt('bn.nobench') + '</p></div>')
+      + (cameOn.length ? `<h3 style="margin:16px 0 8px">${tt('bn.subs')}</h3>` + cameOn.map(p => card(p, 'sub')).join('') : '');
+  } catch (e) { out.innerHTML = '<div class="err">' + tt('err.bench') + '</div>'; }
 }
 
 // ---------- League Table ----------
@@ -499,8 +499,8 @@ async function renderTable() {
     }
     const rows = Object.values(S).sort((a, b) => b.pts - a.pts || (b.gf - b.ga) - (a.gf - a.ga) || b.gf - a.gf || teams[a.id].name.localeCompare(teams[b.id].name));
     const dots = s => s.form.slice(-5).map(r => `<span class="fdot ${r.toLowerCase()}">${r}</span>`).join('') || '—';
-    out.innerHTML = `<p class="note" style="text-align:left"><span style="color:var(--green)">● LIVE</span> — re-checked every 10 seconds. ${anyLive ? '<b>Matches are being played right now — this table uses the live scores.</b>' : 'No matches live right now — the table shows the latest results.'} Last checked <b>${new Date().toLocaleTimeString()}</b>.</p>`
-      + `<div class="plwrap"><table class="pltable"><tr><th>#</th><th>Team</th><th>P</th><th>W</th><th>D</th><th>L</th><th>GF</th><th>GA</th><th>GD</th><th>Pts</th><th>Form</th></tr>`
+    out.innerHTML = `<p class="note" style="text-align:left">${tt('tb.note')}${anyLive ? tt('tb.live') : tt('tb.nolive')}${tt('tb.lastchecked')}${new Date().toLocaleTimeString()}</b>.</p>`
+      + `<div class="plwrap"><table class="pltable"><tr><th>#</th><th>${tt('th.team')}</th><th>P</th><th>W</th><th>D</th><th>L</th><th>GF</th><th>GA</th><th>GD</th><th>Pts</th><th>${tt('th.form')}</th></tr>`
       + rows.map((s, i) => {
           const t = teams[s.id], pos = i + 1;
           const cls = pos <= 4 ? 'ucl' : pos === 5 ? 'uel' : pos >= 18 ? 'rel' : '';
@@ -508,8 +508,8 @@ async function renderTable() {
           return `<tr class="${cls}"><td><b>${pos}</b></td><td class="teamcell"><img src="https://resources.premierleague.com/premierleague/badges/50/t${t.code}.png" onerror="this.style.display='none'" alt="">${t.name}</td><td>${s.p}</td><td>${s.w}</td><td>${s.d}</td><td>${s.l}</td><td>${s.gf}</td><td>${s.ga}</td><td>${gd > 0 ? '+' + gd : gd}</td><td><b>${s.pts}</b></td><td style="white-space:nowrap">${dots(s)}</td></tr>`;
         }).join('')
       + `</table></div>`
-      + `<p class="note" style="text-align:left"><span style="color:#2f7bff">▌</span> Champions League (1–4) &nbsp; <span style="color:#ff8a00">▌</span> Europa League (5) &nbsp; <span style="color:#e33">▌</span> Relegation (18–20). Form = last five finished matches, oldest first. Built from the official FPL results feed.</p>`;
-  } catch (e) { out.innerHTML = '<div class="err">The league table could not load right now — retrying…</div>'; }
+      + `<p class="note" style="text-align:left">${tt('tb.legend')}</p>`;
+  } catch (e) { out.innerHTML = '<div class="err">' + tt('err.table') + '</div>'; }
 }
 
 // ---------- Player Stats (season leaders) ----------
@@ -520,19 +520,19 @@ async function renderStats() {
     const fresh = await api('/api/bootstrap');
     const els = fresh.elements;
     const cats = [
-      ['<img class="trophyicon" src="/trophy.png" alt=""> Top Scorers', 'goals_scored'],
-      ['🅰️ Top Assists', 'assists'],
-      ['🧱 Clean Sheets', 'clean_sheets'],
-      ['🧤 Most Saves', 'saves'],
-      ['⭐ Bonus Points', 'bonus'],
-      ['👑 Most FPL Points', 'total_points'],
+      ['<img class="trophyicon" src="/trophy.png" alt="">' + tt('s.scorers'), 'goals_scored'],
+      [tt('s.assists'), 'assists'],
+      [tt('s.cs'), 'clean_sheets'],
+      [tt('s.saves'), 'saves'],
+      [tt('s.bonus'), 'bonus'],
+      [tt('s.points'), 'total_points'],
     ];
     const board = ([title, key]) => {
       const top = els.filter(p => (p[key] || 0) > 0).sort((a, b) => (b[key] - a[key]) || (b.total_points - a.total_points)).slice(0, 10);
       return `<div class="side"><h3 style="margin-top:0">${title}</h3>` + top.map((p, i) => `<div class="srow"><span class="rk">${i + 1}</span><img class="face" src="${photoOf(p)}" onerror="this.onerror=null;this.src='${shirtOf(p)}'" alt=""><div class="who"><b>${p.web_name}</b><span>${teams[p.team].name} · ${money(p.now_cost)}</span></div><span class="val">${p[key]}</span></div>`).join('') + `</div>`;
     };
-    out.innerHTML = `<p class="note" style="text-align:left"><span style="color:var(--green)">● LIVE</span> — re-checked every 10 seconds. Last checked <b>${new Date().toLocaleTimeString()}</b>.</p><div class="statsgrid">${cats.map(board).join('')}</div><p class="note" style="text-align:left">Source: official Fantasy Premier League feed — the same season totals behind every player's points.</p>`;
-  } catch (e) { out.innerHTML = '<div class="err">The player stats could not load right now — retrying…</div>'; }
+    out.innerHTML = `<p class="note" style="text-align:left">${tt('g.live')}${new Date().toLocaleTimeString()}</b>.</p><div class="statsgrid">${cats.map(board).join('')}</div><p class="note" style="text-align:left">${tt('s.foot')}</p>`;
+  } catch (e) { out.innerHTML = '<div class="err">' + tt('err.stats') + '</div>'; }
 }
 
 // ---------- Price Changes & Transfers ----------
@@ -549,23 +549,23 @@ async function renderPrices() {
     const falls = els.filter(p => p.cost_change_event_fall > 0).sort((a, b) => b.cost_change_event_fall - a.cost_change_event_fall || b.transfers_out_event - a.transfers_out_event).slice(0, 15);
     const topIn = els.filter(p => p.transfers_in_event > 0).sort((a, b) => b.transfers_in_event - a.transfers_in_event).slice(0, 10);
     const topOut = els.filter(p => p.transfers_out_event > 0).sort((a, b) => b.transfers_out_event - a.transfers_out_event).slice(0, 10);
-    const riseRow = p => `<div class="srow">${face(p)}<div class="who"><b>${p.web_name}</b><span>${teams[p.team].name} · ${money(p.now_cost - p.cost_change_event)} → ${money(p.now_cost)} · 🌙 overnight</span></div><span class="val">+${(p.cost_change_event / 10).toFixed(1)}</span></div>`;
-    const fallRow = p => `<div class="srow">${face(p)}<div class="who"><b>${p.web_name}</b><span>${teams[p.team].name} · ${money(p.now_cost + p.cost_change_event_fall)} → ${money(p.now_cost)} · 🌙 overnight</span></div><span class="val down">−${(p.cost_change_event_fall / 10).toFixed(1)}</span></div>`;
+    const riseRow = p => `<div class="srow">${face(p)}<div class="who"><b>${p.web_name}</b><span>${teams[p.team].name} · ${money(p.now_cost - p.cost_change_event)} → ${money(p.now_cost)}${tt('pr.overnight')}</span></div><span class="val">+${(p.cost_change_event / 10).toFixed(1)}</span></div>`;
+    const fallRow = p => `<div class="srow">${face(p)}<div class="who"><b>${p.web_name}</b><span>${teams[p.team].name} · ${money(p.now_cost + p.cost_change_event_fall)} → ${money(p.now_cost)}${tt('pr.overnight')}</span></div><span class="val down">−${(p.cost_change_event_fall / 10).toFixed(1)}</span></div>`;
     const watchRise = els.filter(p => !p.cost_change_event && !p.cost_change_event_fall && (p.transfers_in_event - p.transfers_out_event) > 20000).sort((a, b) => (b.transfers_in_event - b.transfers_out_event) - (a.transfers_in_event - a.transfers_out_event)).slice(0, 8);
     const watchFall = els.filter(p => !p.cost_change_event && !p.cost_change_event_fall && (p.transfers_out_event - p.transfers_in_event) > 20000).sort((a, b) => (b.transfers_out_event - b.transfers_in_event) - (a.transfers_out_event - a.transfers_in_event)).slice(0, 8);
-    const watchRow = p => { const net = p.transfers_in_event - p.transfers_out_event; return `<div class="srow">${face(p)}<div class="who"><b>${p.web_name}</b><span>${teams[p.team].name} · ${money(p.now_cost)} · in ${compact(p.transfers_in_event)} / out ${compact(p.transfers_out_event)}</span></div><span class="val${net < 0 ? ' down' : ''}">${net >= 0 ? '+' : '−'}${compact(Math.abs(net))}</span></div>`; };
-    const inRow = p => `<div class="srow">${face(p)}<div class="who"><b>${p.web_name}</b><span>${teams[p.team].name} · ${money(p.now_cost)} · net ${p.transfers_in_event - p.transfers_out_event >= 0 ? '+' : ''}${(p.transfers_in_event - p.transfers_out_event).toLocaleString()}</span></div><span class="val">${compact(p.transfers_in_event)}</span></div>`;
-    const outRow = p => `<div class="srow">${face(p)}<div class="who"><b>${p.web_name}</b><span>${teams[p.team].name} · ${money(p.now_cost)} · net ${(p.transfers_in_event - p.transfers_out_event).toLocaleString()}</span></div><span class="val down">${compact(p.transfers_out_event)}</span></div>`;
-    out.innerHTML = `<p class="note" style="text-align:left"><span style="color:var(--green)">● LIVE</span> — Gameweek ${currentGW} price changes and transfers, re-checked every 10 seconds. Last checked <b>${new Date().toLocaleTimeString()}</b>.</p><p class="note" style="text-align:left">🌙 <b>When do prices change?</b> FPL moves every price once a day in a single overnight batch — about <b>${new Date(Date.UTC(2026, 0, 1, 1, 30)).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })} your time</b>. Every rise and fall below happened in one of this gameweek's overnight batches (the official feed doesn't publish an exact minute for each player).</p>`
+    const watchRow = p => { const net = p.transfers_in_event - p.transfers_out_event; return `<div class="srow">${face(p)}<div class="who"><b>${p.web_name}</b><span>${teams[p.team].name} · ${money(p.now_cost)}${tt('pr.in')}${compact(p.transfers_in_event)}${tt('pr.out')}${compact(p.transfers_out_event)}</span></div><span class="val${net < 0 ? ' down' : ''}">${net >= 0 ? '+' : '−'}${compact(Math.abs(net))}</span></div>`; };
+    const inRow = p => `<div class="srow">${face(p)}<div class="who"><b>${p.web_name}</b><span>${teams[p.team].name} · ${money(p.now_cost)}${tt('pr.net')}${p.transfers_in_event - p.transfers_out_event >= 0 ? '+' : ''}${(p.transfers_in_event - p.transfers_out_event).toLocaleString()}</span></div><span class="val">${compact(p.transfers_in_event)}</span></div>`;
+    const outRow = p => `<div class="srow">${face(p)}<div class="who"><b>${p.web_name}</b><span>${teams[p.team].name} · ${money(p.now_cost)}${tt('pr.net')}${(p.transfers_in_event - p.transfers_out_event).toLocaleString()}</span></div><span class="val down">${compact(p.transfers_out_event)}</span></div>`;
+    out.innerHTML = `<p class="note" style="text-align:left"><span style="color:var(--green)">● LIVE</span>${tt('pr.live').replace('{gw}', currentGW)}${new Date().toLocaleTimeString()}</b>.</p><p class="note" style="text-align:left">${tt('pr.when').replace('{time}', new Date(Date.UTC(2026, 0, 1, 1, 30)).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }))}</p>`
       + `<div class="statsgrid">`
-      + board(`📈 Price Rises — GW${currentGW} (${els.filter(p => p.cost_change_event > 0).length})`, rises, riseRow, 'No price rises yet this gameweek — changes usually land overnight.')
-      + board(`📉 Price Falls — GW${currentGW} (${els.filter(p => p.cost_change_event_fall > 0).length})`, falls, fallRow, 'No price falls yet this gameweek — changes usually land overnight.')
-      + board('🔮 Watchlist — likely to rise tonight', watchRise, watchRow, 'Nobody is close to a rise right now.')
-      + board('🔮 Watchlist — likely to fall tonight', watchFall, watchRow, 'Nobody is close to a fall right now.')
-      + board('🔥 Most Transferred In — this week', topIn, inRow, 'No transfers recorded yet this week.')
-      + board('🚪 Most Transferred Out — this week', topOut, outRow, 'No transfers recorded yet this week.')
-      + `</div><p class="note" style="text-align:left">Source: official Fantasy Premier League feed. A player's price can move more than once in a week — check again before the deadline. FPL's exact price formula is secret: the <b>Watchlist</b> ranks players whose price has not moved yet this gameweek by their net transfers — the bigger the number, the likelier they move tonight.</p>`;
-  } catch (e) { out.innerHTML = '<div class="err">Price changes could not load right now — retrying…</div>'; }
+      + board(`${tt('pr.rises')}${currentGW} (${els.filter(p => p.cost_change_event > 0).length})`, rises, riseRow, tt('pr.norise'))
+      + board(`${tt('pr.falls')}${currentGW} (${els.filter(p => p.cost_change_event_fall > 0).length})`, falls, fallRow, tt('pr.nofall'))
+      + board(tt('pr.watchrise'), watchRise, watchRow, tt('pr.nowatchrise'))
+      + board(tt('pr.watchfall'), watchFall, watchRow, tt('pr.nowatchfall'))
+      + board(tt('pr.topin'), topIn, inRow, tt('pr.notransfers'))
+      + board(tt('pr.topout'), topOut, outRow, tt('pr.notransfers'))
+      + `</div><p class="note" style="text-align:left">${tt('pr.foot')}</p>`;
+  } catch (e) { out.innerHTML = '<div class="err">' + tt('err.prices') + '</div>'; }
 }
 
 // ---------- Team of the Week ----------
@@ -579,7 +579,7 @@ async function renderTOTW() {
       const fx = all.filter(f => f.event === g);
       if (fx.length && fx.every(f => f.finished || f.finished_provisional)) gw = g;
     }
-    if (!gw) { out.innerHTML = '<div class="side"><p style="margin:0">No gameweek has finished yet — the first Team of the Week appears after Gameweek 1.</p></div>'; return; }
+    if (!gw) { out.innerHTML = '<div class="side"><p style="margin:0">' + tt('tw.none') + '</p></div>'; return; }
     const live = await api('/api/live/' + gw);
     const pts = {}, det = {};
     for (const el of live.elements) { pts[el.id] = el.stats.total_points; det[el.id] = el.stats; }
@@ -594,47 +594,47 @@ async function renderTOTW() {
       const tot = xi.reduce((s, p) => s + (pts[p.id] || 0), 0);
       if (!best || tot > best.tot) best = { xi, tot, d, m, f };
     }
-    if (!best) { out.innerHTML = '<div class="side"><p style="margin:0">Team of the Week could not be built right now.</p></div>'; return; }
+    if (!best) { out.innerHTML = '<div class="side"><p style="margin:0">' + tt('tw.fail') + '</p></div>'; return; }
     const star = [...best.xi].sort((a, b) => (pts[b.id] || 0) - (pts[a.id] || 0))[0];
-    const line = p => { const s = det[p.id] || {}; const bits = []; if (s.goals_scored) bits.push(s.goals_scored + ' goal' + (s.goals_scored > 1 ? 's' : '')); if (s.assists) bits.push(s.assists + ' assist' + (s.assists > 1 ? 's' : '')); if (s.clean_sheets) bits.push('clean sheet'); if (s.bonus) bits.push('bonus ' + s.bonus); return bits.join(' · ') || teams[p.team].name; };
-    const cell = p => `<div class="player"><img src="${shirtOf(p)}" alt=""><div class="nm">${p.web_name}</div><span class="fx">${pts[p.id] || 0} pts</span><div class="min">${line(p)}</div></div>`;
+    const line = p => { const s = det[p.id] || {}; const bits = []; if (s.goals_scored) bits.push(s.goals_scored + tt(s.goals_scored > 1 ? 'tw.goals' : 'tw.goal')); if (s.assists) bits.push(s.assists + tt(s.assists > 1 ? 'tw.assists' : 'tw.assist')); if (s.clean_sheets) bits.push(tt('tw.cs')); if (s.bonus) bits.push(tt('tw.bonus') + s.bonus); return bits.join(' · ') || teams[p.team].name; };
+    const cell = p => `<div class="player"><img src="${shirtOf(p)}" alt=""><div class="nm">${p.web_name}</div><span class="fx">${pts[p.id] || 0}${tt('tw.pts')}</span><div class="min">${line(p)}</div></div>`;
     const rows = { 1: [], 2: [], 3: [], 4: [] };
     for (const p of best.xi) rows[p.element_type].push(p);
     const pitch = [1, 2, 3, 4].map(k => rows[k].length ? `<div class="prow">${rows[k].map(cell).join('')}</div>` : '').join('');
-    out.innerHTML = `<div class="side" style="text-align:center;margin-bottom:14px"><div style="font-size:19px;font-weight:800">🌟 Gameweek ${gw} — Team of the Week</div><div style="margin-top:6px">Formation <b>${best.d}-${best.m}-${best.f}</b> · Total <b>${best.tot} points</b> · Player of the Week: <b>${star.web_name}</b> (${pts[star.id]} pts)</div></div>`
+    out.innerHTML = `<div class="side" style="text-align:center;margin-bottom:14px"><div style="font-size:19px;font-weight:800">${tt('tw.title').replace('{gw}', gw)}</div><div style="margin-top:6px">${tt('tw.formation')}${best.d}-${best.m}-${best.f}${tt('tw.total')}${best.tot}${tt('tw.points')}${star.web_name}</b> (${pts[star.id]}${tt('tw.pts')})</div></div>`
       + `<div class="pitch" style="margin-bottom:12px">${pitch}</div>`
-      + `<div class="side"><h3 style="margin-top:0">The XI in full</h3><ul>${[1, 2, 3, 4].flatMap(k => rows[k]).map(p => `<li>${shirtImg(p)}<b>${p.web_name}</b> (${teams[p.team].short_name}) — <b>${pts[p.id] || 0} pts</b> · ${line(p)}</li>`).join('')}</ul><p class="note" style="text-align:left">Source: official Fantasy Premier League feed. The new Team of the Week appears automatically when the next gameweek finishes.</p></div>`;
-  } catch (e) { out.innerHTML = '<div class="err">Team of the Week could not load right now.</div>'; }
+      + `<div class="side"><h3 style="margin-top:0">${tt('tw.full')}</h3><ul>${[1, 2, 3, 4].flatMap(k => rows[k]).map(p => `<li>${shirtImg(p)}<b>${p.web_name}</b> (${teams[p.team].short_name}) — <b>${pts[p.id] || 0}${tt('tw.pts')}</b> · ${line(p)}</li>`).join('')}</ul><p class="note" style="text-align:left">${tt('tw.foot')}</p></div>`;
+  } catch (e) { out.innerHTML = '<div class="err">' + tt('err.totw') + '</div>'; }
 }
 
 // ---------- Statistico & Leagues ----------
 $('#goStats').onclick = async () => {
   const id = $('#teamId').value.trim(); if (!id) return;
-  const out = $('#statsOut'); out.innerHTML = 'Loading…';
+  const out = $('#statsOut'); out.innerHTML = tt('loading');
   try {
     const s = await api('/api/statistico/' + id);
     const rows = s.current.map(w => `<tr><td>GW ${w.event}</td><td>${w.points}</td><td>${w.total_points}</td><td>${w.overall_rank ? w.overall_rank.toLocaleString() : '—'}</td><td>${w.points_on_bench}</td></tr>`).join('');
     out.innerHTML = `<h2>${s.entry.name} — ${s.entry.player}</h2>
     <div class="statgrid">
-      <div class="stat"><b>${s.entry.summary_overall_points}</b><span>Total points</span></div>
-      <div class="stat"><b>${s.entry.summary_overall_rank ? s.entry.summary_overall_rank.toLocaleString() : '—'}</b><span>Overall rank</span></div>
-      <div class="stat"><b>${s.captain_points}</b><span>Captain points</span></div>
-      <div class="stat"><b>${s.vice_points}</b><span>Vice-captain points (raw)</span></div>
-      <div class="stat"><b>${s.bench_points}</b><span>Bench points</span></div>
-      <div class="stat"><b>${s.best ? s.best.points + ' (GW' + s.best.event + ')' : '—'}</b><span>Best week</span></div>
-      <div class="stat"><b>${s.worst ? s.worst.points + ' (GW' + s.worst.event + ')' : '—'}</b><span>Worst week</span></div>
+      <div class="stat"><b>${s.entry.summary_overall_points}</b><span>${tt('ss.total')}</span></div>
+      <div class="stat"><b>${s.entry.summary_overall_rank ? s.entry.summary_overall_rank.toLocaleString() : '—'}</b><span>${tt('ss.rank')}</span></div>
+      <div class="stat"><b>${s.captain_points}</b><span>${tt('ss.cap')}</span></div>
+      <div class="stat"><b>${s.vice_points}</b><span>${tt('ss.vice')}</span></div>
+      <div class="stat"><b>${s.bench_points}</b><span>${tt('ss.bench')}</span></div>
+      <div class="stat"><b>${s.best ? s.best.points + ' (GW' + s.best.event + ')' : '—'}</b><span>${tt('ss.best')}</span></div>
+      <div class="stat"><b>${s.worst ? s.worst.points + ' (GW' + s.worst.event + ')' : '—'}</b><span>${tt('ss.worst')}</span></div>
     </div>
-    <table><tr><th>Week</th><th>Points</th><th>Total</th><th>Rank</th><th>Bench</th></tr>${rows}</table>`;
-  } catch (e) { out.innerHTML = `<div class="err">Could not find that Team ID. Check the number and try again.</div>`; }
+    <table><tr><th>${tt('th.week')}</th><th>${tt('th.points')}</th><th>${tt('th.total')}</th><th>${tt('th.rank')}</th><th>${tt('th.bench')}</th></tr>${rows}</table>`;
+  } catch (e) { out.innerHTML = `<div class="err">${tt('err.teamid')}</div>`; }
 };
 $('#goLeague').onclick = async () => {
   const id = $('#leagueId').value.trim(); if (!id) return;
-  const out = $('#leagueOut'); out.innerHTML = 'Loading…';
+  const out = $('#leagueOut'); out.innerHTML = tt('loading');
   try {
     const s = await api('/api/league/' + id);
     const rows = (s.standings.results || []).slice(0, 50).map(r => `<tr><td>${r.rank}</td><td>${r.entry_name}</td><td>${r.player_name}</td><td>${r.event_total}</td><td>${r.total}</td></tr>`).join('');
-    out.innerHTML = `<h2>${s.league.name}</h2><table><tr><th>#</th><th>Team</th><th>Manager</th><th>This week</th><th>Total</th></tr>${rows}</table>`;
-  } catch (e) { out.innerHTML = `<div class="err">Could not load that league. Check the ID — it must be a public classic league.</div>`; }
+    out.innerHTML = `<h2>${s.league.name}</h2><table><tr><th>#</th><th>${tt('lg.team')}</th><th>${tt('lg.manager')}</th><th>${tt('lg.thisweek')}</th><th>${tt('lg.total')}</th></tr>${rows}</table>`;
+  } catch (e) { out.innerHTML = `<div class="err">${tt('err.league')}</div>`; }
 };
 
 // Tabs — the open tab is remembered (URL hash + localStorage), so refreshing the
@@ -647,7 +647,7 @@ async function openTab(name) {
   try { localStorage.setItem('klfp-tab', name); } catch (e) { /* private mode */ }
   try { history.replaceState(null, '', '#' + name); } catch (e) { /* ignore */ }
   for (const t of TABNAMES) $('#tab-' + t).hidden = t !== b.dataset.tab;
-  if (b.dataset.tab === 'picks' && !renderPicks.done) { renderPicks.done = true; try { await renderPicks(); } catch (e) { $('#captains').innerHTML = '<div class="err">Picks could not load right now.</div>'; } }
+  if (b.dataset.tab === 'picks' && !renderPicks.done) { renderPicks.done = true; try { await renderPicks(); } catch (e) { $('#captains').innerHTML = '<div class="err">' + tt('err.picks') + '</div>'; } }
   if (injTimer) { clearInterval(injTimer); injTimer = null; }
   if (newsTimer) { clearInterval(newsTimer); newsTimer = null; }
   if (gamesTimer) { clearInterval(gamesTimer); gamesTimer = null; }
@@ -687,6 +687,137 @@ const goPickSection = async titleId => {
 };
 const fhPill = $('#fhPill'); if (fhPill) fhPill.addEventListener('click', () => goPickSection('freehitTitle'));
 const wcPill = $('#wcPill'); if (wcPill) wcPill.addEventListener('click', () => goPickSection('wildcardTitle'));
+
+const STR = {
+  'updated': ['Updated {s}s ago', 'نوێکرایەوە — {s} چرکە لەمەوبەر'],
+  'st.live': ['● LIVE — Gameweek ', '● زیندوو — هەفتەی یاری '],
+  'st.gw': ['Gameweek ', 'هەفتەی یاری '],
+  'st.starts': [' — starts ', ' — دەستپێدەکات لە '],
+  'err.retry': ['Could not load data — retrying…', 'نەتوانرا داتاکان باربکرێن — هەوڵدەدرێتەوە…'],
+  'loading': ['Loading…', 'تکایە چاوەڕێ بکە…'],
+  'ft': ['Full time', 'کۆتایی یاری'],
+  'bonus.prov': ['Bonus Points (provisional)', 'خاڵەکانی بۆنەس (کاتی)'],
+  'goals': ['Goals', 'گۆڵەکان'], 'assists': ['Assists', 'ئەسیستەکان'],
+  'yellow': ['Yellow cards', 'کارتە زەردەکان'], 'red': ['Red cards', 'کارتە سوورەکان'],
+  'defcon': ['Defensive Contributions', 'بەشدارییە بەرگرییەکان'],
+  'g.none': ['No Premier League matches ', 'هیچ یارییەکی پرێمەرلیگ نییە '],
+  'g.in': ['in Gameweek ', 'لە هەفتەی یاری '],
+  'g.title': ['📅 Gameweek {gw} — all matches, with dates & times', '📅 هەفتەی یاری {gw} — هەموو یارییەکان، بە بەروار و کاتەکانەوە'],
+  'g.watch': ['📺 Watch on beIN Sports', '📺 سەیری بکە لە beIN Sports'],
+  'g.broadcaster': ['Official Premier League broadcaster for our region', 'پەخشکاری فەرمی پرێمەرلیگ بۆ هەرێمەکەمان'],
+  'g.live': ['<span style="color:var(--green)">● LIVE</span> — re-checked every 10 seconds. Last checked <b>', '<span style="color:var(--green)">● LIVE</span> — هەموو ١٠ چرکە جارێک نوێ دەکرێتەوە. دوایین پشکنین <b>'],
+  'err.games': ['Live games could not load right now — retrying…', 'یارییە زیندووەکان نەتوانران باربکرێن — هەوڵدەدرێتەوە…'],
+  'p.deadline': [' — deadline ', ' — کۆتا وادە '],
+  'p.nextdl': [' (next deadline)', ' (کۆتا وادەی داهاتوو)'],
+  'p.caps': ['👑 Best Captain Options — GW', '👑 باشترین هەڵبژاردەکانی کاپتن — GW'],
+  'p.form': ['Form', 'فۆرم'],
+  'p.exp': ['expected pts', 'خاڵی چاوەڕوانکراو'],
+  'p.consensus': [' · ⭐ Expert consensus', ' · ⭐ کۆدەنگی شارەزایان'],
+  'p.sources': ['Sources checked this week', 'سەرچاوەکانی ئەم هەفتەیە پشکنراون'],
+  'p.collected': [' Last collected: ', ' دوایین کۆکردنەوە: '],
+  'p.fhTitle': ['Best XI (4-4-2) for GW', 'باشترین ١١ یاریزان (4-4-2) بۆ GW'],
+  'p.wcTitle': ['Best 15 for GW', 'باشترین ١٥ یاریزان بۆ GW'],
+  'pos.1': ['Goalkeepers', 'گۆڵپارێزەکان'], 'pos.2': ['Defenders', 'بەرگریکارەکان'],
+  'pos.3': ['Midfielders', 'یاریزانانی ناوەڕاست'], 'pos.4': ['Forwards', 'هێرشبەرەکان'],
+  'subs': ['🪑 Substitutes', '🪑 یەدەگەکان'],
+  'sub.tag': [' · 🪑 sub', ' · 🪑 یەدەگ'],
+  'total.word': [' — total ', ' — کۆی گشتی '],
+  'form.word': [' · Form ', ' · فۆرم '],
+  'inj.i': ['🤕 Injured', '🤕 پێکراوە'], 'inj.d': ['❓ Doubtful', '❓ گومانلێکراو'],
+  'inj.s': ['⛔ Suspended', '⛔ سڕکراوە'], 'inj.n': ['Unavailable', 'بەردەست نییە'],
+  'inj.owned': [' · owned by {x}%', ' · خاوەندارێتی {x}٪'],
+  'inj.checked': ['🚨 Checked injury news — GW', '🚨 هەواڵی پێکانی پشکنراو — GW'],
+  'inj.out': ['🚨 OUT — INJURED', '🚨 دەرەوەیە — پێکراوە'],
+  'src.word': ['Source: ', 'سەرچاوە: '],
+  'inj.checkednote': ['Checked by our team from press conferences and the platforms. The automatic official list is below.', 'لەلایەن تیمەکەمانەوە لە کۆنگرە ڕۆژنامەوانییەکان و پلاتفۆرمەکانەوە پشکنراوە. لیستە فەرمییە ئۆتۆماتیکییەکە لە خوارەوەیە.'],
+  'inj.intro': [' — this page re-checks FPL automatically every 30 seconds while you keep it open. Last checked <b id="injWhen">', ' — ئەم پەڕەیە هەموو ٣٠ چرکە جارێک بە ئۆتۆماتیکی FPL نوێ دەکاتەوە تا پەڕەکە کراوە بێت. دوایین پشکنین <b id="injWhen">'],
+  'inj.intro2': ['</b>. Any row that <b>flashes</b> just changed — a status, a chance % or the news was updated by FPL.', '</b>. هەر ڕیزێک کە <b>دەدرەوشێتەوە</b> تازە گۆڕاوە — دۆخێک، هەڵی ٪ یان هەواڵەکە لەلایەن FPL ـەوە نوێ کراوەتەوە.'],
+  'inj.t1': ['🤕 Injured (popular)', '🤕 پێکراوە (بەناوبانگەکان)'],
+  'inj.t2': ['❓ Doubtful', '❓ گومانلێکراو'],
+  'inj.t3': ['⛔ Suspended (popular)', '⛔ سڕکراوە (بەناوبانگەکان)'],
+  'th.player': ['Player', 'یاریزان'], 'th.status': ['Status', 'دۆخ'], 'th.chance': ['Chance', 'هەل'], 'th.news': ['Latest news', 'دوایین هەواڵ'],
+  'inj.foot': ['Source: official Fantasy Premier League feed, refreshed from FPL every time you open this tab. Players owned by very few managers (under 0.5%) are hidden to keep the list useful — doubtful players are always shown.', 'سەرچاوە: خۆراکی فەرمی فانتازی پرێمەرلیگ، لە کاتی کردنەوەی ئەم تابە لە FPL ـەوە نوێ دەکرێتەوە. ئەو یاریزانانەی خاوەندارێتییان زۆر کەمە (کەمتر لە ٠.٥٪) دەشاردرێنەوە بۆ ئەوەی لیستەکە بەسوود بێت — یاریزانە گومانلێکراوەکان هەمیشە دەردەکەون.'],
+  'err.inj': ['Injury news could not load right now — try again in a moment.', 'هەواڵی پێکان نەتوانرا باربکرێت — تکایە کەمێکی تر هەوڵبدەرەوە.'],
+  'n.title.pub': ['📰 GW{gw} bench news is published on deadline day', '📰 هەواڵی یەدەگەکان بۆ GW{gw} لە ڕۆژی کۆتا وادە بڵاودەکرێتەوە'],
+  'n.title.live': ['📰 GW{gw} bench news is LIVE — updating now', '📰 هەواڵی یەدەگەکان بۆ GW{gw} زیندووە — ئێستا نوێ دەکرێتەوە'],
+  'n.main': ['Main update: ', 'نوێکردنەوەی سەرەکی: '],
+  'n.until': [' — then live updates until the GW', ' — پاشان نوێکردنەوەی زیندوو تا کۆتا وادەی GW'],
+  'n.deadlineat': [' deadline at ', ' لە '],
+  'n.yourtime': [' (your time).', ' (بە کاتی خۆت).'],
+  'n.none': ['No confirmed bench news for GW{gw} yet.', 'هیچ هەواڵێکی پشتڕاستکراوی یەدەگ نییە بۆ GW{gw} تا ئێستا.'],
+  'n.lastchecked': [' Last checked: ', ' دوایین پشکنین: '],
+  'b.bench': ['🚨 ON THE BENCH', '🚨 لەسەر کورسی یەدەگ'], 'b.start': ['✅ STARTS', '✅ یاری دەکات'],
+  'b.back': ['✅ BACK', '✅ گەڕاوەتەوە'], 'b.doubt': ['❓ DOUBT', '❓ گومانلێکراو'], 'b.susp': ['⛔ SUSPENDED', '⛔ سڕکراوە'],
+  'g.bench': ['🚨 On the bench', '🚨 لەسەر کورسی یەدەگ'], 'g.start': ['✅ Starts', '✅ یاری دەکەن'],
+  'g.doubt': ['❓ Doubts — may not start', '❓ گومانلێکراوەکان — لەوانەیە یاری نەکەن'],
+  'g.back': ['✅ Back — available again', '✅ گەڕاونەتەوە — دیسان بەردەستن'], 'g.susp': ['⛔ Suspended', '⛔ سڕکراوەکان'],
+  'n.allfor': ['📰 All the news below is for <b>Gameweek {gw}</b> — every card is tagged GW{gw}.', '📰 هەموو هەواڵەکانی خوارەوە بۆ <b>هەفتەی یاری {gw}</b> ـە — هەموو کارتێک بە GW{gw} نیشانە کراوە.'],
+  'bn.none': ['No matches have kicked off yet in GW{gw}. The confirmed benches appear here automatically as soon as the first match starts — keep this page open, it re-checks every 30 seconds.', 'هێشتا هیچ یارییەک لە GW{gw} دەستی پێنەکردووە. یەدەگە پشتڕاستکراوەکان لێرە بە ئۆتۆماتیکی دەردەکەون هەر کە یەکەم یاری دەستپێبکات — ئەم پەڕەیە بە کراوەیی بهێڵە، هەموو ٣٠ چرکە جارێک نوێ دەکرێتەوە.'],
+  'bn.didnot': ['🚨 DID NOT START', '🚨 یاری نەکرد'], 'bn.cameon': ['↪️ CAME ON AS SUB', '↪️ وەک یەدەگ هاتە ژوورەوە'],
+  'bn.owned': ['Owned by {x}% of managers', 'خاوەندارێتی {x}٪ی بەڕێوەبەران'],
+  'bn.live': [' — GW{gw} official lineups, re-checked every 30 seconds. Last checked <b>', ' — پێکهاتە فەرمییەکانی GW{gw}، هەموو ٣٠ چرکە جارێک نوێ دەکرێتەوە. دوایین پشکنین <b>'],
+  'bn.nobench': ['No popular player has been benched so far in the matches that started. 🎉', 'تا ئێستا هیچ یاریزانێکی بەناوبانگ لەو یارییانەی دەستیان پێکردووە نەخراوەتە سەر کورسی یەدەگ. 🎉'],
+  'bn.subs': ['Came on as substitutes', 'وەک یەدەگ هاتنە ژوورەوە'],
+  'err.bench': ['Confirmed benches could not load right now — retrying…', 'یەدەگە پشتڕاستکراوەکان نەتوانران باربکرێن — هەوڵدەدرێتەوە…'],
+  'th.team': ['Team', 'تیم'],
+  'err.fx': ['Fixtures could not load right now — try again in a moment.', 'یارییەکان نەتوانران باربکرێن — تکایە کەمێکی تر هەوڵبدەرەوە.'],
+  'tb.live': ['<b>Matches are being played right now — this table uses the live scores.</b>', '<b>ئێستا یارییەکان بەڕێوەدەچن — ئەم خشتەیە ئەنجامە زیندووەکان بەکاردەهێنێت.</b>'],
+  'tb.nolive': ['No matches live right now — the table shows the latest results.', 'ئێستا هیچ یارییەک زیندوو نییە — خشتەکە دوایین ئەنجامەکان پیشان دەدات.'],
+  'tb.note': ['<span style="color:var(--green)">● LIVE</span> — re-checked every 10 seconds. ', '<span style="color:var(--green)">● LIVE</span> — هەموو ١٠ چرکە جارێک نوێ دەکرێتەوە. '],
+  'tb.lastchecked': [' Last checked <b>', ' دوایین پشکنین <b>'],
+  'th.form': ['Form', 'فۆرم'],
+  'tb.legend': ['<span style="color:#2f7bff">▌</span> Champions League (1–4) &nbsp; <span style="color:#ff8a00">▌</span> Europa League (5) &nbsp; <span style="color:#e33">▌</span> Relegation (18–20). Form = last five finished matches, oldest first. Built from the official FPL results feed.', '<span style="color:#2f7bff">▌</span> خولی یانە پاڵەوانەکان (١–٤) &nbsp; <span style="color:#ff8a00">▌</span> لیگای ئەورووپا (٥) &nbsp; <span style="color:#e33">▌</span> دابەزین (١٨–٢٠). فۆرم = دوایین پێنج یاری کۆتاییهاتوو، لە کۆنەوە بۆ نوێ. لە خۆراکی فەرمی ئەنجامەکانی FPL دروستکراوە.'],
+  'err.table': ['The league table could not load right now — retrying…', 'خشتەی ڕیزبەندی نەتوانرا باربکرێت — هەوڵدەدرێتەوە…'],
+  's.scorers': [' Top Scorers', ' باشترین گۆڵکارەکان'], 's.assists': ['🅰️ Top Assists', '🅰️ باشترین ئەسیستەکان'],
+  's.cs': ['🧱 Clean Sheets', '🧱 کلین شیتەکان'], 's.saves': ['🧤 Most Saves', '🧤 زۆرترین سەیڤەکان'],
+  's.bonus': ['⭐ Bonus Points', '⭐ خاڵی بۆنەس'], 's.points': ['👑 Most FPL Points', '👑 زۆرترین خاڵی FPL'],
+  's.foot': ["Source: official Fantasy Premier League feed — the same season totals behind every player's points.", 'سەرچاوە: خۆراکی فەرمی فانتازی پرێمەرلیگ — هەمان کۆی وەرز کە لە پشت خاڵی هەموو یاریزانێکەوەیە.'],
+  'err.stats': ['The player stats could not load right now — retrying…', 'ئاماری یاریزانان نەتوانرا باربکرێت — هەوڵدەدرێتەوە…'],
+  'pr.live': [' — Gameweek {gw} price changes and transfers, re-checked every 10 seconds. Last checked <b>', ' — گۆڕانی نرخ و گواستنەوەکانی هەفتەی یاری {gw}، هەموو ١٠ چرکە جارێک نوێ دەکرێتەوە. دوایین پشکنین <b>'],
+  'pr.when': ['🌙 <b>When do prices change?</b> FPL moves every price once a day in a single overnight batch — about <b>{time} your time</b>. Every rise and fall below happened in one of this gameweek\'s overnight batches (the official feed doesn\'t publish an exact minute for each player).', '🌙 <b>کەی نرخەکان دەگۆڕێن؟</b> FPL هەموو نرخێک ڕۆژانە یەک جار لە یەک کۆمەڵەدا لە نیوەشەودا دەگۆڕێت — نزیکەی <b>{time} بە کاتی خۆت</b>. هەموو بەرزبوونەوە و دابەزینەکانی خوارەوە لە یەکێک لە کۆمەڵە نیوەشەویەکانی ئەم هەفتەی یارییەدا ڕوویانداوە (خۆراکە فەرمییەکە خولەکی ورد بۆ هەر یاریزانێک بڵاو ناکاتەوە).'],
+  'pr.overnight': [' · 🌙 overnight', ' · 🌙 لە نیوەشەودا'],
+  'pr.rises': ['📈 Price Rises — GW', '📈 بەرزبوونەوەی نرخ — GW'], 'pr.falls': ['📉 Price Falls — GW', '📉 دابەزینی نرخ — GW'],
+  'pr.watchrise': ['🔮 Watchlist — likely to rise tonight', '🔮 لیستی چاودێری — لەوانەیە ئەمشەو بەرز بێتەوە'],
+  'pr.watchfall': ['🔮 Watchlist — likely to fall tonight', '🔮 لیستی چاودێری — لەوانەیە ئەمشەو دابەزێت'],
+  'pr.topin': ['🔥 Most Transferred In — this week', '🔥 زۆرترین کڕدراو — ئەم هەفتەیە'],
+  'pr.topout': ['🚪 Most Transferred Out — this week', '🚪 زۆرترین فرۆشراو — ئەم هەفتەیە'],
+  'pr.norise': ['No price rises yet this gameweek — changes usually land overnight.', 'تا ئێستا هیچ بەرزبوونەوەی نرخێک نییە لەم هەفتەی یارییەدا — گۆڕانکارییەکان بەزۆری لە نیوەشەودا دێن.'],
+  'pr.nofall': ['No price falls yet this gameweek — changes usually land overnight.', 'تا ئێستا هیچ دابەزینێکی نرخ نییە لەم هەفتەی یارییەدا — گۆڕانکارییەکان بەزۆری لە نیوەشەودا دێن.'],
+  'pr.nowatchrise': ['Nobody is close to a rise right now.', 'لە ئێستادا کەس نزیک نییە لە بەرزبوونەوە.'],
+  'pr.nowatchfall': ['Nobody is close to a fall right now.', 'لە ئێستادا کەس نزیک نییە لە دابەزین.'],
+  'pr.notransfers': ['No transfers recorded yet this week.', 'تا ئێستا هیچ گواستنەوەیەک لەم هەفتەیەدا تۆمار نەکراوە.'],
+  'pr.in': [' · in ', ' · کڕین '], 'pr.out': [' / out ', ' / فرۆشتن '], 'pr.net': [' · net ', ' · جیاوازی '],
+  'pr.foot': ["Source: official Fantasy Premier League feed. A player's price can move more than once in a week — check again before the deadline. FPL's exact price formula is secret: the <b>Watchlist</b> ranks players whose price has not moved yet this gameweek by their net transfers — the bigger the number, the likelier they move tonight.", 'سەرچاوە: خۆراکی فەرمی فانتازی پرێمەرلیگ. نرخی یاریزانێک دەتوانێت لە هەفتەیەکدا زیاتر لە جارێک بگۆڕێت — پێش کۆتا وادە دووبارە بپشکنە. فۆرمولای وردی نرخی FPL نهێنییە: <b>لیستی چاودێری</b> ئەو یاریزانانە ڕیز دەکات کە نرخەکانیان هێشتا لەم هەفتەی یارییەدا نەگۆڕاوە بەپێی جیاوازی گواستنەوەکانیان — ژمارەکە گەورەتر بێت، ئەگەری گۆڕانی ئەمشەو زیاترە.'],
+  'err.prices': ['Price changes could not load right now — retrying…', 'گۆڕانی نرخەکان نەتوانرا باربکرێت — هەوڵدەدرێتەوە…'],
+  'tw.title': ['🌟 Gameweek {gw} — Team of the Week', '🌟 هەفتەی یاری {gw} — تیمی هەفتە'],
+  'tw.formation': ['Formation <b>', 'پێکهاتە <b>'],
+  'tw.total': ['</b> · Total <b>', '</b> · کۆی گشتی <b>'],
+  'tw.points': [' points</b> · Player of the Week: <b>', ' خاڵ</b> · یاریزانی هەفتە: <b>'],
+  'tw.pts': [' pts', ' خاڵ'],
+  'tw.goal': [' goal', ' گۆڵ'], 'tw.goals': [' goals', ' گۆڵ'], 'tw.assist': [' assist', ' ئەسیست'], 'tw.assists': [' assists', ' ئەسیست'],
+  'tw.cs': ['clean sheet', 'کلین شیت'], 'tw.bonus': ['bonus ', 'بۆنەس '],
+  'tw.full': ['The XI in full', 'یازدە یاریزانەکە بە تەواوی'],
+  'tw.foot': ['Source: official Fantasy Premier League feed. The new Team of the Week appears automatically when the next gameweek finishes.', 'سەرچاوە: خۆراکی فەرمی فانتازی پرێمەرلیگ. تیمی هەفتەی نوێ بە ئۆتۆماتیکی دەردەکەوێت کاتێک هەفتەی یاری داهاتوو کۆتایی دێت.'],
+  'tw.none': ['No gameweek has finished yet — the first Team of the Week appears after Gameweek 1.', 'هێشتا هیچ هەفتەیەکی یاری کۆتایی نەهاتووە — یەکەم تیمی هەفتە دوای هەفتەی یاری ١ دەردەکەوێت.'],
+  'tw.fail': ['Team of the Week could not be built right now.', 'تیمی هەفتە لە ئێستادا نەتوانرا دروست بکرێت.'],
+  'err.totw': ['Team of the Week could not load right now.', 'تیمی هەفتە نەتوانرا باربکرێت.'],
+  'ss.total': ['Total points', 'کۆی خاڵەکان'], 'ss.rank': ['Overall rank', 'ڕیزبەندی گشتی'],
+  'ss.cap': ['Captain points', 'خاڵی کاپتن'], 'ss.vice': ['Vice-captain points (raw)', 'خاڵی جێگری کاپتن (خاو)'],
+  'ss.bench': ['Bench points', 'خاڵی یەدەگ'], 'ss.best': ['Best week', 'باشترین هەفتە'], 'ss.worst': ['Worst week', 'خراپترین هەفتە'],
+  'th.week': ['Week', 'هەفتە'], 'th.points': ['Points', 'خاڵ'], 'th.total': ['Total', 'کۆ'], 'th.rank': ['Rank', 'ڕیزبەندی'], 'th.bench': ['Bench', 'یەدەگ'],
+  'err.teamid': ['Could not find that Team ID. Check the number and try again.', 'ئەو ژمارەی تیمە نەدۆزرایەوە. ژمارەکە بپشکنە و دووبارە هەوڵبدەرەوە.'],
+  'lg.team': ['Team', 'تیم'], 'lg.manager': ['Manager', 'بەڕێوەبەر'], 'lg.thisweek': ['This week', 'ئەم هەفتەیە'], 'lg.total': ['Total', 'کۆ'],
+  'err.league': ['Could not load that league. Check the ID — it must be a public classic league.', 'ئەو لیگە نەتوانرا باربکرێت. ژمارەکە بپشکنە — دەبێت لیگێکی کلاسیکی گشتی بێت.'],
+  'err.picks': ['Picks could not load right now.', 'هەڵبژاردەکان نەتوانران باربکرێن.'],
+  'tk.deadline': ['⏰ GW{gw} deadline: ', '⏰ کۆتا وادەی GW{gw}: '],
+  'tk.cap': ['👑 GW{gw} captain pick: <b>{n}</b>', '👑 هەڵبژاردەی کاپتن بۆ GW{gw}: <b>{n}</b>'],
+  'tk.picks': ['⭐ GW{gw} Free Hit &amp; Wildcard picks are live — see Weekly Picks', '⭐ هەڵبژاردەکانی فری هیت و وایلدکارد بۆ GW{gw} زیندوون — سەیری هەڵبژاردنەکانی هەفتە بکە'],
+  'tk.up': ['📈 <b>{n}</b> price up to ', '📈 نرخی <b>{n}</b> بەرز بووەوە بۆ '],
+  'tk.down': ['📉 <b>{n}</b> price down to ', '📉 نرخی <b>{n}</b> دابەزی بۆ '],
+  'tk.scorer': ['Top scorer this season: <b>{n}</b> ({g})', 'باشترین گۆڵکاری ئەم وەرزە: <b>{n}</b> ({g})'],
+  'share.text': ['Live FPL points & bonus, weekly picks, team news and injuries — updated live ⚽', 'خاڵ و بۆنەسی زیندووی FPL، هەڵبژاردنەکانی هەفتە، هەواڵی یەدەگ و پێکان — بە زیندوویی نوێ دەکرێتەوە']
+};
+function tt(key) { const s = STR[key]; if (!s) return key; return siteLang === 'ku' ? (s[1] || s[0]) : s[0]; }
 const KU = {
   "tagline": "خاڵ و بۆنەس و ئاماری زیندووی فانتازی پرێمەرلیگ — بۆ هەمووان، بێبەرامبەر",
   "nav.live": "خاڵی یاریزانان",
@@ -703,9 +834,9 @@ const KU = {
   "nav.leagues": "لیگەکان",
   "pill.fh": "🎯 فری هیت",
   "pill.wc": "🃏 وایلدکارد",
-  "pill.install": "📱 دامەزراندنی ئەپ",
+  "pill.install": "📱 دامەزراندنی بەرنامە",
   "pill.share": "<img src=\"/logo.png\" alt=\"\" style=\"width:24px;height:24px;border-radius:50%\"> هاوبەشکردن",
-  "installNote": "📱 <b>زیادکردن بۆ شاشەی سەرەکی:</b> لە ئایفۆن، دوگمەی <b>هاوبەشکردن</b>ی وێبگەڕەکە بکە، پاشان <b>\"Add to Home Screen\"</b>. لە ئەندرۆید/کرۆم، مێنووی وێبگەڕەکە (⋮) بکە، پاشان <b>\"Install app\"</b>. ماڵپەڕەکە دواتر وەک ئەپێکی ڕاستەقینە بە تەواوی شاشە دەکرێتەوە، بە ئایکۆنی شێرەکە لەسەر شاشەی سەرەکیت.",
+  "installNote": "📱 <b>زیادکردن بۆ شاشەی سەرەکی:</b> لە ئایفۆن، دوگمەی <b>هاوبەشکردن</b>ی وێبگەڕەکە بکە، پاشان <b>\"Add to Home Screen\"</b>. لە ئەندرۆید/کرۆم، مێنووی وێبگەڕەکە (⋮) بکە، پاشان <b>\"Install app\"</b>. ماڵپەڕەکە دواتر وەک بەرنامەیەکی ڕاستەقینە بە تەواوی شاشە دەکرێتەوە، بە ئایکۆنی شێرەکە لەسەر شاشەی سەرەکیت.",
   "h.games": "<img class=\"trophyicon\" src=\"/trophy.png\" alt=\"Premier League trophy\">پەخشی یاریەکان — پرێمەرلیگ",
   "h.fh": "🆓 باشترین تیمی فری هیت — ئەم هەفتەیە",
   "h.wc": "🃏 باشترین تیمی وایلدکارد — ٥ هەفتەی داهاتوو",
@@ -724,6 +855,20 @@ const KU = {
   "day.0": "ئەمڕۆ",
   "day.1": "سبەی",
   "day.next": "📅 هەفتەی داهاتوو",
+  "note.games": "هەموو یارییەکانی پرێمەرلیگ — دوێنێ، ئەمڕۆ و سبەی — بە <b>ئەنجامی زیندوو، خولەکی یاری و گۆڵکارەکان</b> لە خۆراکی فەرمی FPL، هەموو ٣٠ چرکە جارێک نوێ دەکرێتەوە تا ئەم پەڕەیە کراوە بێت. بۆ سەیرکردنی یارییەک، دوگمەی <b>📺 سەیری بکە لە beIN Sports</b> بکە — beIN پەخشکاری فەرمی پرێمەرلیگە بۆ هەرێمەکەمان، و دوگمەکە دەتباتە پەڕە زیندووەکەی خودی beIN.",
+  "note.picks": "هەموو هەفتەیەک لە <b>دوو شت پێکەوە</b> دروست دەکرێت: (١) کۆدەنگی شارەزایان کە لە ناوەڕۆکی FPL ـی Google و YouTube و TikTok و X و Facebook و Instagram کۆکراوەتەوە، و (٢) داتا فەرمییەکانی FPL — فۆرم، خاڵی چاوەڕوانکراو، خولەک، نرخ و ئاستی سەختی یاری. فری هیت باشترین تیمە بۆ <b>یەک هەفتە تەنها</b>. وایلدکارد باشترین پێکهاتەی ١٥ یاریزانە بۆ <b>٥ هەفتەی داهاتوو</b>. تەنها پێشنیارن — هەڵبژاردنی کۆتایی هەمیشە هی خۆتە.",
+  "note.injuries": "هەموو ئەو یاریزانانەی خۆراکی فەرمی FPL لە ئێستادا وەک <b>پێکراو، گومانلێکراو یان سڕکراو</b> نیشانی دەدات — بەپێی ژمارەی ئەو بەڕێوەبەرانە ڕیزکراون کە خاوەندارێتییان دەکەن، بۆیە ناوە گەورەکان یەکەم دێن. <b>هەڵی ٪</b> خەمڵاندنی خودی FPL ـە بۆ هەفتەی یاری داهاتوو، و هێڵی هەواڵەکە دوایین نوێکردنەوەی فەرمییە (جۆری پێکان، گەڕانەوەی چاوەڕوانکراو، سڕکردن). FPL ئەم نیشانانە دوای ڕاگەیاندنی یانەکان و کۆنگرە ڕۆژنامەوانییەکانی بەڕێوەبەرەکان نوێ دەکاتەوە — <b>پێش کۆتا وادە دووبارە بپشکنە</b> پێش ئەوەی تیمەکەت قفڵ بکەیت، بۆ ئەوەی هەرگیز خاڵ لەدەست نەدەیت لەسەر یاریزانێک کە یاری ناکات. لە سەرەوەی ئەم پەڕەیە هەروەها <b>چیرۆکەکانی پێکان دەبینیت کە تیمەکەمان پشکنیونی</b> لە کۆنگرە ڕۆژنامەوانییەکان و پلاتفۆرمەکان — هەر یەکێک بە وێنەی ڕاستەقینەی یاریزانەکە. (یاریزانە سڕکراوەکان لە جیاتی ئەوە لە پەڕەی هەواڵی یەدەگەکان دەردەکەون.)",
+  "note.bench": "دوو جۆر هەواڵ لێرەیە. <b>دوایین هەواڵ</b> لەلایەن تیمەکەمانەوە لە X و پلاتفۆرمەکانی تر پێش هەر کۆتا وادەیەک دەپشکنرێت — دزەپێکراو و ڕاپۆرتەکان دەربارەی ئەو یاریزانانەی یاری دەکەن یان لەسەر کورسی یەدەگن، هەر یەکێک بە وێنەی ڕاستەقینەی یاریزانەکە. <b>یەدەگە پشتڕاستکراوەکان</b> بە تەواوی ئۆتۆماتیکییە: هەر کە یارییەکان دەستپێدەکەن، پێکهاتە فەرمییەکان دەزانرێن و ئەم پەڕەیە ئەو یاریزانە بەناوبانگانە ڕیز دەکات کە یارییان <b>نەکردووە</b> — هەموو ٣٠ چرکە جارێک بە زیندوویی نوێ دەکرێتەوە تا پەڕەکە کراوە بێت.",
+  "note.fixtures": "یارییەکانی هەموو تیمێک لەم هەفتەی یارییەوە تا کۆتایی وەرز (GW38)، بەپێی هەڵسەنگاندنی فەرمی سەختی FPL ڕەنگ کراون: <span class=\"flag d1\">١ ئاسانترین</span> <span class=\"flag d2\">٢</span> <span class=\"flag d3\">٣</span> <span class=\"flag d4\">٤</span> <span class=\"flag d5\">٥ سەختترین</span>. بۆ بینینی هەموو هەفتەکان بە لایەکدا بسوڕێنە. بە ئۆتۆماتیکی لە یارییە فەرمییەکان دروستکراوە — ئەگەر یارییەک بگوازرێتەوە، خشتەکە خۆی ڕاست دەکاتەوە.",
+  "note.table": "ڕیزبەندی تەواوی لیگەکە، لە <b>خۆراکی فەرمی FPL</b> دروستکراوە — هەمان داتای ئەنجامانەی لە پشت خاڵە زیندووەکانەوەیە. لە کاتی یارییەکاندا ئەمە <b>خشتەیەکی زیندووە</b>: گۆڵەکان تیمەکان بەرز و نزم دەکەن هەر کە دەکرێن، و پەڕەکە هەموو ١٠ چرکە جارێک نوێ دەکرێتەوە تا کراوە بێت.",
+  "note.stats": "باشترین یاریزانانی ئەم وەرزەی پرێمەرلیگ، لە <b>خۆراکی فەرمی FPL</b>: باشترین گۆڵکاران، باشترین ئەسیستەکان، کلین شیتەکان، سەیڤەکان، خاڵی بۆنەس و کۆی خاڵی FPL — هەر لیستێک ١٠ی یەکەمە، بە وێنەی ڕاستەقینەی یاریزانەکە. پەڕەکە هەموو ١٠ چرکە جارێک نوێ دەکرێتەوە تا کراوە بێت.",
+  "note.prices": "هەموو بەرزبوونەوە و دابەزینێکی نرخ لەم هەفتەی یارییەدا، لەگەڵ ئەو یاریزانانەی هەمووان دەیانکڕن و دەیانفرۆشن — هەمووی لە <b>خۆراکی فەرمی FPL</b>. نرخەکان بەزۆری لە نیوەشەودا دەگۆڕێن؛ ژمارەی گواستنەوەکان بە درێژایی ڕۆژ نوێ دەکرێنەوە. پەڕەکە هەموو ١٠ چرکە جارێک نوێ دەکرێتەوە تا کراوە بێت.",
+  "note.totw": "بەرزترین ١١ یاریزانی خاڵکۆکەرەوەی دوایین هەفتەی یاری کۆتاییهاتوو، لە باشترین پێکهاتەی دروستدا — بە ئۆتۆماتیکی لە <b>خۆراکی زیندووی فەرمی FPL</b> دروست دەکرێت هەر کە هەفتەیەکی یاری کۆتایی دێت. هەموو هەفتەیەک تیمێکی نوێ لێرە دەردەکەوێت.",
+  "note.statistico": "هەر ژمارەیەکی تیمی FPL بنووسە (ئەو ژمارەیەی دوای /entry/ لە ناونیشانی پەڕەی خاڵەکانی FPL ـەکەت).",
+  "btn.stats": "ڕاپۆرتەکەم پیشان بدە",
+  "btn.league": "لیگەکە پیشان بدە",
+  "ph.league": "ژمارەی لیگ",
+  "note.bottom": "خاڵەکانی بۆنەس کاتین لە BPS ـی زیندووەوە تا FPL دوای هەر یارییەک پشتڕاستیان دەکاتەوە. داتا: خۆراکی فەرمی فانتازی پرێمەرلیگ. ئەم پەڕەیە هەموو ١٠ چرکە جارێک بە ئۆتۆماتیکی نوێ دەکرێتەوە.",
   "footer": "Kurdish Live FPL Point — بۆ هەوادارانی FPL دروست کراوە. پەیوەندی بە پرێمەرلیگەوە نییە.<br><span style=\"font-size:11px\">Trophy icon via Wikimedia Commons, CC BY-SA 2.5.</span>"
 };
 let siteLang = 'en';
@@ -733,12 +878,23 @@ function applyLang(lang) {
     if (el.dataset.en === undefined) el.dataset.en = el.innerHTML;
     el.innerHTML = lang === 'ku' && KU[el.dataset.i18n] ? KU[el.dataset.i18n] : el.dataset.en;
   });
+  document.querySelectorAll('[data-i18n-ph]').forEach(el => {
+    if (el.dataset.enPh === undefined) el.dataset.enPh = el.getAttribute('placeholder') || '';
+    el.setAttribute('placeholder', lang === 'ku' && KU[el.dataset.i18nPh] ? KU[el.dataset.i18nPh] : el.dataset.enPh);
+  });
   document.body.classList.toggle('ku', lang === 'ku');
   const b = $('#langBtn'); if (b) b.textContent = lang === 'ku' ? '🌐 English' : '🌐 کوردی';
   try { localStorage.setItem('klfp-lang', lang); } catch (e) { /* private mode */ }
 }
 const langBtn = $('#langBtn');
-if (langBtn) langBtn.addEventListener('click', () => applyLang(siteLang === 'ku' ? 'en' : 'ku'));
+if (langBtn) langBtn.addEventListener('click', () => {
+  applyLang(siteLang === 'ku' ? 'en' : 'ku');
+  if (typeof B !== 'undefined' && B) {
+    try { refresh(); } catch (e) { /* not loaded yet */ }
+    try { buildTicker(); } catch (e) { /* not loaded yet */ }
+    try { renderPicks.done = false; totwDone = false; openTab(savedTab()); } catch (e) { /* not loaded yet */ }
+  }
+});
 try { if (localStorage.getItem('klfp-lang') === 'ku') applyLang('ku'); } catch (e) { /* private mode */ }
 if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
 let deferredInstall = null;
@@ -758,7 +914,7 @@ if (installBtn) {
 }
 const shareBtn = $('#shareBtn');
 if (shareBtn) shareBtn.addEventListener('click', async () => {
-  const data = { title: 'Kurdish Live FPL Point', text: 'Live FPL points & bonus, weekly picks, team news and injuries — updated live ⚽', url: 'https://kurdish-live-fpl-point.pages.dev/' };
+  const data = { title: 'Kurdish Live FPL Point', text: tt('share.text'), url: 'https://kurdish-live-fpl-point.pages.dev/' };
   const lion = '<img src="/logo.png" alt="" style="width:24px;height:24px;border-radius:50%">';
   if (navigator.share) { try { await navigator.share(data); } catch (e) { /* user closed the share sheet */ } }
   else {
@@ -769,7 +925,7 @@ if (shareBtn) shareBtn.addEventListener('click', async () => {
 });
 
 // Auto refresh
-setInterval(() => { $('#updated').textContent = lastUpdate ? 'Updated ' + Math.max(0, Math.round((Date.now() - lastUpdate) / 1000)) + 's ago' : '—'; }, 1000);
+setInterval(() => { $('#updated').textContent = lastUpdate ? tt('updated').replace('{s}', Math.max(0, Math.round((Date.now() - lastUpdate) / 1000))) : '—'; }, 1000);
 // Live refresh: 10s while daily Cloudflare usage is comfortable. Daryan's rule (2026-12-06):
 // when the day's Requests usage gets close to 60% (60,000 / 100,000), flip this to 30000.
 const LIVE_REFRESH_MS = 10000;
@@ -782,21 +938,21 @@ async function buildTicker() {
   const items = [];
   const withPhoto = (p, text) => p ? `<img src="${photoOf(p)}" onerror="this.style.display='none'" alt=""><span>${text}</span>` : `<span>${text}</span>`;
   const dlEv = B.events.find(e => e.id === currentGW);
-  if (dlEv) { const d = new Date(dlEv.deadline_time); items.push(`<span>⏰ GW${currentGW} deadline: ${d.toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' })} · ${d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>`); }
+  if (dlEv) { const d = new Date(dlEv.deadline_time); items.push(`<span>${tt('tk.deadline').replace('{gw}', currentGW)}${d.toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' })} · ${d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>`); }
   try {
     const picks = await (await fetch('/picks.json')).json();
     if (picks && picks.captains && picks.captains.length) {
       const cap = B.elements.find(p => p.web_name === picks.captains[0]);
-      items.push(withPhoto(cap, `👑 GW${picks.gameweek} captain pick: <b>${picks.captains[0]}</b>`));
-      items.push(`<span>⭐ GW${picks.gameweek} Free Hit &amp; Wildcard picks are live — see Weekly Picks</span>`);
+      items.push(withPhoto(cap, tt('tk.cap').replace('{gw}', picks.gameweek).replace('{n}', picks.captains[0])));
+      items.push(`<span>${tt('tk.picks').replace('{gw}', picks.gameweek)}</span>`);
     }
   } catch (e) { /* picks not available */ }
   const riser = [...B.elements].filter(p => p.cost_change_event > 0).sort((a, b) => b.transfers_in_event - a.transfers_in_event)[0];
-  if (riser) items.push(withPhoto(riser, `📈 <b>${riser.web_name}</b> price up to ${money(riser.now_cost)}`));
+  if (riser) items.push(withPhoto(riser, tt('tk.up').replace('{n}', riser.web_name) + money(riser.now_cost)));
   const faller = [...B.elements].filter(p => p.cost_change_event_fall > 0).sort((a, b) => b.transfers_out_event - a.transfers_out_event)[0];
-  if (faller) items.push(withPhoto(faller, `📉 <b>${faller.web_name}</b> price down to ${money(faller.now_cost)}`));
+  if (faller) items.push(withPhoto(faller, tt('tk.down').replace('{n}', faller.web_name) + money(faller.now_cost)));
   const scorer = [...B.elements].sort((a, b) => b.goals_scored - a.goals_scored)[0];
-  if (scorer && scorer.goals_scored > 0) items.push(`<img class="ttrophy" src="/trophy.png" alt="Premier League trophy"><span>Top scorer this season: <b>${scorer.web_name}</b> (${scorer.goals_scored})</span>`);
+  if (scorer && scorer.goals_scored > 0) items.push(`<img class="ttrophy" src="/trophy.png" alt="Premier League trophy"><span>${tt('tk.scorer').replace('{n}', scorer.web_name).replace('{g}', scorer.goals_scored)}</span>`);
   try {
     const news = await (await fetch('/news.json')).json();
     // Only the CURRENT gameweek's news goes in the ticker — a past week's news
@@ -804,7 +960,7 @@ async function buildTicker() {
     for (const it of (news.gameweek === currentGW ? (news.items || []).slice(0, 8) : [])) {
       const p = B.elements.find(x => x.web_name === it.player);
       const hl = it.headline.length > 95 ? it.headline.slice(0, 95).trim() + '…' : it.headline;
-      items.push(withPhoto(p, `GW${news.gameweek} · <b>${it.player}</b> — ${hl}`));
+      items.push(withPhoto(p, `GW${news.gameweek} · <b>${it.player}</b> — ${siteLang === 'ku' && it.headline_ku ? (it.headline_ku.length > 95 ? it.headline_ku.slice(0, 95).trim() + '…' : it.headline_ku) : hl}`));
     }
   } catch (e) { /* news not available */ }
   if (!items.length) return;

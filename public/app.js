@@ -510,6 +510,34 @@ async function renderStats() {
   } catch (e) { out.innerHTML = '<div class="err">The player stats could not load right now — retrying…</div>'; }
 }
 
+// ---------- Price Changes & Transfers ----------
+let pricesTimer = null;
+async function renderPrices() {
+  const out = $('#pricesOut');
+  try {
+    const fresh = await api('/api/bootstrap');
+    const els = fresh.elements;
+    const compact = n => n >= 1000 ? (n / 1000).toFixed(1).replace(/\.0$/, '') + 'k' : '' + n;
+    const face = p => `<img class="face" src="${photoOf(p)}" onerror="this.onerror=null;this.src='${shirtOf(p)}'" alt="">`;
+    const board = (title, list, rowFn, emptyMsg) => `<div class="side"><h3 style="margin-top:0">${title}</h3>` + (list.length ? list.map(rowFn).join('') : `<p style="margin:0">${emptyMsg}</p>`) + `</div>`;
+    const rises = els.filter(p => p.cost_change_event > 0).sort((a, b) => b.cost_change_event - a.cost_change_event || b.transfers_in_event - a.transfers_in_event).slice(0, 15);
+    const falls = els.filter(p => p.cost_change_event_fall > 0).sort((a, b) => b.cost_change_event_fall - a.cost_change_event_fall || b.transfers_out_event - a.transfers_out_event).slice(0, 15);
+    const topIn = els.filter(p => p.transfers_in_event > 0).sort((a, b) => b.transfers_in_event - a.transfers_in_event).slice(0, 10);
+    const topOut = els.filter(p => p.transfers_out_event > 0).sort((a, b) => b.transfers_out_event - a.transfers_out_event).slice(0, 10);
+    const riseRow = p => `<div class="srow">${face(p)}<div class="who"><b>${p.web_name}</b><span>${teams[p.team].name} · ${money(p.now_cost - p.cost_change_event)} → ${money(p.now_cost)}</span></div><span class="val">+${(p.cost_change_event / 10).toFixed(1)}</span></div>`;
+    const fallRow = p => `<div class="srow">${face(p)}<div class="who"><b>${p.web_name}</b><span>${teams[p.team].name} · ${money(p.now_cost + p.cost_change_event_fall)} → ${money(p.now_cost)}</span></div><span class="val down">−${(p.cost_change_event_fall / 10).toFixed(1)}</span></div>`;
+    const inRow = p => `<div class="srow">${face(p)}<div class="who"><b>${p.web_name}</b><span>${teams[p.team].name} · ${money(p.now_cost)} · net ${p.transfers_in_event - p.transfers_out_event >= 0 ? '+' : ''}${(p.transfers_in_event - p.transfers_out_event).toLocaleString()}</span></div><span class="val">${compact(p.transfers_in_event)}</span></div>`;
+    const outRow = p => `<div class="srow">${face(p)}<div class="who"><b>${p.web_name}</b><span>${teams[p.team].name} · ${money(p.now_cost)} · net ${(p.transfers_in_event - p.transfers_out_event).toLocaleString()}</span></div><span class="val down">${compact(p.transfers_out_event)}</span></div>`;
+    out.innerHTML = `<p class="note" style="text-align:left"><span style="color:var(--green)">● LIVE</span> — Gameweek ${currentGW} price changes and transfers, re-checked every 10 seconds. Last checked <b>${new Date().toLocaleTimeString()}</b>.</p>`
+      + `<div class="statsgrid">`
+      + board(`📈 Price Rises — GW${currentGW} (${els.filter(p => p.cost_change_event > 0).length})`, rises, riseRow, 'No price rises yet this gameweek — changes usually land overnight.')
+      + board(`📉 Price Falls — GW${currentGW} (${els.filter(p => p.cost_change_event_fall > 0).length})`, falls, fallRow, 'No price falls yet this gameweek — changes usually land overnight.')
+      + board('🔥 Most Transferred In — this week', topIn, inRow, 'No transfers recorded yet this week.')
+      + board('🚪 Most Transferred Out — this week', topOut, outRow, 'No transfers recorded yet this week.')
+      + `</div><p class="note" style="text-align:left">Source: official Fantasy Premier League feed. A player's price can move more than once in a week — check again before the deadline.</p>`;
+  } catch (e) { out.innerHTML = '<div class="err">Price changes could not load right now — retrying…</div>'; }
+}
+
 // ---------- Statistico & Leagues ----------
 $('#goStats').onclick = async () => {
   const id = $('#teamId').value.trim(); if (!id) return;
@@ -542,7 +570,7 @@ $('#goLeague').onclick = async () => {
 
 // Tabs — the open tab is remembered (URL hash + localStorage), so refreshing the
 // browser keeps you on the same page instead of bouncing back to Live Points.
-const TABNAMES = ['live', 'games', 'picks', 'injuries', 'teamnews', 'fixtures', 'table', 'stats', 'statistico', 'leagues'];
+const TABNAMES = ['live', 'games', 'picks', 'injuries', 'teamnews', 'fixtures', 'table', 'stats', 'prices', 'statistico', 'leagues'];
 async function openTab(name) {
   const b = document.querySelector(`nav button[data-tab="${name}"]`);
   if (!b) return;
@@ -556,11 +584,13 @@ async function openTab(name) {
   if (gamesTimer) { clearInterval(gamesTimer); gamesTimer = null; }
   if (tableTimer) { clearInterval(tableTimer); tableTimer = null; }
   if (statsTimer) { clearInterval(statsTimer); statsTimer = null; }
+  if (pricesTimer) { clearInterval(pricesTimer); pricesTimer = null; }
   if (b.dataset.tab === 'games') { try { await renderGames(); } catch (e) { /* handled inside */ } gamesTimer = setInterval(renderGames, 30000); }
   if (b.dataset.tab === 'injuries') { try { await renderInjuries(); } catch (e) { /* handled inside */ } injTimer = setInterval(renderInjuries, 30000); }
   if (b.dataset.tab === 'fixtures') { try { await renderFixtures(); } catch (e) { /* handled inside */ } }
   if (b.dataset.tab === 'table') { try { await renderTable(); } catch (e) { /* handled inside */ } tableTimer = setInterval(renderTable, LIVE_REFRESH_MS); }
   if (b.dataset.tab === 'stats') { try { await renderStats(); } catch (e) { /* handled inside */ } statsTimer = setInterval(renderStats, LIVE_REFRESH_MS); }
+  if (b.dataset.tab === 'prices') { try { await renderPrices(); } catch (e) { /* handled inside */ } pricesTimer = setInterval(renderPrices, LIVE_REFRESH_MS); }
   if (b.dataset.tab === 'teamnews') { try { await renderNewsFeed(); await renderBench(); } catch (e) { /* handled inside */ } newsTimer = setInterval(async () => { try { await renderNewsFeed(); } catch (e) { /* keep last render */ } try { await renderBench(); } catch (e) { /* handled inside */ } }, 30000); }
 }
 document.querySelectorAll('nav button').forEach(b => b.onclick = () => openTab(b.dataset.tab));

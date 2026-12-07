@@ -554,8 +554,8 @@ async function renderTable() {
     }
     const rows = Object.values(S).sort((a, b) => b.pts - a.pts || (b.gf - b.ga) - (a.gf - a.ga) || b.gf - a.gf || teams[a.id].name.localeCompare(teams[b.id].name));
     const dots = s => s.form.slice(-5).map(r => `<span class="fdot ${r.toLowerCase()}">${r}</span>`).join('') || '—';
-    out.innerHTML = `<p class="note" style="text-align:left">${ttEn('tb.note')}${anyLive ? ttEn('tb.live') : ttEn('tb.nolive')}${ttEn('tb.lastchecked')}${new Date().toLocaleTimeString()}</b>.</p>`
-      + `<div class="plwrap"><table class="pltable"><tr><th>#</th><th>${tt('th.team')}</th><th>P</th><th>W</th><th>D</th><th>L</th><th>GF</th><th>GA</th><th>GD</th><th>Pts</th><th>${tt('th.form')}</th></tr>`
+    out.innerHTML = `<p class="note" dir="ltr" style="text-align:left">${ttEn('tb.note')}${anyLive ? ttEn('tb.live') : ttEn('tb.nolive')}${ttEn('tb.lastchecked')}${new Date().toLocaleTimeString()}</b>.</p>`
+      + `<div class="plwrap" dir="ltr"><table class="pltable"><tr><th>#</th><th>${ttEn('th.team')}</th><th>P</th><th>W</th><th>D</th><th>L</th><th>GF</th><th>GA</th><th>GD</th><th>Pts</th><th>${ttEn('th.form')}</th></tr>`
       + rows.map((s, i) => {
           const t = teams[s.id], pos = i + 1;
           const cls = pos <= 4 ? 'ucl' : pos === 5 ? 'uel' : pos >= 18 ? 'rel' : '';
@@ -563,7 +563,7 @@ async function renderTable() {
           return `<tr class="${cls}"><td><b>${pos}</b></td><td class="teamcell"><img src="https://resources.premierleague.com/premierleague/badges/50/t${t.code}.png" onerror="this.style.display='none'" alt="">${t.name}</td><td>${s.p}</td><td>${s.w}</td><td>${s.d}</td><td>${s.l}</td><td>${s.gf}</td><td>${s.ga}</td><td>${gd > 0 ? '+' + gd : gd}</td><td><b>${s.pts}</b></td><td style="white-space:nowrap">${dots(s)}</td></tr>`;
         }).join('')
       + `</table></div>`
-      + `<p class="note" style="text-align:left">${ttEn('tb.legend')}</p>`;
+      + `<p class="note" dir="ltr" style="text-align:left">${ttEn('tb.legend')}</p>`;
   } catch (e) { out.innerHTML = '<div class="err">' + tt('err.table') + '</div>'; }
 }
 

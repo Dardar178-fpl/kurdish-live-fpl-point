@@ -146,6 +146,14 @@ table.pltable tr.rel td:first-child{box-shadow:inset 3px 0 0 #e33}
 .newscard .src{color:var(--muted);font-size:12.5px;margin-top:3px}
 .player .pr{display:inline-block;background:#04060f;border-radius:7px;padding:1px 8px;font-weight:700;margin-top:2px;font-size:11.5px}
 footer{text-align:center;color:var(--muted);padding:24px;font-size:13px}
+#ticker{overflow:hidden;background:linear-gradient(90deg,#37003c,#5b0a63);border-top:1px solid #ffffff26;border-bottom:1px solid #ffffff26;padding:8px 0}
+#tickerTrack{display:inline-flex;align-items:center;white-space:nowrap;animation:tickmove 60s linear infinite;will-change:transform}
+#ticker:hover #tickerTrack{animation-play-state:paused}
+@keyframes tickmove{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+.titem{display:inline-flex;align-items:center;gap:7px;margin:0 16px;font-size:13.5px;font-weight:600;color:#fff}
+.titem img{width:22px;height:27px;object-fit:cover;object-position:top;border-radius:4px;background:#fff}
+.tsep{color:var(--green);font-size:9px}
+@media (prefers-reduced-motion: reduce){#tickerTrack{animation:none}}
 </style>
 </head>
 <body>
@@ -154,6 +162,7 @@ footer{text-align:center;color:var(--muted);padding:24px;font-size:13px}
   <p>Live Fantasy Premier League points, bonus &amp; stats — for everyone, free</p>
   <div class="livebar"><span class="dot"></span><span class="pill" id="status">Loading live data…</span><span class="pill" id="updated">—</span><span class="pill" id="deadlinePill">⏰ …</span><button id="shareBtn" style="background:#00e676;color:#04240f;border:none;border-radius:999px;padding:5px 16px 5px 8px;font-weight:800;font-size:14px;cursor:pointer;display:inline-flex;align-items:center;gap:7px"><img src="/logo.png" alt="" style="width:24px;height:24px;border-radius:50%"> Share</button></div>
 </header>
+<div id="ticker" aria-label="Latest headlines"><div id="tickerTrack"></div></div>
 <nav>
   <button data-tab="live" class="active">Live Points</button>
   <button data-tab="games">Live Games</button>

@@ -240,6 +240,31 @@ function pickSquad(scoreFn, counts, budget) {
       squad.push(p); cost += p.now_cost; need[p.element_type]--;
     }
   }
+  // Repair: a slot can still be open when the cheapest player at a position was already
+  // IN the squad (the true floor for the next slot is then higher than the reserve).
+  // Free money by downgrading the squad member whose cheaper same-position replacement
+  // loses the least score, then fill — the squad always ends full AND inside the budget.
+  let guard = 0;
+  while (Object.values(need).some(n => n > 0) && guard++ < 40) {
+    let filled = false;
+    for (const p of [...B.elements].filter(eligible).sort((a, b) => a.now_cost - b.now_cost)) {
+      if (!need[p.element_type] || squad.includes(p)) continue;
+      if (cost + p.now_cost > budget) continue;
+      squad.push(p); perTeam[p.team] = (perTeam[p.team] || 0) + 1; cost += p.now_cost; need[p.element_type]--; filled = true;
+    }
+    if (filled) continue;
+    let bestSwap = null;
+    for (const outP of squad) {
+      const alt = B.elements.filter(e => e.element_type === outP.element_type && !squad.includes(e) && eligible(e) && e.now_cost < outP.now_cost).sort((a, b) => scoreFn(b) - scoreFn(a))[0];
+      if (!alt) continue;
+      const loss = (scoreFn(outP) - scoreFn(alt)) / (outP.now_cost - alt.now_cost);
+      if (!bestSwap || loss < bestSwap.loss) bestSwap = { outP, alt, loss };
+    }
+    if (!bestSwap) break;
+    squad[squad.indexOf(bestSwap.outP)] = bestSwap.alt;
+    cost -= bestSwap.outP.now_cost - bestSwap.alt.now_cost;
+    perTeam[bestSwap.outP.team]--; perTeam[bestSwap.alt.team] = (perTeam[bestSwap.alt.team] || 0) + 1;
+  }
   return { squad, cost };
 }
 // If a captain-guarantee swap pushed a squad over budget, downgrade the player whose

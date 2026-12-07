@@ -657,7 +657,9 @@ async function buildTicker() {
   if (scorer && scorer.goals_scored > 0) items.push(withPhoto(scorer, `⚽ Top scorer this season: <b>${scorer.web_name}</b> (${scorer.goals_scored})`));
   try {
     const news = await (await fetch('/news.json')).json();
-    for (const it of (news.items || []).slice(0, 8)) {
+    // Only the CURRENT gameweek's news goes in the ticker — a past week's news
+    // (e.g. GW14 once GW15 is the open week) must never scroll here.
+    for (const it of (news.gameweek === currentGW ? (news.items || []).slice(0, 8) : [])) {
       const p = B.elements.find(x => x.web_name === it.player);
       const hl = it.headline.length > 95 ? it.headline.slice(0, 95).trim() + '…' : it.headline;
       items.push(withPhoto(p, `GW${news.gameweek} · <b>${it.player}</b> — ${hl}`));

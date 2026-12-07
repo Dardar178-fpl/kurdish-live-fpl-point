@@ -294,7 +294,7 @@ function squadHtml(title, squad, cost, scoreFn, fxFn, bench) {
   const rows = { 1: [], 2: [], 3: [], 4: [] };
   for (const p of squad) rows[p.element_type].push(p);
   const posName = { 1: tt('pos.1'), 2: tt('pos.2'), 3: tt('pos.3'), 4: tt('pos.4') };
-  const cell = p => `<div class="player"><img src="${shirtOf(p)}" alt=""><div class="nm">${p.web_name}</div>${fxFn ? `<span class="fx">${fxFn(p)}</span>` : ''}<div class="min">${money(p.now_cost)}<span style="white-space:nowrap">${tt('form.word')}<bdi>${p.form}</bdi></span></div></div>`;
+  const cell = p => `<div class="player"><img src="${shirtOf(p)}" alt=""><div class="nm">${p.web_name}</div>${fxFn ? `<span class="fx">${fxFn(p)}</span>` : ''}<div class="min">${money(p.now_cost)} · <span style="white-space:nowrap">${tt('form.lbl')} <bdi>${p.form}</bdi></span></div></div>`;
   const pitch = [1, 2, 3, 4].map(k => rows[k].length ? `<div class="prow">${rows[k].map(cell).join('')}</div>` : '').join('');
   const benchHtml = bench && bench.length ? `<div class="benchstrip"><h3>${tt('subs')}</h3><div class="prow">${bench.map(cell).join('')}</div></div>` : '';
   let h = `<div class="pitch" style="margin-bottom:12px">${pitch}</div>${benchHtml}<div class="side"><h3 class="ctitle">${title}${tt('total.word')}${money(cost)}</h3>`;
@@ -779,7 +779,7 @@ const STR = {
   'subs': ['🪑 Substitutes', '🪑 یەدەگەکان'],
   'sub.tag': [' · 🪑 sub', ' · 🪑 یەدەگ'],
   'total.word': [' — total ', ' — کۆی گشتی '],
-  'form.word': [' · Form ', ' · فۆرم '],
+  'form.word': [' · Form ', ' · فۆرم '], 'form.lbl': ['Form', 'فۆرم'],
   'inj.i': ['🤕 Injured', '🤕 پێکراوە'], 'inj.d': ['❓ Doubtful', '❓ گومانلێکراو'],
   'inj.s': ['⛔ Suspended', '⛔ سڕکراوە'], 'inj.n': ['Unavailable', 'بەردەست نییە'],
   'inj.owned': [' · owned by {x}%', ' · خاوەندارێتی {x}٪'],

@@ -46,13 +46,15 @@ function tickCountdown() {
   const pill = $('#deadlinePill');
   if (!pill || !deadlineAt) return;
   const d = new Date(deadlineAt);
-  const base = siteLang === 'ku' ? '⏰ کۆتا ڕۆژی ' + iso('GW' + deadlineGW) + ': ' : '⏰ GW' + deadlineGW + ' deadline: ';
+  const baseKu = '⏰ کۆتا ڕۆژی ' + iso('GW' + deadlineGW) + ': ';
+  const baseEn = '⏰ GW' + deadlineGW + ' deadline: ' + iso(d.toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' }) + ' · ' + d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
   let diff = Math.floor((d - new Date()) / 1000);
-  if (diff <= 0) { pill.textContent = base + (siteLang === 'ku' ? 'تێپەڕی' : 'passed'); return; }
+  if (diff <= 0) { pill.textContent = siteLang === 'ku' ? baseKu + 'تێپەڕی' : baseEn + ' — passed'; return; }
   const days = Math.floor(diff / 86400); diff -= days * 86400;
   const hrs = Math.floor(diff / 3600); diff -= hrs * 3600;
   const min = Math.floor(diff / 60); const sec = diff - min * 60;
-  pill.textContent = base + iso(days > 0 ? days + 'd ' + hrs + 'h ' + min + 'm' : hrs + 'h ' + String(min).padStart(2, '0') + 'm ' + String(sec).padStart(2, '0') + 's') + (siteLang === 'ku' ? ' ماوە' : ' left');
+  const rem = iso(days > 0 ? days + 'd ' + hrs + 'h ' + min + 'm' : hrs + 'h ' + String(min).padStart(2, '0') + 'm ' + String(sec).padStart(2, '0') + 's');
+  pill.textContent = siteLang === 'ku' ? baseKu + rem + ' ماوە' : baseEn + ' — ' + rem + ' left';
 }
 
 function bonusFor(fixture, bpsMap) {
@@ -759,7 +761,7 @@ const STR = {
   'g.in': ['in Gameweek ', 'لە یاری هەفتەی '],
   'g.title': ['📅 Gameweek {gw} — all matches, with dates & times', '📅 یاری هەفتەی {gw} — هەموو یارییەکان، بە بەروار و کاتەکانەوە'],
   'g.watch': ['📺 Watch on beIN Sports', '📺 سەیری بکە لە beIN Sports'],
-  'g.broadcaster': ['Official Premier League broadcaster', 'پەخشکاری فەرمی پرێمەرلیگ'],
+  'g.broadcaster': ['Official Premier League broadcaster for our region', 'پەخشکاری فەرمی پرێمەرلیگ'],
   'g.live': ['<span style="color:var(--green)">● LIVE</span> — re-checked every 10 seconds. Last checked <b>', '<span style="color:var(--green)">● LIVE</span> — هەموو ١٠ چرکە جارێک نوێ دەکرێتەوە. دوایین پشکنین <b>'],
   'err.games': ['Live games could not load right now — retrying…', 'یارییە زیندووەکان نەتوانران باربکرێن — هەوڵدەدرێتەوە…'],
   'p.deadline': [' — deadline ', ' — کۆتا ڕۆژ '],
@@ -832,8 +834,8 @@ const STR = {
   'pr.when': ['🌙 <b>When do prices change?</b> FPL moves every price once a day in a single overnight batch — about <b>{time} your time</b>. Every rise and fall below happened in one of this gameweek\'s overnight batches (the official feed doesn\'t publish an exact minute for each player).', '🌙 <b>کەی نرخەکان دەگۆڕێن؟</b> FPL هەموو نرخێک ڕۆژانە یەک جار لە یەک کۆمەڵەدا لە نیوەشەودا دەگۆڕێت — نزیکەی <b>{time} بە کاتی خۆت</b>. هەموو بەرزبوونەوە و دابەزینەکانی خوارەوە لە یەکێک لە کۆمەڵە نیوەشەویەکانی ئەم یاری هەفتەییەدا ڕوویانداوە (خۆراکە فەرمییەکە خولەکی ورد بۆ هەر یاریزانێک بڵاو ناکاتەوە).'],
   'pr.overnight': [' · 🌙 overnight', ' · 🌙 لە نیوەشەودا'],
   'pr.rises': ['📈 Price Rises — GW', '📈 بەرزبوونەوەی نرخ — GW'], 'pr.falls': ['📉 Price Falls — GW', '📉 دابەزینی نرخ — GW'],
-  'pr.watchrise': ['Watchlist — likely to rise tonight', 'لیستی چاودێری — لەوانەیە ئەمشەو بەرز بێتەوە'],
-  'pr.watchfall': ['Watchlist — likely to fall tonight', 'لیستی چاودێری — لەوانەیە ئەمشەو دابەزێت'],
+  'pr.watchrise': ['🔮 Watchlist — likely to rise tonight', 'لیستی چاودێری — لەوانەیە ئەمشەو بەرز بێتەوە'],
+  'pr.watchfall': ['🔮 Watchlist — likely to fall tonight', 'لیستی چاودێری — لەوانەیە ئەمشەو دابەزێت'],
   'pr.topin': ['🔥 Most Transferred In — this week', '🔥 زۆرترین کڕدراو — ئەم هەفتەیە'],
   'pr.topout': ['🚪 Most Transferred Out — this week', '🚪 زۆرترین فرۆشراو — ئەم هەفتەیە'],
   'pr.norise': ['No price rises yet this gameweek — changes usually land overnight.', 'تا ئێستا هیچ بەرزبوونەوەی نرخێک نییە لەم یاری هەفتەییەدا — گۆڕانکارییەکان بەزۆری لە نیوەشەودا دێن.'],

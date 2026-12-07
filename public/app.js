@@ -631,6 +631,43 @@ setInterval(() => { $('#updated').textContent = lastUpdate ? 'Updated ' + Math.m
 // Live refresh: 10s while daily Cloudflare usage is comfortable. Daryan's rule (2026-12-06):
 // when the day's Requests usage gets close to 60% (60,000 / 100,000), flip this to 30000.
 const LIVE_REFRESH_MS = 10000;
+async function buildTicker() {
+  // Moving headlines strip under the header — our own headlines only: the deadline,
+  // this week's captain pick, the biggest price movers, the top scorer, and the
+  // latest checked bench/injury news. Rebuilt from the same live data as the pages.
+  const track = $('#tickerTrack');
+  if (!track || !B) return;
+  const items = [];
+  const withPhoto = (p, text) => p ? `<img src="${photoOf(p)}" onerror="this.style.display='none'" alt=""><span>${text}</span>` : `<span>${text}</span>`;
+  const dlEv = B.events.find(e => e.id === currentGW);
+  if (dlEv) { const d = new Date(dlEv.deadline_time); items.push(`<span>⏰ GW${currentGW} deadline: ${d.toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' })} · ${d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>`); }
+  try {
+    const picks = await (await fetch('/picks.json')).json();
+    if (picks && picks.captains && picks.captains.length) {
+      const cap = B.elements.find(p => p.web_name === picks.captains[0]);
+      items.push(withPhoto(cap, `👑 GW${picks.gameweek} captain pick: <b>${picks.captains[0]}</b>`));
+      items.push(`<span>⭐ GW${picks.gameweek} Free Hit &amp; Wildcard picks are live — see Weekly Picks</span>`);
+    }
+  } catch (e) { /* picks not available */ }
+  const riser = [...B.elements].filter(p => p.cost_change_event > 0).sort((a, b) => b.transfers_in_event - a.transfers_in_event)[0];
+  if (riser) items.push(withPhoto(riser, `📈 <b>${riser.web_name}</b> price up to ${money(riser.now_cost)}`));
+  const faller = [...B.elements].filter(p => p.cost_change_event_fall > 0).sort((a, b) => b.transfers_out_event - a.transfers_out_event)[0];
+  if (faller) items.push(withPhoto(faller, `📉 <b>${faller.web_name}</b> price down to ${money(faller.now_cost)}`));
+  const scorer = [...B.elements].sort((a, b) => b.goals_scored - a.goals_scored)[0];
+  if (scorer && scorer.goals_scored > 0) items.push(withPhoto(scorer, `⚽ Top scorer this season: <b>${scorer.web_name}</b> (${scorer.goals_scored})`));
+  try {
+    const news = await (await fetch('/news.json')).json();
+    for (const it of (news.items || []).slice(0, 8)) {
+      const p = B.elements.find(x => x.web_name === it.player);
+      const hl = it.headline.length > 95 ? it.headline.slice(0, 95).trim() + '…' : it.headline;
+      items.push(withPhoto(p, `GW${news.gameweek} · <b>${it.player}</b> — ${hl}`));
+    }
+  } catch (e) { /* news not available */ }
+  if (!items.length) return;
+  const html = items.map(h => `<span class="titem">${h}</span><span class="tsep">●</span>`).join('');
+  track.innerHTML = html + html; // duplicated so the loop is seamless
+  track.style.animationDuration = Math.max(30, items.length * 7) + 's';
+}
 async function alignCurrentGW() {
   // FPL keeps the just-finished week flagged "current" for hours after the last match.
   // If every match of that week has been played, roll the site's current week forward
@@ -644,4 +681,4 @@ async function alignCurrentGW() {
     }
   } catch (e) { /* keep FPL's own current week */ }
 }
-(async () => { try { await loadBootstrap(); await alignCurrentGW(); await refresh(); setInterval(refresh, LIVE_REFRESH_MS); const st = savedTab(); if (st !== 'live') openTab(st); } catch (e) { $('#status').textContent = 'Could not load — check connection'; } })();
+(async () => { try { await loadBootstrap(); await alignCurrentGW(); buildTicker(); await refresh(); setInterval(refresh, LIVE_REFRESH_MS); const st = savedTab(); if (st !== 'live') openTab(st); } catch (e) { $('#status').textContent = 'Could not load — check connection'; } })();

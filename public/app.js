@@ -807,7 +807,7 @@ const STR = {
   'g.doubt': ['❓ Doubts — may not start', '❓ گومانلێکراوەکان — لەوانەیە یاری نەکەن'],
   'g.back': ['✅ Back — available again', '✅ گەڕاونەتەوە — دیسان بەردەستن'], 'g.susp': ['⛔ Suspended', '⛔ سڕکراوەکان'],
   'n.allfor': ['📰 All the news below is for <b>Gameweek {gw}</b> — every card is tagged GW{gw}.', '📰 هەموو هەواڵەکانی خوارەوە بۆ <b>هەفتەی یاری {gw}</b> ـە — هەموو کارتێک بە GW{gw} نیشانە کراوە.'],
-  'bn.none': ['No matches have kicked off yet in GW{gw}. The confirmed benches appear here automatically as soon as the first match starts — keep this page open, it re-checks every 30 seconds.', 'هێشتا هیچ یارییەک لە GW{gw} دەستی پێنەکردووە. یەدەگە پشتڕاستکراوەکان لێرە بە ئۆتۆماتیکی دەردەکەون هەر کە یەکەم یاری دەستپێبکات — ئەم پەڕەیە بە کراوەیی بهێڵە، هەموو ٣٠ چرکە جارێک نوێ دەکرێتەوە.'],
+  'bn.none': ['No matches have kicked off yet in GW{gw}. The confirmed benches appear here automatically as soon as the first match starts — keep this page open, it re-checks every 30 seconds.', 'هێشتا هیچ یارییەک لە GW{gw} دەستی پێنەکردووە. یەدەگە پشتڕاستکراوەکان لێرە بە ئۆتۆماتیکی دەردەکەون هەر کە یەکەم یاری دەستپێبکات — ئەم پەڕەیە بە کراوەیی بهێڵە، هەموو 30 چرکە جارێک نوێ دەکرێتەوە.'],
   'bn.didnot': ['🚨 DID NOT START', '🚨 یاری نەکرد'], 'bn.cameon': ['↪️ CAME ON AS SUB', '↪️ وەک یەدەگ هاتە ژوورەوە'],
   'bn.owned': ['Owned by {x}% of managers', 'خاوەندارێتی {x}٪ی بەڕێوەبەران'],
   'bn.live': [' — GW{gw} official lineups, re-checked every 30 seconds. Last checked <b>', ' — پێکهاتە فەرمییەکانی GW{gw}، هەموو ٣٠ چرکە جارێک نوێ دەکرێتەوە. دوایین پشکنین <b>'],

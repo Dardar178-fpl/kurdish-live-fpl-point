@@ -791,7 +791,7 @@ const STR = {
   'inj.t2': ['❓ Doubtful', '❓ گومانلێکراو'],
   'inj.t3': ['⛔ Suspended (popular)', '⛔ سڕکراوە (بەناوبانگەکان)'],
   'th.player': ['Player', 'یاریزان'], 'th.status': ['Status', 'دۆخ'], 'th.chance': ['Chance', 'هەل'], 'th.news': ['Latest news', 'دوایین هەواڵ'],
-  'inj.foot': ['Source: official Fantasy Premier League feed, refreshed from FPL every time you open this tab. Players owned by very few managers (under 0.5%) are hidden to keep the list useful — doubtful players are always shown.', 'سەرچاوە: خۆراکی فەرمی فانتازی پرێمەرلیگ، لە کاتی کردنەوەی ئەم تابە لە FPL ـەوە نوێ دەکرێتەوە. ئەو یاریزانانەی خاوەندارێتییان زۆر کەمە (کەمتر لە ٠.٥٪) دەشاردرێنەوە بۆ ئەوەی لیستەکە بەسوود بێت — یاریزانە گومانلێکراوەکان هەمیشە دەردەکەون.'],
+  'inj.foot': ['Source: official Fantasy Premier League feed, refreshed from FPL every time you open this tab. Players owned by very few managers (under 0.5%) are hidden to keep the list useful — doubtful players are always shown.', 'سەرچاوە: خۆراکی فەرمی فانتاسی پرێمەرلیگ، لە کاتی کردنەوەی ئەم تابە لە FPL ـەوە نوێ دەکرێتەوە. ئەو یاریزانانەی خاوەندارێتییان زۆر کەمە (کەمتر لە ٠.٥٪) دەشاردرێنەوە بۆ ئەوەی لیستەکە بەسوود بێت — یاریزانە گومانلێکراوەکان هەمیشە دەردەکەون.'],
   'err.inj': ['Injury news could not load right now — try again in a moment.', 'هەواڵی پێکان نەتوانرا باربکرێت — تکایە کەمێکی تر هەوڵبدەرەوە.'],
   'n.title.pub': ['📰 GW{gw} bench news is published on deadline day', '📰 هەواڵی یەدەگەکان بۆ GW{gw} لە کۆتا ڕۆژ بڵاودەکرێتەوە'],
   'n.title.live': ['📰 GW{gw} bench news is LIVE — updating now', '📰 هەواڵی یەدەگەکان بۆ GW{gw} زیندووە — ئێستا نوێ دەکرێتەوە'],
@@ -826,7 +826,7 @@ const STR = {
   's.scorers': [' Top Scorers', ' باشترین گۆڵکارەکان'], 's.assists': ['🅰️ Top Assists', '🅰️ باشترین ئەسیستەکان'],
   's.cs': ['🧱 Clean Sheets', '🧱 کلین شیتەکان'], 's.saves': ['🧤 Most Saves', '🧤 زۆرترین سەیڤەکان'],
   's.bonus': ['⭐ Bonus Points', '⭐ خاڵی بۆنەس'], 's.points': ['👑 Most FPL Points', '👑 زۆرترین خاڵی FPL'],
-  's.foot': ["Source: official Fantasy Premier League feed — the same season totals behind every player's points.", 'سەرچاوە: خۆراکی فەرمی فانتازی پرێمەرلیگ — هەمان کۆی وەرز کە لە پشت خاڵی هەموو یاریزانێکەوەیە.'],
+  's.foot': ["Source: official Fantasy Premier League feed — the same season totals behind every player's points.", 'سەرچاوە: خۆراکی فەرمی فانتاسی پرێمەرلیگ — هەمان کۆی وەرز کە لە پشت خاڵی هەموو یاریزانێکەوەیە.'],
   'err.stats': ['The player stats could not load right now — retrying…', 'ئاماری یاریزانان نەتوانرا باربکرێت — هەوڵدەدرێتەوە…'],
   'pr.live': [' — Gameweek {gw} price changes and transfers, re-checked every 10 seconds. Last checked <b>', ' — گۆڕانی نرخ و گواستنەوەکانی هەفتەی یاری {gw}، هەموو ١٠ چرکە جارێک نوێ دەکرێتەوە. دوایین پشکنین <b>'],
   'pr.when': ['🌙 <b>When do prices change?</b> FPL moves every price once a day in a single overnight batch — about <b>{time} your time</b>. Every rise and fall below happened in one of this gameweek\'s overnight batches (the official feed doesn\'t publish an exact minute for each player).', '🌙 <b>کەی نرخەکان دەگۆڕێن؟</b> FPL هەموو نرخێک ڕۆژانە یەک جار لە یەک کۆمەڵەدا لە نیوەشەودا دەگۆڕێت — نزیکەی <b>{time} بە کاتی خۆت</b>. هەموو بەرزبوونەوە و دابەزینەکانی خوارەوە لە یەکێک لە کۆمەڵە نیوەشەویەکانی ئەم هەفتەی یارییەدا ڕوویانداوە (خۆراکە فەرمییەکە خولەکی ورد بۆ هەر یاریزانێک بڵاو ناکاتەوە).'],
@@ -842,7 +842,7 @@ const STR = {
   'pr.nowatchfall': ['Nobody is close to a fall right now.', 'لە ئێستادا کەس نزیک نییە لە دابەزین.'],
   'pr.notransfers': ['No transfers recorded yet this week.', 'تا ئێستا هیچ گواستنەوەیەک لەم هەفتەیەدا تۆمار نەکراوە.'],
   'pr.in': [' · in ', ' · کڕین '], 'pr.out': [' / out ', ' / فرۆشتن '], 'pr.net': [' · net ', ' · جیاوازی '],
-  'pr.foot': ["Source: official Fantasy Premier League feed. A player's price can move more than once in a week — check again before the deadline. FPL's exact price formula is secret: the <b>Watchlist</b> ranks players whose price has not moved yet this gameweek by their net transfers — the bigger the number, the likelier they move tonight.", 'سەرچاوە: خۆراکی فەرمی فانتازی پرێمەرلیگ. نرخی یاریزانێک دەتوانێت لە هەفتەیەکدا زیاتر لە جارێک بگۆڕێت — پێش کۆتا وادە دووبارە بپشکنە. فۆرمولای وردی نرخی FPL نهێنییە: <b>لیستی چاودێری</b> ئەو یاریزانانە ڕیز دەکات کە نرخەکانیان هێشتا لەم هەفتەی یارییەدا نەگۆڕاوە بەپێی جیاوازی گواستنەوەکانیان — ژمارەکە گەورەتر بێت، ئەگەری گۆڕانی ئەمشەو زیاترە.'],
+  'pr.foot': ["Source: official Fantasy Premier League feed. A player's price can move more than once in a week — check again before the deadline. FPL's exact price formula is secret: the <b>Watchlist</b> ranks players whose price has not moved yet this gameweek by their net transfers — the bigger the number, the likelier they move tonight.", 'سەرچاوە: خۆراکی فەرمی فانتاسی پرێمەرلیگ. نرخی یاریزانێک دەتوانێت لە هەفتەیەکدا زیاتر لە جارێک بگۆڕێت — پێش کۆتا وادە دووبارە بپشکنە. فۆرمولای وردی نرخی FPL نهێنییە: <b>لیستی چاودێری</b> ئەو یاریزانانە ڕیز دەکات کە نرخەکانیان هێشتا لەم هەفتەی یارییەدا نەگۆڕاوە بەپێی جیاوازی گواستنەوەکانیان — ژمارەکە گەورەتر بێت، ئەگەری گۆڕانی ئەمشەو زیاترە.'],
   'err.prices': ['Price changes could not load right now — retrying…', 'گۆڕانی نرخەکان نەتوانرا باربکرێت — هەوڵدەدرێتەوە…'],
   'tw.title': ['🌟 Gameweek {gw} — Team of the Week', '🌟 هەفتەی یاری {gw} — تیمی هەفتە'],
   'tw.formation': ['Formation <b>', 'پێکهاتە <b>'],
@@ -852,7 +852,7 @@ const STR = {
   'tw.goal': [' goal', ' گۆڵ'], 'tw.goals': [' goals', ' گۆڵ'], 'tw.assist': [' assist', ' ئەسیست'], 'tw.assists': [' assists', ' ئەسیست'],
   'tw.cs': ['clean sheet', 'کلین شیت'], 'tw.bonus': ['bonus ', 'بۆنەس '],
   'tw.full': ['The XI in full', 'یازدە یاریزانەکە بە تەواوی'],
-  'tw.foot': ['Source: official Fantasy Premier League feed. The new Team of the Week appears automatically when the next gameweek finishes.', 'سەرچاوە: خۆراکی فەرمی فانتازی پرێمەرلیگ. تیمی هەفتەی نوێ بە ئۆتۆماتیکی دەردەکەوێت کاتێک هەفتەی یاری داهاتوو کۆتایی دێت.'],
+  'tw.foot': ['Source: official Fantasy Premier League feed. The new Team of the Week appears automatically when the next gameweek finishes.', 'سەرچاوە: خۆراکی فەرمی فانتاسی پرێمەرلیگ. تیمی هەفتەی نوێ بە ئۆتۆماتیکی دەردەکەوێت کاتێک هەفتەی یاری داهاتوو کۆتایی دێت.'],
   'tw.none': ['No gameweek has finished yet — the first Team of the Week appears after Gameweek 1.', 'هێشتا هیچ هەفتەیەکی یاری کۆتایی نەهاتووە — یەکەم تیمی هەفتە دوای هەفتەی یاری ١ دەردەکەوێت.'],
   'tw.fail': ['Team of the Week could not be built right now.', 'تیمی هەفتە لە ئێستادا نەتوانرا دروست بکرێت.'],
   'err.totw': ['Team of the Week could not load right now.', 'تیمی هەفتە نەتوانرا باربکرێت.'],
@@ -875,7 +875,7 @@ const STR = {
 function tt(key) { const s = STR[key]; if (!s) return key; return siteLang === 'ku' ? (s[1] || s[0]) : s[0]; }
 function ttEn(key) { const s = STR[key]; return s ? s[0] : key; }
 const KU = {
-  "tagline": "خاڵ و بۆنەس و ئاماری زیندووی فانتازی پرێمەرلیگ — بۆ هەمووان، بێبەرامبەر",
+  "tagline": "خاڵ و بۆنەس و ئاماری زیندووی فانتاسی پرێمەرلیگ — بۆ هەمووان، بێبەرامبەر",
   "nav.live": "خاڵی یاریزانان",
   "nav.games": "پەخشی یاریەکان",
   "nav.picks": "هەڵبژاردەکانی هەفتە",
@@ -924,7 +924,7 @@ const KU = {
   "btn.stats": "ڕاپۆرتەکەم پیشان بدە",
   "btn.league": "لیگەکە پیشان بدە",
   "ph.league": "ژمارەی لیگ",
-  "note.bottom": "خاڵەکانی بۆنەس کاتین لە BPS ـی زیندووەوە تا FPL دوای هەر یارییەک پشتڕاستیان دەکاتەوە. داتا: خۆراکی فەرمی فانتازی پرێمەرلیگ. ئەم پەڕەیە هەموو ١٠ چرکە جارێک بە ئۆتۆماتیکی نوێ دەکرێتەوە.",
+  "note.bottom": "خاڵەکانی بۆنەس کاتین لە BPS ـی زیندووەوە تا FPL دوای هەر یارییەک پشتڕاستیان دەکاتەوە. داتا: خۆراکی فەرمی فانتاسی پرێمەرلیگ. ئەم پەڕەیە هەموو ١٠ چرکە جارێک بە ئۆتۆماتیکی نوێ دەکرێتەوە.",
   "footer": "Kurdish Live FPL Point — بۆ هەوادارانی FPL دروست کراوە. پەیوەندی بە پرێمەرلیگەوە نییە.<br><span style=\"font-size:11px\">Trophy icon via Wikimedia Commons, CC BY-SA 2.5.</span>"
 };
 let siteLang = 'en';

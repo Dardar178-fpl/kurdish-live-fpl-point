@@ -959,14 +959,21 @@ window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferr
 window.addEventListener('appinstalled', () => { const b = $('#installBtn'); if (b) b.hidden = true; });
 const installBtn = $('#installBtn');
 if (installBtn) {
-  if (/iphone|ipad|ipod/i.test(navigator.userAgent) && !window.navigator.standalone) installBtn.hidden = false;
+  const inStandalone = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone;
+  const isMobile = /android|iphone|ipad|ipod/i.test(navigator.userAgent);
+  const inAppBrowser = /FBAN|FBAV|FB_IAB|Messenger|Instagram|Telegram|WhatsApp/i.test(navigator.userAgent);
+  if (isMobile && !inStandalone) installBtn.hidden = false;
   installBtn.addEventListener('click', async () => {
     if (deferredInstall) {
       deferredInstall.prompt();
       const choice = await deferredInstall.userChoice;
       if (choice.outcome === 'accepted') installBtn.hidden = true;
       deferredInstall = null;
-    } else { const n = $('#installNote'); if (n) n.hidden = !n.hidden; }
+    } else {
+      const a = $('#inappNote'), n = $('#installNote');
+      if (inAppBrowser) { if (a) a.hidden = !a.hidden; if (n) n.hidden = true; }
+      else { if (n) n.hidden = !n.hidden; if (a) a.hidden = true; }
+    }
   });
 }
 const shareBtn = $('#shareBtn');

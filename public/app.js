@@ -688,7 +688,7 @@ const goPickSection = async titleId => {
 const fhPill = $('#fhPill'); if (fhPill) fhPill.addEventListener('click', () => goPickSection('freehitTitle'));
 const wcPill = $('#wcPill'); if (wcPill) wcPill.addEventListener('click', () => goPickSection('wildcardTitle'));
 const KU = {
-  "tagline": "خاڵ و بۆنەس و ئاماری زیندووی فانتازی پرێمەرلیگ — بۆ هەمووان، بەخۆڕایی",
+  "tagline": "خاڵ و بۆنەس و ئاماری زیندووی فانتازی پرێمەرلیگ — بۆ هەمووان، بێبەرامبەر",
   "nav.live": "خاڵی یاریزانان",
   "nav.games": "پەخشی یاریەکان",
   "nav.picks": "هەڵبژاردەکانی هەفتە",

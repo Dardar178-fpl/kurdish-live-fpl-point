@@ -8,7 +8,7 @@ const shirt = p => `https://fantasy.premierleague.com/dist/img/shirts/shirt_${pl
 const shirtOf = p => `https://fantasy.premierleague.com/dist/img/shirts/shirt_${p.team_code}${p.element_type === 1 ? '_1' : ''}-66.png`;
 const shirtImg = p => `<img class="pimg" src="${shirtOf(p)}" alt="">`;
 const photoOf = p => `https://resources.premierleague.com/premierleague/photos/players/110x140/p${p.code}.png`;
-const money = v => '£' + (v / 10).toFixed(1) + 'm';
+const money = v => '<bdi>£' + (v / 10).toFixed(1) + 'm</bdi>';
 
 async function loadBootstrap() {
   B = await api('/api/bootstrap');
@@ -542,7 +542,7 @@ async function renderPrices() {
   try {
     const fresh = await api('/api/bootstrap');
     const els = fresh.elements;
-    const compact = n => n >= 1000 ? (n / 1000).toFixed(1).replace(/\.0$/, '') + 'k' : '' + n;
+    const compact = n => '<bdi>' + (n >= 1000 ? (n / 1000).toFixed(1).replace(/\.0$/, '') + 'k' : '' + n) + '</bdi>';
     const face = p => `<img class="face" src="${photoOf(p)}" onerror="this.onerror=null;this.src='${shirtOf(p)}'" alt="">`;
     const board = (title, list, rowFn, emptyMsg) => `<div class="side"><h3 style="margin-top:0">${title}</h3>` + (list.length ? list.map(rowFn).join('') : `<p style="margin:0">${emptyMsg}</p>`) + `</div>`;
     const rises = els.filter(p => p.cost_change_event > 0).sort((a, b) => b.cost_change_event - a.cost_change_event || b.transfers_in_event - a.transfers_in_event).slice(0, 15);

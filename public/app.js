@@ -551,15 +551,20 @@ async function renderPrices() {
     const topOut = els.filter(p => p.transfers_out_event > 0).sort((a, b) => b.transfers_out_event - a.transfers_out_event).slice(0, 10);
     const riseRow = p => `<div class="srow">${face(p)}<div class="who"><b>${p.web_name}</b><span>${teams[p.team].name} · ${money(p.now_cost - p.cost_change_event)} → ${money(p.now_cost)} · 🌙 overnight</span></div><span class="val">+${(p.cost_change_event / 10).toFixed(1)}</span></div>`;
     const fallRow = p => `<div class="srow">${face(p)}<div class="who"><b>${p.web_name}</b><span>${teams[p.team].name} · ${money(p.now_cost + p.cost_change_event_fall)} → ${money(p.now_cost)} · 🌙 overnight</span></div><span class="val down">−${(p.cost_change_event_fall / 10).toFixed(1)}</span></div>`;
+    const watchRise = els.filter(p => !p.cost_change_event && !p.cost_change_event_fall && (p.transfers_in_event - p.transfers_out_event) > 20000).sort((a, b) => (b.transfers_in_event - b.transfers_out_event) - (a.transfers_in_event - a.transfers_out_event)).slice(0, 8);
+    const watchFall = els.filter(p => !p.cost_change_event && !p.cost_change_event_fall && (p.transfers_out_event - p.transfers_in_event) > 20000).sort((a, b) => (b.transfers_out_event - b.transfers_in_event) - (a.transfers_out_event - a.transfers_in_event)).slice(0, 8);
+    const watchRow = p => { const net = p.transfers_in_event - p.transfers_out_event; return `<div class="srow">${face(p)}<div class="who"><b>${p.web_name}</b><span>${teams[p.team].name} · ${money(p.now_cost)} · in ${compact(p.transfers_in_event)} / out ${compact(p.transfers_out_event)}</span></div><span class="val${net < 0 ? ' down' : ''}">${net >= 0 ? '+' : '−'}${compact(Math.abs(net))}</span></div>`; };
     const inRow = p => `<div class="srow">${face(p)}<div class="who"><b>${p.web_name}</b><span>${teams[p.team].name} · ${money(p.now_cost)} · net ${p.transfers_in_event - p.transfers_out_event >= 0 ? '+' : ''}${(p.transfers_in_event - p.transfers_out_event).toLocaleString()}</span></div><span class="val">${compact(p.transfers_in_event)}</span></div>`;
     const outRow = p => `<div class="srow">${face(p)}<div class="who"><b>${p.web_name}</b><span>${teams[p.team].name} · ${money(p.now_cost)} · net ${(p.transfers_in_event - p.transfers_out_event).toLocaleString()}</span></div><span class="val down">${compact(p.transfers_out_event)}</span></div>`;
     out.innerHTML = `<p class="note" style="text-align:left"><span style="color:var(--green)">● LIVE</span> — Gameweek ${currentGW} price changes and transfers, re-checked every 10 seconds. Last checked <b>${new Date().toLocaleTimeString()}</b>.</p><p class="note" style="text-align:left">🌙 <b>When do prices change?</b> FPL moves every price once a day in a single overnight batch — about <b>${new Date(Date.UTC(2026, 0, 1, 1, 30)).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })} your time</b>. Every rise and fall below happened in one of this gameweek's overnight batches (the official feed doesn't publish an exact minute for each player).</p>`
       + `<div class="statsgrid">`
       + board(`📈 Price Rises — GW${currentGW} (${els.filter(p => p.cost_change_event > 0).length})`, rises, riseRow, 'No price rises yet this gameweek — changes usually land overnight.')
       + board(`📉 Price Falls — GW${currentGW} (${els.filter(p => p.cost_change_event_fall > 0).length})`, falls, fallRow, 'No price falls yet this gameweek — changes usually land overnight.')
+      + board('🔮 Watchlist — likely to rise tonight', watchRise, watchRow, 'Nobody is close to a rise right now.')
+      + board('🔮 Watchlist — likely to fall tonight', watchFall, watchRow, 'Nobody is close to a fall right now.')
       + board('🔥 Most Transferred In — this week', topIn, inRow, 'No transfers recorded yet this week.')
       + board('🚪 Most Transferred Out — this week', topOut, outRow, 'No transfers recorded yet this week.')
-      + `</div><p class="note" style="text-align:left">Source: official Fantasy Premier League feed. A player's price can move more than once in a week — check again before the deadline.</p>`;
+      + `</div><p class="note" style="text-align:left">Source: official Fantasy Premier League feed. A player's price can move more than once in a week — check again before the deadline. FPL's exact price formula is secret: the <b>Watchlist</b> ranks players whose price has not moved yet this gameweek by their net transfers — the bigger the number, the likelier they move tonight.</p>`;
   } catch (e) { out.innerHTML = '<div class="err">Price changes could not load right now — retrying…</div>'; }
 }
 
@@ -682,6 +687,46 @@ const goPickSection = async titleId => {
 };
 const fhPill = $('#fhPill'); if (fhPill) fhPill.addEventListener('click', () => goPickSection('freehitTitle'));
 const wcPill = $('#wcPill'); if (wcPill) wcPill.addEventListener('click', () => goPickSection('wildcardTitle'));
+const KU = {
+  'tagline': 'خاڵ و بۆنەسی زیندووی فانتازی پرێمەرلیگ — بۆ هەمووان، بەخۆڕایی',
+  'nav.live': 'خاڵە زیندووەکان', 'nav.games': 'یارییە زیندووەکان', 'nav.picks': 'هەڵبژاردنەکانی هەفتە',
+  'nav.injuries': 'پێکران و هەواڵ', 'nav.teamnews': 'هەواڵی یەدەگ', 'nav.fixtures': 'یارییەکان',
+  'nav.table': 'خشتەی ڕیزبەندی', 'nav.stats': 'ئامار', 'nav.prices': 'گۆڕانی نرخ', 'nav.totw': 'تیمی هەفتە',
+  'nav.statistico': 'ئاماری FPL', 'nav.leagues': 'لیگەکان',
+  'pill.fh': '🎯 فری هیت', 'pill.wc': '🃏 وایلدکارد', 'pill.install': '📱 دامەزراندنی ئەپ',
+  'pill.share': '<img src="/logo.png" alt="" style="width:24px;height:24px;border-radius:50%"> هاوبەشکردن',
+  'installNote': '📱 <b>زیادکردن بۆ شاشەی سەرەکی:</b> لە ئایفۆن، دوگمەی <b>هاوبەشکردن</b>ی وێبگەڕەکە بکە، پاشان <b>"Add to Home Screen"</b>. لە ئەندرۆید/کرۆم، مێنووی وێبگەڕەکە (⋮) بکە، پاشان <b>"Install app"</b>. ماڵپەڕەکە دواتر وەک ئەپێکی ڕاستەقینە بە تەواوی شاشە دەکرێتەوە، بە ئایکۆنی شێرەکە لەسەر شاشەی سەرەکیت.',
+  'h.games': '<img class="trophyicon" src="/trophy.png" alt="Premier League trophy">یارییە زیندووەکان — پرێمەرلیگ',
+  'h.fh': '🆓 باشترین تیمی فری هیت — ئەم هەفتەیە',
+  'h.wc': '🃏 باشترین تیمی وایلدکارد — ٥ هەفتەی داهاتوو',
+  'h.injuries': '🤕 پێکران و هەواڵەکان',
+  'h.teamnews': '📰 هەواڵی یەدەگ — کێ دەستپێدەکات و کێ یەدەگە',
+  'h.benchlatest': '🚨 دوایین هەواڵی یەدەگ و پێکهاتە',
+  'h.benchlive': '✅ یەدەگە پشتڕاستکراوەکان — زیندوو',
+  'h.fixtures': '📅 ئاستی سەختی یارییەکان — هەموو تیمەکان، هەموو هەفتەکانی داهاتوو',
+  'h.table': '🏆 خشتەی ڕیزبەندی پرێمەرلیگ',
+  'h.stats': '📊 ئاماری یاریزانان — پێشەنگەکانی وەرز',
+  'h.prices': '💸 گۆڕانی نرخ و گواستنەوەکان',
+  'h.totw': '🌟 تیمی هەفتە',
+  'h.statistico': 'وەرزی FPL ـەکەت، شیکراوەتەوە',
+  'h.leagues': 'لیگی کلاسیک — ٥٠ی یەکەم بە زیندوویی',
+  'day.-1': 'دوێنێ', 'day.0': 'ئەمڕۆ', 'day.1': 'سبەی', 'day.next': '📅 هەفتەی داهاتوو',
+  'footer': 'Kurdish Live FPL Point — بۆ هەوادارانی FPL دروستکراوە. سەر بە پرێمەرلیگ نییە.<br><span style="font-size:11px">Trophy icon via Wikimedia Commons, CC BY-SA 2.5.</span>'
+};
+let siteLang = 'en';
+function applyLang(lang) {
+  siteLang = lang;
+  document.querySelectorAll('[data-i18n]').forEach(el => {
+    if (el.dataset.en === undefined) el.dataset.en = el.innerHTML;
+    el.innerHTML = lang === 'ku' && KU[el.dataset.i18n] ? KU[el.dataset.i18n] : el.dataset.en;
+  });
+  document.body.classList.toggle('ku', lang === 'ku');
+  const b = $('#langBtn'); if (b) b.textContent = lang === 'ku' ? '🌐 English' : '🌐 کوردی';
+  try { localStorage.setItem('klfp-lang', lang); } catch (e) { /* private mode */ }
+}
+const langBtn = $('#langBtn');
+if (langBtn) langBtn.addEventListener('click', () => applyLang(siteLang === 'ku' ? 'en' : 'ku'));
+try { if (localStorage.getItem('klfp-lang') === 'ku') applyLang('ku'); } catch (e) { /* private mode */ }
 if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
 let deferredInstall = null;
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferredInstall = e; const b = $('#installBtn'); if (b) b.hidden = false; });

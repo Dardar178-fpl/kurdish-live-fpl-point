@@ -666,7 +666,7 @@ async function buildTicker() {
   if (!items.length) return;
   const html = items.map(h => `<span class="titem">${h}</span><span class="tsep">●</span>`).join('');
   track.innerHTML = html + html; // duplicated so the loop is seamless
-  track.style.animationDuration = Math.max(30, items.length * 7) + 's';
+  track.style.animationDuration = Math.max(40, items.length * 10) + 's';
 }
 async function alignCurrentGW() {
   // FPL keeps the just-finished week flagged "current" for hours after the last match.

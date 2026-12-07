@@ -506,7 +506,7 @@ async function renderStats() {
     const fresh = await api('/api/bootstrap');
     const els = fresh.elements;
     const cats = [
-      ['⚽ Top Scorers', 'goals_scored'],
+      ['<img class="trophyicon" src="/trophy.png" alt=""> Top Scorers', 'goals_scored'],
       ['🅰️ Top Assists', 'assists'],
       ['🧱 Clean Sheets', 'clean_sheets'],
       ['🧤 Most Saves', 'saves'],

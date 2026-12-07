@@ -614,18 +614,20 @@ function savedTab() {
 }
 
 // Share button — native share sheet on phones, copy-link fallback elsewhere
-const goPickSection = async id => {
+const goPickSection = async titleId => {
   await openTab('picks');
-  const el = document.getElementById(id);
+  const el = document.getElementById(titleId);
   if (!el) return;
   el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  const box = el.querySelector('.side') || el;
-  box.style.transition = 'box-shadow .45s';
-  box.style.boxShadow = '0 0 0 3px var(--green)';
-  setTimeout(() => { box.style.boxShadow = ''; }, 1800);
+  const box = el.nextElementSibling && el.nextElementSibling.querySelector('.side');
+  if (box) {
+    box.style.transition = 'box-shadow .45s';
+    box.style.boxShadow = '0 0 0 3px var(--green)';
+    setTimeout(() => { box.style.boxShadow = ''; }, 1800);
+  }
 };
-const fhPill = $('#fhPill'); if (fhPill) fhPill.addEventListener('click', () => goPickSection('freehit'));
-const wcPill = $('#wcPill'); if (wcPill) wcPill.addEventListener('click', () => goPickSection('wildcard'));
+const fhPill = $('#fhPill'); if (fhPill) fhPill.addEventListener('click', () => goPickSection('freehitTitle'));
+const wcPill = $('#wcPill'); if (wcPill) wcPill.addEventListener('click', () => goPickSection('wildcardTitle'));
 const shareBtn = $('#shareBtn');
 if (shareBtn) shareBtn.addEventListener('click', async () => {
   const data = { title: 'Kurdish Live FPL Point', text: 'Live FPL points & bonus, weekly picks, team news and injuries — updated live ⚽', url: 'https://kurdish-live-fpl-point.pages.dev/' };

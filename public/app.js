@@ -971,7 +971,11 @@ if (installBtn) {
       deferredInstall = null;
     } else {
       const a = $('#inappNote'), n = $('#installNote');
-      if (inAppBrowser) { if (a) a.hidden = !a.hidden; if (n) n.hidden = true; }
+      if (inAppBrowser && /android/i.test(navigator.userAgent)) {
+        if (a) a.hidden = false; if (n) n.hidden = true;
+        try { location.href = 'intent://kurdish-live-fpl-point.pages.dev/#Intent;scheme=https;package=com.android.chrome;end'; } catch (e) { /* stays here; the note explains the manual way */ }
+      }
+      else if (inAppBrowser) { if (a) a.hidden = !a.hidden; if (n) n.hidden = true; }
       else { if (n) n.hidden = !n.hidden; if (a) a.hidden = true; }
     }
   });

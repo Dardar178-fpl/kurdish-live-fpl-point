@@ -818,6 +818,7 @@ const STR = {
   'share.text': ['Live FPL points & bonus, weekly picks, team news and injuries — updated live ⚽', 'خاڵ و بۆنەسی زیندووی FPL، هەڵبژاردنەکانی هەفتە، هەواڵی یەدەگ و پێکان — بە زیندوویی نوێ دەکرێتەوە']
 };
 function tt(key) { const s = STR[key]; if (!s) return key; return siteLang === 'ku' ? (s[1] || s[0]) : s[0]; }
+function ttEn(key) { const s = STR[key]; return s ? s[0] : key; }
 const KU = {
   "tagline": "خاڵ و بۆنەس و ئاماری زیندووی فانتازی پرێمەرلیگ — بۆ هەمووان، بێبەرامبەر",
   "nav.live": "خاڵی یاریزانان",
@@ -938,21 +939,21 @@ async function buildTicker() {
   const items = [];
   const withPhoto = (p, text) => p ? `<img src="${photoOf(p)}" onerror="this.style.display='none'" alt=""><span>${text}</span>` : `<span>${text}</span>`;
   const dlEv = B.events.find(e => e.id === currentGW);
-  if (dlEv) { const d = new Date(dlEv.deadline_time); items.push(`<span>${tt('tk.deadline').replace('{gw}', currentGW)}${d.toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' })} · ${d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>`); }
+  if (dlEv) { const d = new Date(dlEv.deadline_time); items.push(`<span>${ttEn('tk.deadline').replace('{gw}', currentGW)}${d.toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' })} · ${d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>`); }
   try {
     const picks = await (await fetch('/picks.json')).json();
     if (picks && picks.captains && picks.captains.length) {
       const cap = B.elements.find(p => p.web_name === picks.captains[0]);
-      items.push(withPhoto(cap, tt('tk.cap').replace('{gw}', picks.gameweek).replace('{n}', picks.captains[0])));
-      items.push(`<span>${tt('tk.picks').replace('{gw}', picks.gameweek)}</span>`);
+      items.push(withPhoto(cap, ttEn('tk.cap').replace('{gw}', picks.gameweek).replace('{n}', picks.captains[0])));
+      items.push(`<span>${ttEn('tk.picks').replace('{gw}', picks.gameweek)}</span>`);
     }
   } catch (e) { /* picks not available */ }
   const riser = [...B.elements].filter(p => p.cost_change_event > 0).sort((a, b) => b.transfers_in_event - a.transfers_in_event)[0];
-  if (riser) items.push(withPhoto(riser, tt('tk.up').replace('{n}', riser.web_name) + money(riser.now_cost)));
+  if (riser) items.push(withPhoto(riser, ttEn('tk.up').replace('{n}', riser.web_name) + money(riser.now_cost)));
   const faller = [...B.elements].filter(p => p.cost_change_event_fall > 0).sort((a, b) => b.transfers_out_event - a.transfers_out_event)[0];
-  if (faller) items.push(withPhoto(faller, tt('tk.down').replace('{n}', faller.web_name) + money(faller.now_cost)));
+  if (faller) items.push(withPhoto(faller, ttEn('tk.down').replace('{n}', faller.web_name) + money(faller.now_cost)));
   const scorer = [...B.elements].sort((a, b) => b.goals_scored - a.goals_scored)[0];
-  if (scorer && scorer.goals_scored > 0) items.push(`<img class="ttrophy" src="/trophy.png" alt="Premier League trophy"><span>${tt('tk.scorer').replace('{n}', scorer.web_name).replace('{g}', scorer.goals_scored)}</span>`);
+  if (scorer && scorer.goals_scored > 0) items.push(`<img class="ttrophy" src="/trophy.png" alt="Premier League trophy"><span>${ttEn('tk.scorer').replace('{n}', scorer.web_name).replace('{g}', scorer.goals_scored)}</span>`);
   try {
     const news = await (await fetch('/news.json')).json();
     // Only the CURRENT gameweek's news goes in the ticker — a past week's news
@@ -960,7 +961,7 @@ async function buildTicker() {
     for (const it of (news.gameweek === currentGW ? (news.items || []).slice(0, 8) : [])) {
       const p = B.elements.find(x => x.web_name === it.player);
       const hl = it.headline.length > 95 ? it.headline.slice(0, 95).trim() + '…' : it.headline;
-      items.push(withPhoto(p, `GW${news.gameweek} · <b>${it.player}</b> — ${siteLang === 'ku' && it.headline_ku ? (it.headline_ku.length > 95 ? it.headline_ku.slice(0, 95).trim() + '…' : it.headline_ku) : hl}`));
+      items.push(withPhoto(p, `GW${news.gameweek} · <b>${it.player}</b> — ${hl}`));
     }
   } catch (e) { /* news not available */ }
   if (!items.length) return;

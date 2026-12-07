@@ -115,10 +115,10 @@ function renderDetail(fid, fixtures, live, pts, bpsMap, mins) {
   <div class="pitchwrap"><div class="pitch"><h3>${h.name}</h3>${teamPitch(f.team_h, liveById)}</div>
   <div class="pitch"><h3>${a.name}</h3>${teamPitch(f.team_a, liveById)}</div></div>
   <div class="side">
-    ${bon.length ? `<h3>${tt('bonus.prov')}</h3><ul>${bon.map(b => `<li><b>${b.bonus}</b> — ${players[b.id].web_name} (BPS ${b.bps})</li>`).join('')}</ul>` : ''}
-    ${statList(f, 'goals_scored', tt('goals'))}${statList(f, 'assists', tt('assists'))}
-    ${statList(f, 'yellow_cards', tt('yellow'))}${statList(f, 'red_cards', tt('red'))}
-    ${defcon.length ? `<h3>${tt('defcon')}</h3><ul>${defcon.map(x => `<li>${x[0].web_name} (${x[1]})</li>`).join('')}</ul>` : ''}
+    ${bon.length ? `<h3>${ttEn('bonus.prov')}</h3><ul>${bon.map(b => `<li><b>${b.bonus}</b> — ${players[b.id].web_name} (BPS ${b.bps})</li>`).join('')}</ul>` : ''}
+    ${statList(f, 'goals_scored', ttEn('goals'))}${statList(f, 'assists', ttEn('assists'))}
+    ${statList(f, 'yellow_cards', ttEn('yellow'))}${statList(f, 'red_cards', ttEn('red'))}
+    ${defcon.length ? `<h3>${ttEn('defcon')}</h3><ul>${defcon.map(x => `<li>${x[0].web_name} (${x[1]})</li>`).join('')}</ul>` : ''}
   </div>`;
 }
 
@@ -139,7 +139,7 @@ async function renderGames() {
       list = all.filter(f => f.event === nxt)
         .sort((a, b) => new Date(a.kickoff_time) - new Date(b.kickoff_time));
       label = tt('g.in') + nxt;
-      if (list.length) out.dataset.gwTitle = tt('g.title').replace('{gw}', nxt);
+      if (list.length) out.dataset.gwTitle = ttEn('g.title').replace('{gw}', nxt);
     } else {
       const dayKey = d => d.getFullYear() + '-' + d.getMonth() + '-' + d.getDate();
       const target = new Date(); target.setDate(target.getDate() + gamesDay);
@@ -290,11 +290,11 @@ function trimToBudget(squadObj, scoreFn, budget, protect) {
 function squadHtml(title, squad, cost, scoreFn, fxFn, bench) {
   const rows = { 1: [], 2: [], 3: [], 4: [] };
   for (const p of squad) rows[p.element_type].push(p);
-  const posName = { 1: tt('pos.1'), 2: tt('pos.2'), 3: tt('pos.3'), 4: tt('pos.4') };
+  const posName = { 1: ttEn('pos.1'), 2: ttEn('pos.2'), 3: ttEn('pos.3'), 4: ttEn('pos.4') };
   const cell = p => `<div class="player"><img src="${shirtOf(p)}" alt=""><div class="nm">${p.web_name}</div>${fxFn ? `<span class="fx">${fxFn(p)}</span>` : ''}<div class="min">${money(p.now_cost)}${tt('form.word')}${p.form}</div></div>`;
   const pitch = [1, 2, 3, 4].map(k => rows[k].length ? `<div class="prow">${rows[k].map(cell).join('')}</div>` : '').join('');
-  const benchHtml = bench && bench.length ? `<div class="benchstrip"><h3>${tt('subs')}</h3><div class="prow">${bench.map(cell).join('')}</div></div>` : '';
-  let h = `<div class="pitch" style="margin-bottom:12px">${pitch}</div>${benchHtml}<div class="side"><h3>${title}${tt('total.word')}${money(cost)}</h3>`;
+  const benchHtml = bench && bench.length ? `<div class="benchstrip"><h3>${ttEn('subs')}</h3><div class="prow">${bench.map(cell).join('')}</div></div>` : '';
+  let h = `<div class="pitch" style="margin-bottom:12px">${pitch}</div>${benchHtml}<div class="side"><h3>${title}${ttEn('total.word')}${money(cost)}</h3>`;
   const listRows = { 1: [], 2: [], 3: [], 4: [] };
   for (const p of squad.concat(bench || [])) listRows[p.element_type].push(p);
   for (const k of [1, 2, 3, 4]) if (listRows[k].length) h += `<h3>${posName[k]}</h3><ul>${listRows[k].map(p => `<li>${shirtImg(p)}${p.web_name} (${teams[p.team].short_name}) — ${money(p.now_cost)}${tt('form.word')}${p.form}${bench && bench.includes(p) ? tt('sub.tag') : ''}</li>`).join('')}</ul>`;
@@ -307,7 +307,7 @@ async function renderPicks() {
   try { picks = await (await fetch('/picks.json')).json(); } catch (e) { /* stats-only fallback */ }
   const gw = (picks && picks.gameweek) || currentGW;
   const gwEv = B.events.find(e => e.id === gw);
-  $('#picksGw').textContent = tt('st.gw') + gw + (gwEv ? tt('p.deadline') + new Date(gwEv.deadline_time).toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' }) + ' · ' + new Date(gwEv.deadline_time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : tt('p.nextdl'));
+  $('#picksGw').textContent = ttEn('st.gw') + gw + (gwEv ? ttEn('p.deadline') + new Date(gwEv.deadline_time).toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' }) + ' · ' + new Date(gwEv.deadline_time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : ttEn('p.nextdl'));
   const diff1 = fixtureDifficulty(all, gw, gw);            // this week only
   const diff5 = fixtureDifficulty(all, gw, gw + 4);        // next 5 weeks
   const played = Math.max(1, currentGW - 1);
@@ -324,8 +324,8 @@ async function renderPicks() {
     const extra = [...B.elements].filter(p => p.element_type >= 3 && !caps.includes(p)).sort((a, b) => score1(b) - score1(a));
     caps = caps.concat(extra).slice(0, 5);
   } else caps = caps.slice(0, 5);
-  const srcHtml = picks ? `<div class="side" style="margin-top:16px"><h3>${tt('p.sources')}</h3><ul>${picks.sources.map(s => `<li>${s}</li>`).join('')}</ul><p class="note" style="text-align:left">${siteLang === 'ku' && picks.note_ku ? picks.note_ku : picks.note}${tt('p.collected')}${picks.updated}.</p></div>` : '';
-  $('#captains').innerHTML = `<h2>${tt('p.caps')}${gw}</h2><div class="side"><ul>${caps.map((p, i) => `<li>${shirtImg(p)}<b>${i + 1}. ${p.web_name}</b> (${teams[p.team].short_name}) vs ${nextFixtureText(all, gw, p.team)} — ${tt('p.form')} ${p.form}, ${tt('p.exp')} ${p.ep_next}, ${money(p.now_cost)}${picks && picks.captains && picks.captains.includes(p.web_name) ? tt('p.consensus') : ''}</li>`).join('')}</ul></div>`;
+  const srcHtml = picks ? `<div class="side" style="margin-top:16px"><h3>${ttEn('p.sources')}</h3><ul>${picks.sources.map(s => `<li>${s}</li>`).join('')}</ul><p class="note" style="text-align:left">${siteLang === 'ku' && picks.note_ku ? picks.note_ku : picks.note}${tt('p.collected')}${picks.updated}.</p></div>` : '';
+  $('#captains').innerHTML = `<h2>${ttEn('p.caps')}${gw}</h2><div class="side"><ul>${caps.map((p, i) => `<li>${shirtImg(p)}<b>${i + 1}. ${p.web_name}</b> (${teams[p.team].short_name}) vs ${nextFixtureText(all, gw, p.team)} — ${tt('p.form')} ${p.form}, ${tt('p.exp')} ${p.ep_next}, ${money(p.now_cost)}${picks && picks.captains && picks.captains.includes(p.web_name) ? tt('p.consensus') : ''}</li>`).join('')}</ul></div>`;
   $('#consensusBox').innerHTML = srcHtml;
   const topCap = picks && picks.captains && picks.captains.length ? B.elements.find(p => p.web_name === picks.captains[0]) : null;
   const fh = pickSquad(score1, { 1: 1, 2: 4, 3: 4, 4: 2 }, 1000);
@@ -336,7 +336,7 @@ async function renderPicks() {
     if (fh.cost > 1000) trimToBudget(fh, score1, 1000, topCap);
   }
   // Best valid formation may vary; the XI above uses 4-4-2 as a balanced default.
-  $('#freehit').innerHTML = squadHtml(tt('p.fhTitle') + gw, fh.squad, fh.cost, score1, p => nextFixtureText(all, gw, p.team));
+  $('#freehit').innerHTML = squadHtml(ttEn('p.fhTitle') + gw, fh.squad, fh.cost, score1, p => nextFixtureText(all, gw, p.team));
   const wc = pickSquad(score5, { 1: 2, 2: 5, 3: 5, 4: 3 }, 1000);
   // Show the Wildcard like a real FPL team: best starting XI on the pitch, the other 4 as substitutes below.
   const byScore5 = (a, b) => score5(b) - score5(a);
@@ -354,7 +354,7 @@ async function renderPicks() {
     if (samePos.length) { const outP = samePos[0]; bestXI.xi[bestXI.xi.indexOf(outP)] = topCap; }
   }
   const wcBench = wc.squad.filter(p => !bestXI.xi.includes(p)).sort((a, b) => (a.element_type - b.element_type) || byScore5(a, b));
-  $('#wildcard').innerHTML = squadHtml(tt('p.wcTitle') + gw + '–' + (gw + 4), bestXI.xi, wc.cost, score5, p => nextFixtureText(all, gw, p.team), wcBench);
+  $('#wildcard').innerHTML = squadHtml(ttEn('p.wcTitle') + gw + '–' + (gw + 4), bestXI.xi, wc.cost, score5, p => nextFixtureText(all, gw, p.team), wcBench);
 }
 
 // ---------- Injuries & News ----------
@@ -395,7 +395,7 @@ async function renderInjuries() {
       // Injured only on this page — suspended players are published on Team News instead.
       const outs = (nj.items || []).filter(it => it.status === 'out' && !/suspend/i.test(it.headline + ' ' + it.source));
       if (outs.length) {
-        checkedCards = `<h3 style="margin:14px 0 8px">${tt('inj.checked')}${nj.gameweek}</h3>` + outs.map(it => {
+        checkedCards = `<h3 style="margin:14px 0 8px">${ttEn('inj.checked')}${nj.gameweek}</h3>` + outs.map(it => {
           const p = fresh.elements.find(x => x.web_name === it.player);
           const img = p ? `<img class="face" src="${photoOf(p)}" onerror="this.onerror=null;this.src='${shirtOf(p)}'" alt="">` : '';
           const shirtLine = p ? `${shirtImg(p)}<b>${it.player}</b> (${tmap[p.team].short_name})` : `<b>${it.player}</b>`;
@@ -473,7 +473,7 @@ async function renderNewsFeed() {
     const pub = new Date(dl.getTime() - 2.5 * 3600 * 1000);
     const fmt = d => d.toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' }) + ' · ' + d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
     const liveNow = new Date() >= pub && new Date() <= dl;
-    banner = `<div class="side" style="text-align:center;padding:16px;margin-bottom:14px"><div style="font-size:19px;font-weight:800">${tt(liveNow ? 'n.title.live' : 'n.title.pub').replace('{gw}', currentGW)}</div><div style="margin-top:6px">${tt('n.main')}<b>${fmt(pub)}</b>${tt('n.until')}${currentGW}${tt('n.deadlineat')}<b>${fmt(dl)}</b>${tt('n.yourtime')}</div></div>`;
+    banner = `<div class="side" style="text-align:center;padding:16px;margin-bottom:14px"><div style="font-size:19px;font-weight:800">${ttEn(liveNow ? 'n.title.live' : 'n.title.pub').replace('{gw}', currentGW)}</div><div style="margin-top:6px">${tt('n.main')}<b>${fmt(pub)}</b>${tt('n.until')}${currentGW}${tt('n.deadlineat')}<b>${fmt(dl)}</b>${tt('n.yourtime')}</div></div>`;
   }
   if (!items.length) {
     out.innerHTML = banner + `<div class="side"><p style="margin:0">${tt('n.none').replace('{gw}', news.gameweek)}</p><p class="note" style="text-align:left;margin:8px 0 0">${siteLang === 'ku' && news.note_ku ? news.note_ku : news.note}${tt('n.lastchecked')}${news.updated}.</p></div>`;
@@ -489,11 +489,11 @@ async function renderNewsFeed() {
   };
   // Grouped like a table: one headed section per status — bench, starts, doubts, back.
   const groups = [
-    ['bench', tt('g.bench')],
-    ['start', tt('g.start')],
-    ['doubt', tt('g.doubt')],
-    ['back', tt('g.back')],
-    ['suspended', tt('g.susp')],
+    ['bench', ttEn('g.bench')],
+    ['start', ttEn('g.start')],
+    ['doubt', ttEn('g.doubt')],
+    ['back', ttEn('g.back')],
+    ['suspended', ttEn('g.susp')],
   ];
   out.innerHTML = banner + `<p class="note" style="text-align:left;margin-top:0">${tt('n.allfor').replaceAll('{gw}', news.gameweek)}</p>` + groups.map(([st, title]) => {
     const g = items.filter(it => groupOf(it) === st);
@@ -529,7 +529,7 @@ async function renderBench() {
     benchLoaded = true;
     out.innerHTML = `<p class="note" style="text-align:left"><span style="color:var(--green)">● LIVE</span>${tt('bn.live').replace('{gw}', currentGW)}${new Date().toLocaleTimeString()}</b>.</p>`
       + (benched.length ? benched.map(p => card(p, 'bench')).join('') : '<div class="side"><p style="margin:0">' + tt('bn.nobench') + '</p></div>')
-      + (cameOn.length ? `<h3 style="margin:16px 0 8px">${tt('bn.subs')}</h3>` + cameOn.map(p => card(p, 'sub')).join('') : '');
+      + (cameOn.length ? `<h3 style="margin:16px 0 8px">${ttEn('bn.subs')}</h3>` + cameOn.map(p => card(p, 'sub')).join('') : '');
   } catch (e) { out.innerHTML = '<div class="err">' + tt('err.bench') + '</div>'; }
 }
 
@@ -574,12 +574,12 @@ async function renderStats() {
     const fresh = await api('/api/bootstrap');
     const els = fresh.elements;
     const cats = [
-      ['<img class="trophyicon" src="/trophy.png" alt="">' + tt('s.scorers'), 'goals_scored'],
-      [tt('s.assists'), 'assists'],
-      [tt('s.cs'), 'clean_sheets'],
-      [tt('s.saves'), 'saves'],
-      [tt('s.bonus'), 'bonus'],
-      [tt('s.points'), 'total_points'],
+      ['<img class="trophyicon" src="/trophy.png" alt="">' + ttEn('s.scorers'), 'goals_scored'],
+      [ttEn('s.assists'), 'assists'],
+      [ttEn('s.cs'), 'clean_sheets'],
+      [ttEn('s.saves'), 'saves'],
+      [ttEn('s.bonus'), 'bonus'],
+      [ttEn('s.points'), 'total_points'],
     ];
     const board = ([title, key]) => {
       const top = els.filter(p => (p[key] || 0) > 0).sort((a, b) => (b[key] - a[key]) || (b.total_points - a.total_points)).slice(0, 10);
@@ -612,12 +612,12 @@ async function renderPrices() {
     const outRow = p => `<div class="srow">${face(p)}<div class="who"><b>${p.web_name}</b><span>${teams[p.team].name} · ${money(p.now_cost)}${tt('pr.net')}${(p.transfers_in_event - p.transfers_out_event).toLocaleString()}</span></div><span class="val down">${compact(p.transfers_out_event)}</span></div>`;
     out.innerHTML = `<p class="note" style="text-align:left"><span style="color:var(--green)">● LIVE</span>${tt('pr.live').replace('{gw}', currentGW)}${new Date().toLocaleTimeString()}</b>.</p><p class="note" style="text-align:left">${tt('pr.when').replace('{time}', new Date(Date.UTC(2026, 0, 1, 1, 30)).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }))}</p>`
       + `<div class="statsgrid">`
-      + board(`${tt('pr.rises')}${currentGW} (${els.filter(p => p.cost_change_event > 0).length})`, rises, riseRow, tt('pr.norise'))
-      + board(`${tt('pr.falls')}${currentGW} (${els.filter(p => p.cost_change_event_fall > 0).length})`, falls, fallRow, tt('pr.nofall'))
-      + board(tt('pr.watchrise'), watchRise, watchRow, tt('pr.nowatchrise'))
-      + board(tt('pr.watchfall'), watchFall, watchRow, tt('pr.nowatchfall'))
-      + board(tt('pr.topin'), topIn, inRow, tt('pr.notransfers'))
-      + board(tt('pr.topout'), topOut, outRow, tt('pr.notransfers'))
+      + board(`${ttEn('pr.rises')}${currentGW} (${els.filter(p => p.cost_change_event > 0).length})`, rises, riseRow, tt('pr.norise'))
+      + board(`${ttEn('pr.falls')}${currentGW} (${els.filter(p => p.cost_change_event_fall > 0).length})`, falls, fallRow, tt('pr.nofall'))
+      + board(ttEn('pr.watchrise'), watchRise, watchRow, tt('pr.nowatchrise'))
+      + board(ttEn('pr.watchfall'), watchFall, watchRow, tt('pr.nowatchfall'))
+      + board(ttEn('pr.topin'), topIn, inRow, tt('pr.notransfers'))
+      + board(ttEn('pr.topout'), topOut, outRow, tt('pr.notransfers'))
       + `</div><p class="note" style="text-align:left">${tt('pr.foot')}</p>`;
   } catch (e) { out.innerHTML = '<div class="err">' + tt('err.prices') + '</div>'; }
 }
@@ -655,9 +655,9 @@ async function renderTOTW() {
     const rows = { 1: [], 2: [], 3: [], 4: [] };
     for (const p of best.xi) rows[p.element_type].push(p);
     const pitch = [1, 2, 3, 4].map(k => rows[k].length ? `<div class="prow">${rows[k].map(cell).join('')}</div>` : '').join('');
-    out.innerHTML = `<div class="side" style="text-align:center;margin-bottom:14px"><div style="font-size:19px;font-weight:800">${tt('tw.title').replace('{gw}', gw)}</div><div style="margin-top:6px">${tt('tw.formation')}${best.d}-${best.m}-${best.f}${tt('tw.total')}${best.tot}${tt('tw.points')}${star.web_name}</b> (${pts[star.id]}${tt('tw.pts')})</div></div>`
+    out.innerHTML = `<div class="side" style="text-align:center;margin-bottom:14px"><div style="font-size:19px;font-weight:800">${ttEn('tw.title').replace('{gw}', gw)}</div><div style="margin-top:6px">${tt('tw.formation')}${best.d}-${best.m}-${best.f}${tt('tw.total')}${best.tot}${tt('tw.points')}${star.web_name}</b> (${pts[star.id]}${tt('tw.pts')})</div></div>`
       + `<div class="pitch" style="margin-bottom:12px">${pitch}</div>`
-      + `<div class="side"><h3 style="margin-top:0">${tt('tw.full')}</h3><ul>${[1, 2, 3, 4].flatMap(k => rows[k]).map(p => `<li>${shirtImg(p)}<b>${p.web_name}</b> (${teams[p.team].short_name}) — <b>${pts[p.id] || 0}${tt('tw.pts')}</b> · ${line(p)}</li>`).join('')}</ul><p class="note" style="text-align:left">${tt('tw.foot')}</p></div>`;
+      + `<div class="side"><h3 style="margin-top:0">${ttEn('tw.full')}</h3><ul>${[1, 2, 3, 4].flatMap(k => rows[k]).map(p => `<li>${shirtImg(p)}<b>${p.web_name}</b> (${teams[p.team].short_name}) — <b>${pts[p.id] || 0}${tt('tw.pts')}</b> · ${line(p)}</li>`).join('')}</ul><p class="note" style="text-align:left">${tt('tw.foot')}</p></div>`;
   } catch (e) { out.innerHTML = '<div class="err">' + tt('err.totw') + '</div>'; }
 }
 

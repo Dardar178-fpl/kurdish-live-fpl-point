@@ -36,8 +36,22 @@ async function refresh() {
       ? (anyStarted ? '● LIVE — Gameweek ' + selGW : 'Gameweek ' + selGW + ' — starts ' + new Date(B.events.find(e => e.id === selGW).deadline_time).toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' }))
       : 'Gameweek ' + selGW;
     const dlEv = B.events.find(e => e.id === currentGW);
-    if (dlEv) { const d = new Date(dlEv.deadline_time); $('#deadlinePill').textContent = '⏰ GW' + currentGW + ' deadline: ' + d.toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' }) + ' · ' + d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); }
+    if (dlEv) { deadlineAt = dlEv.deadline_time; deadlineGW = currentGW; tickCountdown(); if (!countdownTimer) countdownTimer = setInterval(tickCountdown, 1000); }
   } catch (e) { $('#status').textContent = 'Could not load data — retrying…'; }
+}
+
+let deadlineAt = null, deadlineGW = 0, countdownTimer = null;
+function tickCountdown() {
+  const pill = $('#deadlinePill');
+  if (!pill || !deadlineAt) return;
+  const d = new Date(deadlineAt);
+  const base = '⏰ GW' + deadlineGW + ' deadline: ' + d.toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' }) + ' · ' + d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  let diff = Math.floor((d - new Date()) / 1000);
+  if (diff <= 0) { pill.textContent = base + ' — passed'; return; }
+  const days = Math.floor(diff / 86400); diff -= days * 86400;
+  const hrs = Math.floor(diff / 3600); diff -= hrs * 3600;
+  const min = Math.floor(diff / 60); const sec = diff - min * 60;
+  pill.textContent = base + ' — ' + (days > 0 ? days + 'd ' + hrs + 'h ' + min + 'm left' : hrs + 'h ' + String(min).padStart(2, '0') + 'm ' + String(sec).padStart(2, '0') + 's left');
 }
 
 function bonusFor(fixture, bpsMap) {
@@ -668,6 +682,22 @@ const goPickSection = async titleId => {
 };
 const fhPill = $('#fhPill'); if (fhPill) fhPill.addEventListener('click', () => goPickSection('freehitTitle'));
 const wcPill = $('#wcPill'); if (wcPill) wcPill.addEventListener('click', () => goPickSection('wildcardTitle'));
+if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
+let deferredInstall = null;
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferredInstall = e; const b = $('#installBtn'); if (b) b.hidden = false; });
+window.addEventListener('appinstalled', () => { const b = $('#installBtn'); if (b) b.hidden = true; });
+const installBtn = $('#installBtn');
+if (installBtn) {
+  if (/iphone|ipad|ipod/i.test(navigator.userAgent) && !window.navigator.standalone) installBtn.hidden = false;
+  installBtn.addEventListener('click', async () => {
+    if (deferredInstall) {
+      deferredInstall.prompt();
+      const choice = await deferredInstall.userChoice;
+      if (choice.outcome === 'accepted') installBtn.hidden = true;
+      deferredInstall = null;
+    } else { const n = $('#installNote'); if (n) n.hidden = !n.hidden; }
+  });
+}
 const shareBtn = $('#shareBtn');
 if (shareBtn) shareBtn.addEventListener('click', async () => {
   const data = { title: 'Kurdish Live FPL Point', text: 'Live FPL points & bonus, weekly picks, team news and injuries — updated live ⚽', url: 'https://kurdish-live-fpl-point.pages.dev/' };

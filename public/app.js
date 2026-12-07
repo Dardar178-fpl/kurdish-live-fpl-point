@@ -930,6 +930,7 @@ const KU = {
 let siteLang = 'en';
 function applyLang(lang) {
   siteLang = lang;
+  if (document.documentElement) { document.documentElement.dir = lang === 'ku' ? 'rtl' : 'ltr'; document.documentElement.lang = lang === 'ku' ? 'ckb' : 'en'; }
   document.querySelectorAll('[data-i18n]').forEach(el => {
     if (el.dataset.en === undefined) el.dataset.en = el.innerHTML;
     el.innerHTML = lang === 'ku' && KU[el.dataset.i18n] ? KU[el.dataset.i18n] : el.dataset.en;

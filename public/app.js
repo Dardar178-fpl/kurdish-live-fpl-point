@@ -411,7 +411,7 @@ async function renderInjuries() {
       <div class="stat"><b>${counts.d}</b><span>${tt('inj.t2')}</span></div>
       <div class="stat"><b>${counts.s}</b><span>${tt('inj.t3')}</span></div>
     </div>
-    <table><tr><th>${tt('th.player')}</th><th>${tt('th.status')}</th><th>${tt('th.chance')}</th><th>${tt('th.news')}</th></tr>${rows}</table>
+    <div class="plwrap"><table class="injtable"><tr><th>${tt('th.player')}</th><th>${tt('th.status')}</th><th>${tt('th.chance')}</th><th>${tt('th.news')}</th></tr>${rows}</table></div>
     <p class="note" style="text-align:left">${ttEn('inj.foot')}</p>`;
   } catch (e) { out.innerHTML = '<div class="err">' + tt('err.inj') + '</div>'; }
 }

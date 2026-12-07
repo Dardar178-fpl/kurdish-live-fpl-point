@@ -549,6 +549,45 @@ async function renderPrices() {
   } catch (e) { out.innerHTML = '<div class="err">Price changes could not load right now — retrying…</div>'; }
 }
 
+// ---------- Team of the Week ----------
+let totwDone = false;
+async function renderTOTW() {
+  const out = $('#totwOut');
+  try {
+    const all = await api('/api/fixtures-all');
+    let gw = 0;
+    for (let g = 1; g <= 38; g++) {
+      const fx = all.filter(f => f.event === g);
+      if (fx.length && fx.every(f => f.finished || f.finished_provisional)) gw = g;
+    }
+    if (!gw) { out.innerHTML = '<div class="side"><p style="margin:0">No gameweek has finished yet — the first Team of the Week appears after Gameweek 1.</p></div>'; return; }
+    const live = await api('/api/live/' + gw);
+    const pts = {}, det = {};
+    for (const el of live.elements) { pts[el.id] = el.stats.total_points; det[el.id] = el.stats; }
+    const byPos = { 1: [], 2: [], 3: [], 4: [] };
+    for (const p of B.elements) if ((pts[p.id] || 0) > 0 || (det[p.id] && det[p.id].minutes > 0)) byPos[p.element_type].push(p);
+    for (const k of [1, 2, 3, 4]) byPos[k].sort((a, b) => (pts[b.id] || 0) - (pts[a.id] || 0));
+    let best = null;
+    for (let d = 3; d <= 5; d++) for (let m = 2; m <= 5; m++) for (let f = 1; f <= 3; f++) {
+      if (d + m + f !== 10) continue;
+      const xi = [byPos[1][0], ...byPos[2].slice(0, d), ...byPos[3].slice(0, m), ...byPos[4].slice(0, f)];
+      if (xi.some(x => !x)) continue;
+      const tot = xi.reduce((s, p) => s + (pts[p.id] || 0), 0);
+      if (!best || tot > best.tot) best = { xi, tot, d, m, f };
+    }
+    if (!best) { out.innerHTML = '<div class="side"><p style="margin:0">Team of the Week could not be built right now.</p></div>'; return; }
+    const star = [...best.xi].sort((a, b) => (pts[b.id] || 0) - (pts[a.id] || 0))[0];
+    const line = p => { const s = det[p.id] || {}; const bits = []; if (s.goals_scored) bits.push(s.goals_scored + ' goal' + (s.goals_scored > 1 ? 's' : '')); if (s.assists) bits.push(s.assists + ' assist' + (s.assists > 1 ? 's' : '')); if (s.clean_sheets) bits.push('clean sheet'); if (s.bonus) bits.push('bonus ' + s.bonus); return bits.join(' · ') || teams[p.team].name; };
+    const cell = p => `<div class="player"><img src="${shirtOf(p)}" alt=""><div class="nm">${p.web_name}</div><span class="fx">${pts[p.id] || 0} pts</span><div class="min">${line(p)}</div></div>`;
+    const rows = { 1: [], 2: [], 3: [], 4: [] };
+    for (const p of best.xi) rows[p.element_type].push(p);
+    const pitch = [1, 2, 3, 4].map(k => rows[k].length ? `<div class="prow">${rows[k].map(cell).join('')}</div>` : '').join('');
+    out.innerHTML = `<div class="side" style="text-align:center;margin-bottom:14px"><div style="font-size:19px;font-weight:800">🌟 Gameweek ${gw} — Team of the Week</div><div style="margin-top:6px">Formation <b>${best.d}-${best.m}-${best.f}</b> · Total <b>${best.tot} points</b> · Player of the Week: <b>${star.web_name}</b> (${pts[star.id]} pts)</div></div>`
+      + `<div class="pitch" style="margin-bottom:12px">${pitch}</div>`
+      + `<div class="side"><h3 style="margin-top:0">The XI in full</h3><ul>${[1, 2, 3, 4].flatMap(k => rows[k]).map(p => `<li>${shirtImg(p)}<b>${p.web_name}</b> (${teams[p.team].short_name}) — <b>${pts[p.id] || 0} pts</b> · ${line(p)}</li>`).join('')}</ul><p class="note" style="text-align:left">Source: official Fantasy Premier League feed. The new Team of the Week appears automatically when the next gameweek finishes.</p></div>`;
+  } catch (e) { out.innerHTML = '<div class="err">Team of the Week could not load right now.</div>'; }
+}
+
 // ---------- Statistico & Leagues ----------
 $('#goStats').onclick = async () => {
   const id = $('#teamId').value.trim(); if (!id) return;
@@ -581,7 +620,7 @@ $('#goLeague').onclick = async () => {
 
 // Tabs — the open tab is remembered (URL hash + localStorage), so refreshing the
 // browser keeps you on the same page instead of bouncing back to Live Points.
-const TABNAMES = ['live', 'games', 'picks', 'injuries', 'teamnews', 'fixtures', 'table', 'stats', 'prices', 'statistico', 'leagues'];
+const TABNAMES = ['live', 'games', 'picks', 'injuries', 'teamnews', 'fixtures', 'table', 'stats', 'prices', 'totw', 'statistico', 'leagues'];
 async function openTab(name) {
   const b = document.querySelector(`nav button[data-tab="${name}"]`);
   if (!b) return;
@@ -602,6 +641,7 @@ async function openTab(name) {
   if (b.dataset.tab === 'table') { try { await renderTable(); } catch (e) { /* handled inside */ } tableTimer = setInterval(renderTable, LIVE_REFRESH_MS); }
   if (b.dataset.tab === 'stats') { try { await renderStats(); } catch (e) { /* handled inside */ } statsTimer = setInterval(renderStats, LIVE_REFRESH_MS); }
   if (b.dataset.tab === 'prices') { try { await renderPrices(); } catch (e) { /* handled inside */ } pricesTimer = setInterval(renderPrices, LIVE_REFRESH_MS); }
+  if (b.dataset.tab === 'totw' && !totwDone) { totwDone = true; try { await renderTOTW(); } catch (e) { /* handled inside */ } }
   if (b.dataset.tab === 'teamnews') { try { await renderNewsFeed(); await renderBench(); } catch (e) { /* handled inside */ } newsTimer = setInterval(async () => { try { await renderNewsFeed(); } catch (e) { /* keep last render */ } try { await renderBench(); } catch (e) { /* handled inside */ } }, 30000); }
 }
 document.querySelectorAll('nav button').forEach(b => b.onclick = () => openTab(b.dataset.tab));

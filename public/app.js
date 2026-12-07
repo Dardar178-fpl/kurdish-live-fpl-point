@@ -396,8 +396,19 @@ async function renderNewsFeed() {
       return !(p && startedIds.has(p.id));
     });
   } catch (e) { /* live feed unavailable — show the published news as-is */ }
+  // Big banner: when the NEXT gameweek's bench news will be published (main check is
+  // 2.5 hours before the deadline, then live updates until the deadline itself).
+  let banner = '';
+  const dlEv = B.events.find(e => e.id === currentGW);
+  if (dlEv) {
+    const dl = new Date(dlEv.deadline_time);
+    const pub = new Date(dl.getTime() - 2.5 * 3600 * 1000);
+    const fmt = d => d.toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' }) + ' · ' + d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    const liveNow = new Date() >= pub && new Date() <= dl;
+    banner = `<div class="side" style="text-align:center;padding:16px;margin-bottom:14px"><div style="font-size:19px;font-weight:800">📰 GW${currentGW} bench news ${liveNow ? 'is LIVE — updating now' : 'is published on deadline day'}</div><div style="margin-top:6px">Main update: <b>${fmt(pub)}</b> — then live updates until the GW${currentGW} deadline at <b>${fmt(dl)}</b> (your time).</div></div>`;
+  }
   if (!items.length) {
-    out.innerHTML = `<div class="side"><p style="margin:0">No confirmed bench news for GW${news.gameweek} yet.</p><p class="note" style="text-align:left;margin:8px 0 0">${news.note} Last checked: ${news.updated}.</p></div>`;
+    out.innerHTML = banner + `<div class="side"><p style="margin:0">No confirmed bench news for GW${news.gameweek} yet.</p><p class="note" style="text-align:left;margin:8px 0 0">${news.note} Last checked: ${news.updated}.</p></div>`;
     return;
   }
   const badgeFor = s => ({ bench: '<span class="flag f-i">🚨 ON THE BENCH</span>', start: '<span class="flag f-d" style="background:#0a7d3b;color:#fff">✅ STARTS</span>', back: '<span class="flag" style="background:#0a7d3b;color:#fff">✅ BACK</span>', doubt: '<span class="flag f-d">❓ DOUBT</span>', suspended: '<span class="flag f-s">⛔ SUSPENDED</span>' }[s] || '');
@@ -416,7 +427,7 @@ async function renderNewsFeed() {
     ['back', '✅ Back — available again'],
     ['suspended', '⛔ Suspended'],
   ];
-  out.innerHTML = `<p class="note" style="text-align:left;margin-top:0">📰 All the news below is for <b>Gameweek ${news.gameweek}</b> — every card is tagged GW${news.gameweek}.</p>` + groups.map(([st, title]) => {
+  out.innerHTML = banner + `<p class="note" style="text-align:left;margin-top:0">📰 All the news below is for <b>Gameweek ${news.gameweek}</b> — every card is tagged GW${news.gameweek}.</p>` + groups.map(([st, title]) => {
     const g = items.filter(it => groupOf(it) === st);
     if (!g.length) return '';
     return `<h3 style="margin:16px 0 8px">${title} <span style="color:var(--muted);font-size:13px">(${g.length})</span></h3>` + g.map(cardFor).join('');

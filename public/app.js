@@ -46,7 +46,7 @@ function tickCountdown() {
   const pill = $('#deadlinePill');
   if (!pill || !deadlineAt) return;
   const d = new Date(deadlineAt);
-  const base = (siteLang === 'ku' ? '⏰ کۆتا وادەی ' + iso('GW' + deadlineGW) + ': ' : '⏰ GW' + deadlineGW + ' deadline: ') + iso(d.toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' }) + ' · ' + d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
+  const base = (siteLang === 'ku' ? '⏰ کۆتا ڕۆژی ' + iso('GW' + deadlineGW) + ': ' : '⏰ GW' + deadlineGW + ' deadline: ') + iso(d.toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' }) + ' · ' + d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
   let diff = Math.floor((d - new Date()) / 1000);
   if (diff <= 0) { pill.textContent = base + (siteLang === 'ku' ? ' — تێپەڕی' : ' — passed'); return; }
   const days = Math.floor(diff / 86400); diff -= days * 86400;
@@ -292,13 +292,13 @@ function squadHtml(title, squad, cost, scoreFn, fxFn, bench) {
   const rows = { 1: [], 2: [], 3: [], 4: [] };
   for (const p of squad) rows[p.element_type].push(p);
   const posName = { 1: tt('pos.1'), 2: tt('pos.2'), 3: tt('pos.3'), 4: tt('pos.4') };
-  const cell = p => `<div class="player"><img src="${shirtOf(p)}" alt=""><div class="nm">${p.web_name}</div>${fxFn ? `<span class="fx">${fxFn(p)}</span>` : ''}<div class="min">${money(p.now_cost)}${tt('form.word')}${p.form}</div></div>`;
+  const cell = p => `<div class="player"><img src="${shirtOf(p)}" alt=""><div class="nm">${p.web_name}</div>${fxFn ? `<span class="fx">${fxFn(p)}</span>` : ''}<div class="min">${money(p.now_cost)}<span style="white-space:nowrap">${tt('form.word')}<bdi>${p.form}</bdi></span></div></div>`;
   const pitch = [1, 2, 3, 4].map(k => rows[k].length ? `<div class="prow">${rows[k].map(cell).join('')}</div>` : '').join('');
   const benchHtml = bench && bench.length ? `<div class="benchstrip"><h3>${tt('subs')}</h3><div class="prow">${bench.map(cell).join('')}</div></div>` : '';
   let h = `<div class="pitch" style="margin-bottom:12px">${pitch}</div>${benchHtml}<div class="side"><h3>${title}${tt('total.word')}${money(cost)}</h3>`;
   const listRows = { 1: [], 2: [], 3: [], 4: [] };
   for (const p of squad.concat(bench || [])) listRows[p.element_type].push(p);
-  for (const k of [1, 2, 3, 4]) if (listRows[k].length) h += `<h3>${posName[k]}</h3><ul>${listRows[k].map(p => `<li>${shirtImg(p)}${p.web_name} (${teams[p.team].short_name}) — ${money(p.now_cost)}${tt('form.word')}${p.form}${bench && bench.includes(p) ? tt('sub.tag') : ''}</li>`).join('')}</ul>`;
+  for (const k of [1, 2, 3, 4]) if (listRows[k].length) h += `<h3>${posName[k]}</h3><ul>${listRows[k].map(p => `<li>${shirtImg(p)}${p.web_name} (${teams[p.team].short_name}) — ${money(p.now_cost)}<span style="white-space:nowrap">${tt('form.word')}<bdi>${p.form}</bdi></span>${bench && bench.includes(p) ? tt('sub.tag') : ''}</li>`).join('')}</ul>`;
   return h + '</div>';
 }
 async function renderPicks() {
@@ -326,7 +326,7 @@ async function renderPicks() {
     caps = caps.concat(extra).slice(0, 5);
   } else caps = caps.slice(0, 5);
   const srcHtml = picks ? `<div class="side" style="margin-top:16px"><h3>${tt('p.sources')}</h3><ul>${picks.sources.map(s => `<li>${s}</li>`).join('')}</ul><p class="note" style="text-align:left">${picks.note}${ttEn('p.collected')}${picks.updated}.</p></div>` : '';
-  $('#captains').innerHTML = `<h2>${tt('p.caps')}${gw}</h2><div class="side"><ul>${caps.map((p, i) => `<li>${shirtImg(p)}<b>${i + 1}. ${p.web_name}</b> (${teams[p.team].short_name}) vs ${nextFixtureText(all, gw, p.team)} — ${tt('p.form')} ${p.form}, ${tt('p.exp')} ${p.ep_next}, ${money(p.now_cost)}${picks && picks.captains && picks.captains.includes(p.web_name) ? tt('p.consensus') : ''}</li>`).join('')}</ul></div>`;
+  $('#captains').innerHTML = `<h2>${tt('p.caps')}${gw}</h2><div class="side"><ul>${caps.map((p, i) => `<li>${shirtImg(p)}<b><bdi>${i + 1}.</bdi> ${p.web_name}</b> (${teams[p.team].short_name}) vs ${nextFixtureText(all, gw, p.team)} — ${tt('p.form')} ${p.form}, ${tt('p.exp')} ${p.ep_next}, ${money(p.now_cost)}${picks && picks.captains && picks.captains.includes(p.web_name) ? tt('p.consensus') : ''}</li>`).join('')}</ul></div>`;
   $('#consensusBox').innerHTML = srcHtml;
   const topCap = picks && picks.captains && picks.captains.length ? B.elements.find(p => p.web_name === picks.captains[0]) : null;
   const fh = pickSquad(score1, { 1: 1, 2: 4, 3: 4, 4: 2 }, 1000);
@@ -337,7 +337,7 @@ async function renderPicks() {
     if (fh.cost > 1000) trimToBudget(fh, score1, 1000, topCap);
   }
   // Best valid formation may vary; the XI above uses 4-4-2 as a balanced default.
-  $('#freehit').innerHTML = squadHtml(tt('p.fhTitle') + iso(gw), fh.squad, fh.cost, score1, p => nextFixtureText(all, gw, p.team));
+  $('#freehit').innerHTML = squadHtml(tt('p.fhTitle') + iso('GW' + gw), fh.squad, fh.cost, score1, p => nextFixtureText(all, gw, p.team));
   const wc = pickSquad(score5, { 1: 2, 2: 5, 3: 5, 4: 3 }, 1000);
   // Show the Wildcard like a real FPL team: best starting XI on the pitch, the other 4 as substitutes below.
   const byScore5 = (a, b) => score5(b) - score5(a);
@@ -355,7 +355,7 @@ async function renderPicks() {
     if (samePos.length) { const outP = samePos[0]; bestXI.xi[bestXI.xi.indexOf(outP)] = topCap; }
   }
   const wcBench = wc.squad.filter(p => !bestXI.xi.includes(p)).sort((a, b) => (a.element_type - b.element_type) || byScore5(a, b));
-  $('#wildcard').innerHTML = squadHtml(tt('p.wcTitle') + iso(gw + '–' + (gw + 4)), bestXI.xi, wc.cost, score5, p => nextFixtureText(all, gw, p.team), wcBench);
+  $('#wildcard').innerHTML = squadHtml(tt('p.wcTitle') + iso('GW' + gw + '–' + (gw + 4)), bestXI.xi, wc.cost, score5, p => nextFixtureText(all, gw, p.team), wcBench);
 }
 
 // ---------- Injuries & News ----------
@@ -400,7 +400,7 @@ async function renderInjuries() {
           const p = fresh.elements.find(x => x.web_name === it.player);
           const img = p ? `<img class="face" src="${photoOf(p)}" onerror="this.onerror=null;this.src='${shirtOf(p)}'" alt="">` : '';
           const shirtLine = p ? `${shirtImg(p)}<b>${it.player}</b> (${tmap[p.team].short_name})` : `<b>${it.player}</b>`;
-          return `<div class="newscard">${img}<div><div>${shirtLine} <span class="flag f-i">${tt('inj.out')}</span> <span class="flag" style="background:#37003c;color:#fff">GW${nj.gameweek}</span></div><div class="hd">${siteLang === 'ku' && it.headline_ku ? it.headline_ku : it.headline}</div><div class="src">${tt('src.word')}${it.source} · ${it.time}</div></div></div>`;
+          return `<div class="newscard">${img}<div><div>${shirtLine} <span class="flag f-i">${tt('inj.out')}</span> <span class="flag" style="background:#37003c;color:#fff">GW${nj.gameweek}</span></div><div class="hd" dir="auto">${siteLang === 'ku' && it.headline_ku ? it.headline_ku : it.headline}</div><div class="src">${tt('src.word')}${it.source} · ${it.time}</div></div></div>`;
         }).join('') + `<p class="note" style="text-align:left">${ttEn('inj.checkednote')}</p>`;
       }
     } catch (e) { /* news file unavailable — the automatic table still shows */ }
@@ -486,7 +486,7 @@ async function renderNewsFeed() {
     const p = B.elements.find(x => x.web_name === it.player);
     const img = p ? `<img class="face" src="${photoOf(p)}" onerror="this.onerror=null;this.src='${shirtOf(p)}'" alt="">` : '';
     const shirtLine = p ? `${shirtImg(p)}<b>${it.player}</b> (${teams[p.team].short_name})` : `<b>${it.player}</b>`;
-    return `<div class="newscard">${img}<div><div>${shirtLine} ${badgeFor(groupOf(it))} <span class="flag" style="background:#37003c;color:#fff">GW${news.gameweek}</span></div><div class="hd">${siteLang === 'ku' && it.headline_ku ? it.headline_ku : it.headline}</div><div class="src">${tt('src.word')}${it.source} · ${it.time}</div></div></div>`;
+    return `<div class="newscard">${img}<div><div>${shirtLine} ${badgeFor(groupOf(it))} <span class="flag" style="background:#37003c;color:#fff">GW${news.gameweek}</span></div><div class="hd" dir="auto">${siteLang === 'ku' && it.headline_ku ? it.headline_ku : it.headline}</div><div class="src">${tt('src.word')}${it.source} · ${it.time}</div></div></div>`;
   };
   // Grouped like a table: one headed section per status — bench, starts, doubts, back.
   const groups = [
@@ -656,7 +656,7 @@ async function renderTOTW() {
     const rows = { 1: [], 2: [], 3: [], 4: [] };
     for (const p of best.xi) rows[p.element_type].push(p);
     const pitch = [1, 2, 3, 4].map(k => rows[k].length ? `<div class="prow">${rows[k].map(cell).join('')}</div>` : '').join('');
-    out.innerHTML = `<div class="side" style="text-align:center;margin-bottom:14px"><div style="font-size:19px;font-weight:800">${tt('tw.title').replace('{gw}', iso(gw))}</div><div style="margin-top:6px">${tt('tw.formation')}${best.d}-${best.m}-${best.f}${tt('tw.total')}${best.tot}${tt('tw.points')}${star.web_name}</b> (${pts[star.id]}${tt('tw.pts')})</div></div>`
+    out.innerHTML = `<div class="side" style="text-align:center;margin-bottom:14px"><div style="font-size:19px;font-weight:800">${tt('tw.title').replace('{gw}', iso(gw))}</div><div style="margin-top:6px">${tt('tw.formation')}<bdi>${best.d}-${best.m}-${best.f}</bdi>${tt('tw.total')}${best.tot}${tt('tw.points')}${star.web_name}</b> (${pts[star.id]}${tt('tw.pts')})</div></div>`
       + `<div class="pitch" style="margin-bottom:12px">${pitch}</div>`
       + `<div class="side"><h3 style="margin-top:0">${tt('tw.full')}</h3><ul>${[1, 2, 3, 4].flatMap(k => rows[k]).map(p => `<li>${shirtImg(p)}<b>${p.web_name}</b> (${teams[p.team].short_name}) — <b>${pts[p.id] || 0}${tt('tw.pts')}</b> · ${line(p)}</li>`).join('')}</ul><p class="note" style="text-align:left">${ttEn('tw.foot')}</p></div>`;
   } catch (e) { out.innerHTML = '<div class="err">' + tt('err.totw') + '</div>'; }
@@ -762,16 +762,16 @@ const STR = {
   'g.broadcaster': ['Official Premier League broadcaster for our region', 'پەخشکاری فەرمی پرێمەرلیگ بۆ هەرێمەکەمان'],
   'g.live': ['<span style="color:var(--green)">● LIVE</span> — re-checked every 10 seconds. Last checked <b>', '<span style="color:var(--green)">● LIVE</span> — هەموو ١٠ چرکە جارێک نوێ دەکرێتەوە. دوایین پشکنین <b>'],
   'err.games': ['Live games could not load right now — retrying…', 'یارییە زیندووەکان نەتوانران باربکرێن — هەوڵدەدرێتەوە…'],
-  'p.deadline': [' — deadline ', ' — کۆتا وادە '],
-  'p.nextdl': [' (next deadline)', ' (کۆتا وادەی داهاتوو)'],
+  'p.deadline': [' — deadline ', ' — کۆتا ڕۆژ '],
+  'p.nextdl': [' (next deadline)', ' (کۆتا ڕۆژی داهاتوو)'],
   'p.caps': ['👑 Best Captain Options — GW', '👑 باشترین هەڵبژاردەکانی کاپتن — GW'],
   'p.form': ['Form', 'فۆرم'],
   'p.exp': ['expected pts', 'خاڵی چاوەڕوانکراو'],
   'p.consensus': [' · ⭐ Expert consensus', ' · ⭐ کۆدەنگی شارەزایان'],
   'p.sources': ['Sources checked this week', 'سەرچاوەکانی ئەم هەفتەیە پشکنراون'],
   'p.collected': [' Last collected: ', ' دوایین کۆکردنەوە: '],
-  'p.fhTitle': ['Best XI (4-4-2) for GW', 'باشترین 11 یاریزان (4-4-2) بۆ GW'],
-  'p.wcTitle': ['Best 15 for GW', 'باشترین 15 یاریزان بۆ GW'],
+  'p.fhTitle': ['Best XI (4-4-2) for ', 'باشترین 11 یاریزان <bdi>(4-4-2)</bdi> بۆ '],
+  'p.wcTitle': ['Best 15 for ', 'باشترین 15 یاریزان بۆ '],
   'pos.1': ['Goalkeepers', 'گۆڵپارێزەکان'], 'pos.2': ['Defenders', 'بەرگریکارەکان'],
   'pos.3': ['Midfielders', 'یاریزانانی ناوەڕاست'], 'pos.4': ['Forwards', 'هێرشبەرەکان'],
   'subs': ['🪑 Substitutes', '🪑 یەدەگەکان'],
@@ -793,10 +793,10 @@ const STR = {
   'th.player': ['Player', 'یاریزان'], 'th.status': ['Status', 'دۆخ'], 'th.chance': ['Chance', 'هەل'], 'th.news': ['Latest news', 'دوایین هەواڵ'],
   'inj.foot': ['Source: official Fantasy Premier League feed, refreshed from FPL every time you open this tab. Players owned by very few managers (under 0.5%) are hidden to keep the list useful — doubtful players are always shown.', 'سەرچاوە: خۆراکی فەرمی فانتازی پرێمەرلیگ، لە کاتی کردنەوەی ئەم تابە لە FPL ـەوە نوێ دەکرێتەوە. ئەو یاریزانانەی خاوەندارێتییان زۆر کەمە (کەمتر لە ٠.٥٪) دەشاردرێنەوە بۆ ئەوەی لیستەکە بەسوود بێت — یاریزانە گومانلێکراوەکان هەمیشە دەردەکەون.'],
   'err.inj': ['Injury news could not load right now — try again in a moment.', 'هەواڵی پێکان نەتوانرا باربکرێت — تکایە کەمێکی تر هەوڵبدەرەوە.'],
-  'n.title.pub': ['📰 GW{gw} bench news is published on deadline day', '📰 هەواڵی یەدەگەکان بۆ GW{gw} لە ڕۆژی کۆتا وادە بڵاودەکرێتەوە'],
+  'n.title.pub': ['📰 GW{gw} bench news is published on deadline day', '📰 هەواڵی یەدەگەکان بۆ GW{gw} لە کۆتا ڕۆژ بڵاودەکرێتەوە'],
   'n.title.live': ['📰 GW{gw} bench news is LIVE — updating now', '📰 هەواڵی یەدەگەکان بۆ GW{gw} زیندووە — ئێستا نوێ دەکرێتەوە'],
   'n.main': ['Main update: ', 'نوێکردنەوەی سەرەکی: '],
-  'n.until': [' — then live updates until the GW', ' — پاشان نوێکردنەوەی زیندوو تا کۆتا وادەی GW'],
+  'n.until': [' — then live updates until the GW', ' — پاشان نوێکردنەوەی زیندوو تا کۆتا ڕۆژی GW'],
   'n.deadlineat': [' deadline at ', ' لە '],
   'n.yourtime': [' (your time).', ' (بە کاتی خۆت).'],
   'n.none': ['No confirmed bench news for GW{gw} yet.', 'هیچ هەواڵێکی پشتڕاستکراوی یەدەگ نییە بۆ GW{gw} تا ئێستا.'],
@@ -864,7 +864,7 @@ const STR = {
   'lg.team': ['Team', 'تیم'], 'lg.manager': ['Manager', 'بەڕێوەبەر'], 'lg.thisweek': ['This week', 'ئەم هەفتەیە'], 'lg.total': ['Total', 'کۆ'],
   'err.league': ['Could not load that league. Check the ID — it must be a public classic league.', 'ئەو لیگە نەتوانرا باربکرێت. ژمارەکە بپشکنە — دەبێت لیگێکی کلاسیکی گشتی بێت.'],
   'err.picks': ['Picks could not load right now.', 'هەڵبژاردەکان نەتوانران باربکرێن.'],
-  'tk.deadline': ['⏰ GW{gw} deadline: ', '⏰ کۆتا وادەی GW{gw}: '],
+  'tk.deadline': ['⏰ GW{gw} deadline: ', '⏰ کۆتا ڕۆژی GW{gw}: '],
   'tk.cap': ['👑 GW{gw} captain pick: <b>{n}</b>', '👑 هەڵبژاردەی کاپتن بۆ GW{gw}: <b>{n}</b>'],
   'tk.picks': ['⭐ GW{gw} Free Hit &amp; Wildcard picks are live — see Weekly Picks', '⭐ هەڵبژاردەکانی فری هیت و وایلدکارد بۆ GW{gw} زیندوون — سەیری هەڵبژاردنەکانی هەفتە بکە'],
   'tk.up': ['📈 <b>{n}</b> price up to ', '📈 نرخی <b>{n}</b> بەرز بووەوە بۆ '],

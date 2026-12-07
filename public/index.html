@@ -34,7 +34,7 @@ header p{margin:6px 0 0;color:#e6d9ff}
 .pill{background:rgba(255,255,255,.14);padding:5px 12px;border-radius:999px;font-size:13px}
 .pilllink{cursor:pointer;border:1px solid rgba(0,230,118,.65);color:#fff;font:inherit;font-weight:700}
 .pilllink:hover{background:#00e676;color:#04240f}
-#freehitTitle,#wildcardTitle{scroll-margin-top:76px;text-align:center}
+#freehitTitle,#wildcardTitle{scroll-margin-top:76px}
 body.ku{font-family:Tahoma,'Segoe UI',Arial,sans-serif}
 nav{display:flex;gap:8px;justify-content:flex-start;padding:12px;flex-wrap:nowrap;overflow-x:auto;position:sticky;top:0;background:var(--bg);z-index:5;scrollbar-width:none}
 nav::-webkit-scrollbar{display:none}
@@ -88,7 +88,7 @@ main{max-width:1100px;margin:0 auto;padding:6px 14px 50px}
 .bonus b{color:var(--gold)}
 .flash{animation:fl .9s}@keyframes fl{0%{background:#2e7d32}100%{}}
 h2{margin:22px 0 10px}
-section>h2{text-align:center}
+body.ku section>h2,body.ku .ctitle{text-align:center}
 .pitchwrap{display:grid;grid-template-columns:1fr 1fr;gap:14px}
 @media(max-width:760px){.pitchwrap{grid-template-columns:1fr}}
 .pitch{background:repeating-linear-gradient(180deg,#1d7a3a 0 44px,#176832 44px 88px);border:2px solid #ffffff33;border-radius:14px;padding:12px 6px;min-height:200px}
@@ -206,7 +206,7 @@ footer{text-align:center;color:var(--muted);padding:24px;font-size:13px}
     <div id="gamesOut">Loading…</div>
   </section>
   <section id="tab-picks" hidden>
-    <h2 style="text-align:center">Weekly Picks — <span id="picksGw"></span></h2>
+    <h2>Weekly Picks — <span id="picksGw"></span></h2>
     <p class="note" style="text-align:left">Built every week from <b>two things together</b>: (1) expert consensus collected from Google, YouTube, TikTok, X, Facebook and Instagram FPL content, and (2) the official FPL data — form, expected points, minutes, price and fixture difficulty. Free Hit is the best team for <b>one week only</b>. Wildcard is the best 15-man squad for the <b>next 5 gameweeks</b>. Suggestions only — the final choice is always yours.</p>
     <div id="captains"></div>
     <h2 id="freehitTitle" data-i18n="h.fh">🆓 Best Free Hit Team — this week</h2>

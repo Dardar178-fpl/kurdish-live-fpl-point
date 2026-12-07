@@ -35,7 +35,6 @@ header p{margin:6px 0 0;color:#e6d9ff}
 .pilllink{cursor:pointer;border:1px solid rgba(0,230,118,.65);color:#fff;font:inherit;font-weight:700}
 .pilllink:hover{background:#00e676;color:#04240f}
 #freehitTitle,#wildcardTitle{scroll-margin-top:76px}
-body.ku{font-family:Tahoma,'Segoe UI',Arial,sans-serif}
 nav{display:flex;gap:8px;justify-content:flex-start;padding:12px;flex-wrap:nowrap;overflow-x:auto;position:sticky;top:0;background:var(--bg);z-index:5;scrollbar-width:none}
 nav::-webkit-scrollbar{display:none}
 nav button{background:var(--card);color:var(--text);border:1px solid var(--line);padding:10px 18px;border-radius:999px;font-size:15px;cursor:pointer;flex:0 0 auto;white-space:nowrap}
@@ -166,24 +165,24 @@ footer{text-align:center;color:var(--muted);padding:24px;font-size:13px}
 <body>
 <header>
   <h1><img src="/logo.png" alt="Kurdish Live FPL Point logo" style="width:52px;height:52px;vertical-align:-12px;margin-right:8px">Kurdish Live FPL Point</h1>
-  <p data-i18n="tagline">Live Fantasy Premier League points, bonus &amp; stats — for everyone, free</p>
-  <div class="livebar"><span class="dot"></span><span class="pill" id="status">Loading live data…</span><span class="pill" id="updated">—</span><span class="pill" id="deadlinePill">⏰ …</span><button class="pill pilllink" id="fhPill" data-i18n="pill.fh" title="Go to this week's best Free Hit team">🎯 Free Hit</button><button class="pill pilllink" id="wcPill" data-i18n="pill.wc" title="Go to this week's best Wildcard team">🃏 Wildcard</button><button id="langBtn" class="pill pilllink">🌐 کوردی</button><button id="shareBtn" data-i18n="pill.share" style="background:#00e676;color:#04240f;border:none;border-radius:999px;padding:5px 16px 5px 8px;font-weight:800;font-size:14px;cursor:pointer;display:inline-flex;align-items:center;gap:7px"><img src="/logo.png" alt="" style="width:24px;height:24px;border-radius:50%"> Share</button><button id="installBtn" class="pill pilllink" hidden data-i18n="pill.install">📱 Install App</button></div>
-  <p id="installNote" data-i18n="installNote" hidden style="max-width:640px;margin:10px auto 0;background:rgba(255,255,255,.12);border-radius:12px;padding:10px 14px;font-size:13.5px">📱 <b>Add to your home screen:</b> on iPhone, tap the browser's <b>Share</b> button, then <b>"Add to Home Screen"</b>. On Android/Chrome, tap the browser menu (⋮), then <b>"Install app"</b>. The site then opens full-screen like a real app, with the lion icon on your home screen.</p>
+  <p>Live Fantasy Premier League points, bonus &amp; stats — for everyone, free</p>
+  <div class="livebar"><span class="dot"></span><span class="pill" id="status">Loading live data…</span><span class="pill" id="updated">—</span><span class="pill" id="deadlinePill">⏰ …</span><button class="pill pilllink" id="fhPill" title="Go to this week's best Free Hit team">🎯 Free Hit</button><button class="pill pilllink" id="wcPill" title="Go to this week's best Wildcard team">🃏 Wildcard</button><button id="shareBtn" style="background:#00e676;color:#04240f;border:none;border-radius:999px;padding:5px 16px 5px 8px;font-weight:800;font-size:14px;cursor:pointer;display:inline-flex;align-items:center;gap:7px"><img src="/logo.png" alt="" style="width:24px;height:24px;border-radius:50%"> Share</button><button id="installBtn" class="pill pilllink" hidden>📱 Install App</button></div>
+  <p id="installNote" hidden style="max-width:640px;margin:10px auto 0;background:rgba(255,255,255,.12);border-radius:12px;padding:10px 14px;font-size:13.5px">📱 <b>Add to your home screen:</b> on iPhone, tap the browser's <b>Share</b> button, then <b>"Add to Home Screen"</b>. On Android/Chrome, tap the browser menu (⋮), then <b>"Install app"</b>. The site then opens full-screen like a real app, with the lion icon on your home screen.</p>
 </header>
 <div id="ticker" aria-label="Latest headlines"><div id="tickerTrack"></div></div>
 <nav>
-  <button data-tab="live" class="active" data-i18n="nav.live">Live Points</button>
-  <button data-tab="games" data-i18n="nav.games">Live Games</button>
-  <button data-tab="picks" data-i18n="nav.picks">Weekly Picks</button>
-  <button data-tab="injuries" data-i18n="nav.injuries">Injuries &amp; News</button>
-  <button data-tab="teamnews" data-i18n="nav.teamnews">Bench News</button>
-  <button data-tab="fixtures" data-i18n="nav.fixtures">Fixtures</button>
-  <button data-tab="table" data-i18n="nav.table">Table</button>
-  <button data-tab="stats" data-i18n="nav.stats">Stats</button>
-  <button data-tab="prices" data-i18n="nav.prices">Price Changes</button>
-  <button data-tab="totw" data-i18n="nav.totw">Team of the Week</button>
-  <button data-tab="statistico" data-i18n="nav.statistico">FPL Statistico</button>
-  <button data-tab="leagues" data-i18n="nav.leagues">Leagues</button>
+  <button data-tab="live" class="active">Live Points</button>
+  <button data-tab="games">Live Games</button>
+  <button data-tab="picks">Weekly Picks</button>
+  <button data-tab="injuries">Injuries &amp; News</button>
+  <button data-tab="teamnews">Bench News</button>
+  <button data-tab="fixtures">Fixtures</button>
+  <button data-tab="table">Table</button>
+  <button data-tab="stats">Stats</button>
+  <button data-tab="prices">Price Changes</button>
+  <button data-tab="totw">Team of the Week</button>
+  <button data-tab="statistico">FPL Statistico</button>
+  <button data-tab="leagues">Leagues</button>
 </nav>
 <main>
   <section id="tab-live">
@@ -194,18 +193,18 @@ footer{text-align:center;color:var(--muted);padding:24px;font-size:13px}
   </section>
   <section id="tab-games" hidden>
     <h2><img class="trophyicon" src="/trophy.png" alt="Premier League trophy">Live Games — Premier League</h2>
-    <p class="note" style="text-align:left" data-i18n="note.games">Every Premier League match — yesterday, today and tomorrow — with <b>live scores, match minutes and goalscorers</b> from the official FPL feed, re-checked every 30 seconds while you keep this page open. To watch a match, tap <b>📺 Watch on beIN Sports</b> — beIN is the official Premier League broadcaster for our region, and the button takes you to beIN's own live page.</p>
+    <p class="note" style="text-align:left">Every Premier League match — yesterday, today and tomorrow — with <b>live scores, match minutes and goalscorers</b> from the official FPL feed, re-checked every 30 seconds while you keep this page open. To watch a match, tap <b>📺 Watch on beIN Sports</b> — beIN is the official Premier League broadcaster for our region, and the button takes you to beIN's own live page.</p>
     <div class="gwrow" id="gamesDays">
-      <button data-day="-1" data-i18n="day.-1">Yesterday</button>
-      <button data-day="0" data-i18n="day.0">Today</button>
-      <button data-day="1" data-i18n="day.1">Tomorrow</button>
-      <button data-day="next" class="active" data-i18n="day.next">📅 Next Gameweek</button>
+      <button data-day="-1">Yesterday</button>
+      <button data-day="0">Today</button>
+      <button data-day="1">Tomorrow</button>
+      <button data-day="next" class="active">📅 Next Gameweek</button>
     </div>
     <div id="gamesOut">Loading…</div>
   </section>
   <section id="tab-picks" hidden>
     <h2>Weekly Picks — <span id="picksGw"></span></h2>
-    <p class="note" style="text-align:left" data-i18n="note.picks">Built every week from <b>two things together</b>: (1) expert consensus collected from Google, YouTube, TikTok, X, Facebook and Instagram FPL content, and (2) the official FPL data — form, expected points, minutes, price and fixture difficulty. Free Hit is the best team for <b>one week only</b>. Wildcard is the best 15-man squad for the <b>next 5 gameweeks</b>. Suggestions only — the final choice is always yours.</p>
+    <p class="note" style="text-align:left">Built every week from <b>two things together</b>: (1) expert consensus collected from Google, YouTube, TikTok, X, Facebook and Instagram FPL content, and (2) the official FPL data — form, expected points, minutes, price and fixture difficulty. Free Hit is the best team for <b>one week only</b>. Wildcard is the best 15-man squad for the <b>next 5 gameweeks</b>. Suggestions only — the final choice is always yours.</p>
     <div id="captains"></div>
     <h2 id="freehitTitle">🆓 Best Free Hit Team — this week</h2>
     <div id="freehit"></div>
@@ -215,12 +214,12 @@ footer{text-align:center;color:var(--muted);padding:24px;font-size:13px}
   </section>
   <section id="tab-injuries" hidden>
     <h2>🤕 Injuries &amp; Team News</h2>
-    <p class="note" style="text-align:left" data-i18n="note.injuries">Every player the official FPL feed currently flags as <b>injured, doubtful or suspended</b> — sorted by how many managers own them, so the big names come first. The <b>chance %</b> is FPL's own estimate for the next gameweek, and the news line is the latest official update (injury type, expected return, suspension). FPL updates these flags after club announcements and manager press conferences — <b>check again close to the deadline</b> before you lock your team, so you never lose points on a player who isn't playing. At the top of this page you'll also find the <b>injury stories our team checked</b> from press conferences and the platforms — each with the player's real photo. (Suspended players are listed on the Bench News page instead.)</p>
+    <p class="note" style="text-align:left">Every player the official FPL feed currently flags as <b>injured, doubtful or suspended</b> — sorted by how many managers own them, so the big names come first. The <b>chance %</b> is FPL's own estimate for the next gameweek, and the news line is the latest official update (injury type, expected return, suspension). FPL updates these flags after club announcements and manager press conferences — <b>check again close to the deadline</b> before you lock your team, so you never lose points on a player who isn't playing. At the top of this page you'll also find the <b>injury stories our team checked</b> from press conferences and the platforms — each with the player's real photo. (Suspended players are listed on the Bench News page instead.)</p>
     <div id="injuriesOut">Loading…</div>
   </section>
   <section id="tab-teamnews" hidden>
     <h2>📰 Bench News — who starts, who is benched</h2>
-    <p class="note" style="text-align:left" data-i18n="note.bench">Two kinds of news here. <b>Latest news</b> is checked by our team from X and the other platforms before each deadline — leaks and reports about players starting or sitting on the bench, each with the player's real photo. <b>Confirmed benches</b> is fully automatic: the moment matches kick off, the official lineups are known and this page lists the popular players who did <b>not</b> start — it re-checks live every 30 seconds while you keep it open.</p>
+    <p class="note" style="text-align:left">Two kinds of news here. <b>Latest news</b> is checked by our team from X and the other platforms before each deadline — leaks and reports about players starting or sitting on the bench, each with the player's real photo. <b>Confirmed benches</b> is fully automatic: the moment matches kick off, the official lineups are known and this page lists the popular players who did <b>not</b> start — it re-checks live every 30 seconds while you keep it open.</p>
     <h2>🚨 Latest bench &amp; starting news</h2>
     <div id="newsFeed">Loading…</div>
     <h2>✅ Confirmed benches — live</h2>
@@ -228,45 +227,45 @@ footer{text-align:center;color:var(--muted);padding:24px;font-size:13px}
   </section>
   <section id="tab-fixtures" hidden>
     <h2>📅 Fixture Difficulty — all teams, all remaining weeks</h2>
-    <p class="note" style="text-align:left" data-i18n="note.fixtures">Every team's fixtures from this gameweek to the end of the season (GW38), coloured by the official FPL difficulty rating: <span class="flag d1">1 easiest</span> <span class="flag d2">2</span> <span class="flag d3">3</span> <span class="flag d4">4</span> <span class="flag d5">5 hardest</span>. Scroll sideways to see all the weeks. Built automatically from the official fixtures — if a match is moved, the table corrects itself.</p>
+    <p class="note" style="text-align:left">Every team's fixtures from this gameweek to the end of the season (GW38), coloured by the official FPL difficulty rating: <span class="flag d1">1 easiest</span> <span class="flag d2">2</span> <span class="flag d3">3</span> <span class="flag d4">4</span> <span class="flag d5">5 hardest</span>. Scroll sideways to see all the weeks. Built automatically from the official fixtures — if a match is moved, the table corrects itself.</p>
     <div id="fixturesOut">Loading…</div>
   </section>
   <section id="tab-table" hidden>
     <h2>🏆 Premier League Table</h2>
-    <p class="note" style="text-align:left" data-i18n="note.table">The full league standings, built from the <b>official FPL feed</b> — the same results data behind the live points. During matches this is a <b>live table</b>: goals move teams up and down as they go in, and the page re-checks every 10 seconds while you keep it open.</p>
+    <p class="note" style="text-align:left">The full league standings, built from the <b>official FPL feed</b> — the same results data behind the live points. During matches this is a <b>live table</b>: goals move teams up and down as they go in, and the page re-checks every 10 seconds while you keep it open.</p>
     <div id="tableOut">Loading…</div>
   </section>
   <section id="tab-stats" hidden>
     <h2>📊 Player Stats — season leaders</h2>
-    <p class="note" style="text-align:left" data-i18n="note.stats">The Premier League's top performers this season, from the <b>official FPL feed</b>: top scorers, top assists, clean sheets, saves, bonus points and total FPL points — each list is the top 10, with the player's real photo. The page re-checks every 10 seconds while you keep it open.</p>
+    <p class="note" style="text-align:left">The Premier League's top performers this season, from the <b>official FPL feed</b>: top scorers, top assists, clean sheets, saves, bonus points and total FPL points — each list is the top 10, with the player's real photo. The page re-checks every 10 seconds while you keep it open.</p>
     <div id="leadersOut">Loading…</div>
   </section>
   <section id="tab-prices" hidden>
     <h2>💸 Price Changes &amp; Transfers</h2>
-    <p class="note" style="text-align:left" data-i18n="note.prices">Every price rise and fall this gameweek, plus the players everyone is buying and selling — all from the <b>official FPL feed</b>. Prices usually change overnight; transfer counts update through the day. The page re-checks every 10 seconds while you keep it open.</p>
+    <p class="note" style="text-align:left">Every price rise and fall this gameweek, plus the players everyone is buying and selling — all from the <b>official FPL feed</b>. Prices usually change overnight; transfer counts update through the day. The page re-checks every 10 seconds while you keep it open.</p>
     <div id="pricesOut">Loading…</div>
   </section>
   <section id="tab-totw" hidden>
     <h2>🌟 Team of the Week</h2>
-    <p class="note" style="text-align:left" data-i18n="note.totw">The highest-scoring XI of the last finished gameweek, in the best valid formation — built automatically from the <b>official FPL live feed</b> the moment a gameweek ends. A new team appears here every week.</p>
+    <p class="note" style="text-align:left">The highest-scoring XI of the last finished gameweek, in the best valid formation — built automatically from the <b>official FPL live feed</b> the moment a gameweek ends. A new team appears here every week.</p>
     <div id="totwOut">Loading…</div>
   </section>
   <section id="tab-statistico" hidden>
     <h2>Your FPL season, analysed</h2>
-    <p class="note" style="text-align:left" data-i18n="note.statistico">Enter any FPL Team ID (the number after /entry/ in your FPL Points page address).</p>
+    <p class="note" style="text-align:left">Enter any FPL Team ID (the number after /entry/ in your FPL Points page address).</p>
     <input type="number" id="teamId" placeholder="e.g. 123456" min="1">
-    <button class="go" id="goStats" data-i18n="btn.stats">View my report →</button>
+    <button class="go" id="goStats">View my report →</button>
     <div id="statsOut" style="margin-top:16px"></div>
   </section>
   <section id="tab-leagues" hidden>
     <h2>Classic league — live top 50</h2>
-    <input type="number" id="leagueId" data-i18n-ph="ph.league" placeholder="League ID" value="314" min="1">
-    <button class="go" id="goLeague" data-i18n="btn.league">View league →</button>
+    <input type="number" id="leagueId" placeholder="League ID" value="314" min="1">
+    <button class="go" id="goLeague">View league →</button>
     <div id="leagueOut" style="margin-top:16px"></div>
   </section>
-  <p class="note" data-i18n="note.bottom">Bonus points are provisional from live BPS until FPL confirms them after each match. Data: official Fantasy Premier League feed. This page refreshes automatically every 10 seconds.</p>
+  <p class="note">Bonus points are provisional from live BPS until FPL confirms them after each match. Data: official Fantasy Premier League feed. This page refreshes automatically every 10 seconds.</p>
 </main>
-<footer data-i18n="footer">Kurdish Live FPL Point — made for FPL fans. Not affiliated with the Premier League.<br><span style="font-size:11px">Trophy icon via Wikimedia Commons, CC BY-SA 2.5.</span></footer>
+<footer>Kurdish Live FPL Point — made for FPL fans. Not affiliated with the Premier League.<br><span style="font-size:11px">Trophy icon via Wikimedia Commons, CC BY-SA 2.5.</span></footer>
 <script src="/app.js"></script>
 </body>
 </html>

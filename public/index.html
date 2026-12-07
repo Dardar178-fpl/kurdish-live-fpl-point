@@ -178,6 +178,7 @@ footer{text-align:center;color:var(--muted);padding:24px;font-size:13px}
   <button data-tab="table">Table</button>
   <button data-tab="stats">Stats</button>
   <button data-tab="prices">Price Changes</button>
+  <button data-tab="totw">Team of the Week</button>
   <button data-tab="statistico">FPL Statistico</button>
   <button data-tab="leagues">Leagues</button>
 </nav>
@@ -241,6 +242,11 @@ footer{text-align:center;color:var(--muted);padding:24px;font-size:13px}
     <h2>💸 Price Changes &amp; Transfers</h2>
     <p class="note" style="text-align:left">Every price rise and fall this gameweek, plus the players everyone is buying and selling — all from the <b>official FPL feed</b>. Prices usually change overnight; transfer counts update through the day. The page re-checks every 10 seconds while you keep it open.</p>
     <div id="pricesOut">Loading…</div>
+  </section>
+  <section id="tab-totw" hidden>
+    <h2>🌟 Team of the Week</h2>
+    <p class="note" style="text-align:left">The highest-scoring XI of the last finished gameweek, in the best valid formation — built automatically from the <b>official FPL live feed</b> the moment a gameweek ends. A new team appears here every week.</p>
+    <div id="totwOut">Loading…</div>
   </section>
   <section id="tab-statistico" hidden>
     <h2>Your FPL season, analysed</h2>

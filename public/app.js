@@ -759,7 +759,7 @@ const STR = {
   'g.in': ['in Gameweek ', 'لە هەفتەی یاری '],
   'g.title': ['📅 Gameweek {gw} — all matches, with dates & times', '📅 هەفتەی یاری {gw} — هەموو یارییەکان، بە بەروار و کاتەکانەوە'],
   'g.watch': ['📺 Watch on beIN Sports', '📺 سەیری بکە لە beIN Sports'],
-  'g.broadcaster': ['Official Premier League broadcaster for our region', 'پەخشکاری فەرمی پرێمەرلیگ بۆ هەرێمەکەمان'],
+  'g.broadcaster': ['Official Premier League broadcaster', 'پەخشکاری فەرمی پرێمەرلیگ'],
   'g.live': ['<span style="color:var(--green)">● LIVE</span> — re-checked every 10 seconds. Last checked <b>', '<span style="color:var(--green)">● LIVE</span> — هەموو ١٠ چرکە جارێک نوێ دەکرێتەوە. دوایین پشکنین <b>'],
   'err.games': ['Live games could not load right now — retrying…', 'یارییە زیندووەکان نەتوانران باربکرێن — هەوڵدەدرێتەوە…'],
   'p.deadline': [' — deadline ', ' — کۆتا ڕۆژ '],

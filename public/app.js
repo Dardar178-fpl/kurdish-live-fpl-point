@@ -295,7 +295,7 @@ function squadHtml(title, squad, cost, scoreFn, fxFn, bench) {
   const cell = p => `<div class="player"><img src="${shirtOf(p)}" alt=""><div class="nm">${p.web_name}</div>${fxFn ? `<span class="fx">${fxFn(p)}</span>` : ''}<div class="min">${money(p.now_cost)}<span style="white-space:nowrap">${tt('form.word')}<bdi>${p.form}</bdi></span></div></div>`;
   const pitch = [1, 2, 3, 4].map(k => rows[k].length ? `<div class="prow">${rows[k].map(cell).join('')}</div>` : '').join('');
   const benchHtml = bench && bench.length ? `<div class="benchstrip"><h3>${tt('subs')}</h3><div class="prow">${bench.map(cell).join('')}</div></div>` : '';
-  let h = `<div class="pitch" style="margin-bottom:12px">${pitch}</div>${benchHtml}<div class="side"><h3 style="text-align:center">${title}${tt('total.word')}${money(cost)}</h3>`;
+  let h = `<div class="pitch" style="margin-bottom:12px">${pitch}</div>${benchHtml}<div class="side"><h3 class="ctitle">${title}${tt('total.word')}${money(cost)}</h3>`;
   const listRows = { 1: [], 2: [], 3: [], 4: [] };
   for (const p of squad.concat(bench || [])) listRows[p.element_type].push(p);
   for (const k of [1, 2, 3, 4]) if (listRows[k].length) h += `<h3>${posName[k]}</h3>${listRows[k].map(p => `<div style="display:flex;gap:9px;align-items:center;margin:6px 0">${shirtImg(p)}<div>${p.web_name} (${teams[p.team].short_name}) — ${money(p.now_cost)}<span style="white-space:nowrap">${tt('form.word')}<bdi>${p.form}</bdi></span>${bench && bench.includes(p) ? tt('sub.tag') : ''}</div></div>`).join('')}`;
@@ -326,7 +326,7 @@ async function renderPicks() {
     caps = caps.concat(extra).slice(0, 5);
   } else caps = caps.slice(0, 5);
   const srcHtml = picks ? `<div class="side" style="margin-top:16px"><h3>${tt('p.sources')}</h3><ul>${picks.sources.map(s => `<li>${s}</li>`).join('')}</ul><p class="note" style="text-align:left">${picks.note}${ttEn('p.collected')}${picks.updated}.</p></div>` : '';
-  $('#captains').innerHTML = `<h2 style="text-align:center">${tt('p.caps')}${gw}</h2><div class="side" dir="ltr">${caps.map((p, i) => `<div style="display:flex;gap:9px;align-items:flex-start;margin:8px 0">${shirtImg(p)}<div style="flex:1;min-width:0"><b>${i + 1}. ${p.web_name}</b> (${teams[p.team].short_name}) vs ${nextFixtureText(all, gw, p.team)} — ${ttEn('p.form')} ${p.form}, ${ttEn('p.exp')} ${p.ep_next}, ${money(p.now_cost)}${picks && picks.captains && picks.captains.includes(p.web_name) ? ttEn('p.consensus') : ''}</div></div>`).join('')}</div>`;
+  $('#captains').innerHTML = `<h2 class="ctitle">${tt('p.caps')}${gw}</h2><div class="side" dir="ltr">${caps.map((p, i) => `<div style="display:flex;gap:9px;align-items:flex-start;margin:8px 0">${shirtImg(p)}<div style="flex:1;min-width:0"><b>${i + 1}. ${p.web_name}</b> (${teams[p.team].short_name}) vs ${nextFixtureText(all, gw, p.team)} — ${ttEn('p.form')} ${p.form}, ${ttEn('p.exp')} ${p.ep_next}, ${money(p.now_cost)}${picks && picks.captains && picks.captains.includes(p.web_name) ? ttEn('p.consensus') : ''}</div></div>`).join('')}</div>`;
   $('#consensusBox').innerHTML = srcHtml;
   const topCap = picks && picks.captains && picks.captains.length ? B.elements.find(p => p.web_name === picks.captains[0]) : null;
   const fh = pickSquad(score1, { 1: 1, 2: 4, 3: 4, 4: 2 }, 1000);

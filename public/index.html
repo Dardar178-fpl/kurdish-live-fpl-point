@@ -33,6 +33,7 @@ header p{margin:6px 0 0;color:#e6d9ff}
 .pill{background:rgba(255,255,255,.14);padding:5px 12px;border-radius:999px;font-size:13px}
 .pilllink{cursor:pointer;border:1px solid rgba(0,230,118,.65);color:#fff;font:inherit;font-weight:700}
 .pilllink:hover{background:#00e676;color:#04240f}
+#freehitTitle,#wildcardTitle{scroll-margin-top:76px}
 nav{display:flex;gap:8px;justify-content:flex-start;padding:12px;flex-wrap:nowrap;overflow-x:auto;position:sticky;top:0;background:var(--bg);z-index:5;scrollbar-width:none}
 nav::-webkit-scrollbar{display:none}
 nav button{background:var(--card);color:var(--text);border:1px solid var(--line);padding:10px 18px;border-radius:999px;font-size:15px;cursor:pointer;flex:0 0 auto;white-space:nowrap}
@@ -202,9 +203,9 @@ footer{text-align:center;color:var(--muted);padding:24px;font-size:13px}
     <h2>Weekly Picks — <span id="picksGw"></span></h2>
     <p class="note" style="text-align:left">Built every week from <b>two things together</b>: (1) expert consensus collected from Google, YouTube, TikTok, X, Facebook and Instagram FPL content, and (2) the official FPL data — form, expected points, minutes, price and fixture difficulty. Free Hit is the best team for <b>one week only</b>. Wildcard is the best 15-man squad for the <b>next 5 gameweeks</b>. Suggestions only — the final choice is always yours.</p>
     <div id="captains"></div>
-    <h2>🆓 Best Free Hit Team — this week</h2>
+    <h2 id="freehitTitle">🆓 Best Free Hit Team — this week</h2>
     <div id="freehit"></div>
-    <h2>🃏 Best Wildcard Team — next 5 weeks</h2>
+    <h2 id="wildcardTitle">🃏 Best Wildcard Team — next 5 weeks</h2>
     <div id="wildcard"></div>
     <div id="consensusBox"></div>
   </section>

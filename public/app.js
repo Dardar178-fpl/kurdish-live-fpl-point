@@ -46,13 +46,13 @@ function tickCountdown() {
   const pill = $('#deadlinePill');
   if (!pill || !deadlineAt) return;
   const d = new Date(deadlineAt);
-  const base = (siteLang === 'ku' ? '⏰ کۆتا ڕۆژی ' + iso('GW' + deadlineGW) + ': ' : '⏰ GW' + deadlineGW + ' deadline: ') + iso(d.toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' }) + ' · ' + d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
+  const base = siteLang === 'ku' ? '⏰ کۆتا ڕۆژی ' + iso('GW' + deadlineGW) + ': ' : '⏰ GW' + deadlineGW + ' deadline: ';
   let diff = Math.floor((d - new Date()) / 1000);
-  if (diff <= 0) { pill.textContent = base + (siteLang === 'ku' ? ' — تێپەڕی' : ' — passed'); return; }
+  if (diff <= 0) { pill.textContent = base + (siteLang === 'ku' ? 'تێپەڕی' : 'passed'); return; }
   const days = Math.floor(diff / 86400); diff -= days * 86400;
   const hrs = Math.floor(diff / 3600); diff -= hrs * 3600;
   const min = Math.floor(diff / 60); const sec = diff - min * 60;
-  pill.textContent = base + ' — ' + iso(days > 0 ? days + 'd ' + hrs + 'h ' + min + 'm' : hrs + 'h ' + String(min).padStart(2, '0') + 'm ' + String(sec).padStart(2, '0') + 's') + (siteLang === 'ku' ? ' ماوە' : ' left');
+  pill.textContent = base + iso(days > 0 ? days + 'd ' + hrs + 'h ' + min + 'm' : hrs + 'h ' + String(min).padStart(2, '0') + 'm ' + String(sec).padStart(2, '0') + 's') + (siteLang === 'ku' ? ' ماوە' : ' left');
 }
 
 function bonusFor(fixture, bpsMap) {

@@ -796,7 +796,7 @@ const STR = {
   'g.live': ['<span style="color:var(--green)">● LIVE</span> — re-checked every 10 seconds. Last checked <b>', '<span style="color:var(--green)">● LIVE</span> — هەموو ١٠ چرکە جارێک نوێ دەکرێتەوە. دوایین پشکنین <b>'],
   'err.games': ['Live games could not load right now — retrying…', 'یارییە زیندووەکان نەتوانران باربکرێن — هەوڵدەدرێتەوە…'],
   'p.deadline': [' — deadline ', ' — کۆتا ڕۆژ '],
-  'p.stageEarly': ['🌱 Early Suggestion', '🌱 پێشنیاری سەرەتا'], 'p.stageFinal': ['✅ Final Suggestion', '✅ پێشنیاری کۆتایی'],
+  'p.stageEarly': ['Early Suggestion', '🌱 پێشنیاری سەرەتا'], 'p.stageFinal': ['✅ Final Suggestion', '✅ پێشنیاری کۆتایی'],
   'p.finalIn': ['Final update suggestion in ', 'پێشنیاری کۆتایی لە ماوەی '], 'p.finalToday': ['Final update suggestion is being prepared today', 'پێشنیاری کۆتایی ئەمڕۆ ئامادە دەکرێت'],
   'p.deadlineIn': ['Deadline in ', 'کۆتا ڕۆژ لە ماوەی '],
   'p.nextdl': [' (next deadline)', ' (کۆتا ڕۆژی داهاتوو)'],

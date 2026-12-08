@@ -230,15 +230,17 @@ function nextFixtureText(allFixtures, gw, teamId) {
   if (!f) return '—';
   return f.team_h === teamId ? teams[f.team_a].short_name + ' (H)' : teams[f.team_h].short_name + ' (A)';
 }
-function pickSquad(scoreFn, counts, budget) {
+function pickSquad(scoreFn, counts, budget, seedList) {
   // Greedy by score with max 3 per team and a HARD budget: before taking a player we
   // always keep enough money in reserve to fill the remaining slots at the cheapest
   // prices for those positions — a suggested team must never cost more than £100.0m.
   const eligible = e => (e.status !== 'u' && e.status !== 'i') || e.chance_of_playing_next_round > 25;
   const sorted = [...B.elements].filter(eligible).sort((a, b) => scoreFn(b) - scoreFn(a));
-  const floor = {};
-  for (const t of [1, 2, 3, 4]) floor[t] = Math.min(...B.elements.filter(e => e.element_type === t && eligible(e)).map(e => e.now_cost));
-  const reserveFor = need => Object.entries(need).reduce((s, [t, n]) => s + n * (floor[t] || 40), 0);
+  // Reserve prices use the cheapest player NOT already in the squad — using the squad
+  // member himself as the 'floor' understates the true cost of the next slot and used
+  // to jam the squad, triggering repair swaps that ate the stars (Haaland, GW15).
+  const cheapestExcl = t => { let m = Infinity; for (const e of B.elements) if (e.element_type === t && eligible(e) && !squad.includes(e) && e.now_cost < m) m = e.now_cost; return m === Infinity ? 40 : m; };
+  const reserveFor = need => Object.entries(need).reduce((s, [t, n]) => s + n * cheapestExcl(+t), 0);
   const squad = [], perTeam = {}; let cost = 0;
   const need = { ...counts };
   const tryTake = p => {
@@ -249,6 +251,16 @@ function pickSquad(scoreFn, counts, budget) {
     squad.push(p); perTeam[p.team] = (perTeam[p.team] || 0) + 1; cost += p.now_cost; need[p.element_type]--;
     return true;
   };
+  // The expert core is seeded FIRST, in core order, before the greedy loop: the cores
+  // ARE the consensus, and the model's job is to complete the squad around them inside
+  // the budget — never to squeeze them out (the GW15 bug: Haaland and Raya vanished).
+  // tryTake still enforces position counts, the 3-per-team cap and the budget reserve,
+  // so a core name that cannot fit is skipped gracefully, in priority order.
+  // Seeding is strictly in priority order and never displaces: a name that cannot
+  // fit is skipped, and the greedy fill spends the leftover money on the best
+  // available players instead. (An earlier displacement retry sacrificed
+  // B.Fernandes to fit Isak — a priority inversion.)
+  if (seedList) for (const n of seedList) { const p = sorted.find(x => x.web_name === n); if (p) tryTake(p); }
   for (const p of sorted) tryTake(p);
   // Any slot still open: fill cheapest-first, still always inside the budget.
   for (const p of [...B.elements].filter(eligible).sort((a, b) => a.now_cost - b.now_cost)) tryTake(p);
@@ -276,6 +288,7 @@ function pickSquad(scoreFn, counts, budget) {
     if (filled) continue;
     let bestSwap = null;
     for (const outP of squad) {
+      if (seedList && seedList.includes(outP.web_name)) continue; // core players are never swapped out
       const alt = B.elements.filter(e => e.element_type === outP.element_type && !squad.includes(e) && eligible(e) && e.now_cost < outP.now_cost).sort((a, b) => scoreFn(b) - scoreFn(a))[0];
       if (!alt) continue;
       const loss = (scoreFn(outP) - scoreFn(alt)) / (outP.now_cost - alt.now_cost);
@@ -357,7 +370,8 @@ async function renderPicks() {
   $('#captains').innerHTML = `<h2 class="ctitle">${tt('p.caps')}${gw}</h2><div class="side" dir="ltr">${caps.map((p, i) => `<div style="display:flex;gap:9px;align-items:flex-start;margin:8px 0">${shirtImg(p)}<div style="flex:1;min-width:0"><b>${i + 1}. ${p.web_name}</b> (${teams[p.team].short_name}) vs ${nextFixtureText(all, gw, p.team)} — ${ttEn('p.form')} ${p.form}, ${ttEn('p.exp')} ${p.ep_next}, ${money(p.now_cost)}${picks && picks.captains && picks.captains.includes(p.web_name) ? ttEn('p.consensus') : ''}</div></div>`).join('')}</div>`;
   $('#consensusBox').innerHTML = srcHtml;
   const topCap = picks && picks.captains && picks.captains.length ? B.elements.find(p => p.web_name === picks.captains[0]) : null;
-  const fh = pickSquad(score1, { 1: 1, 2: 4, 3: 4, 4: 2 }, 1000);
+  const fhSeed = picks ? [...picks.captains.slice(0, 2), ...picks.freeHitCore.filter(n => !picks.captains.slice(0, 2).includes(n))] : null;
+  const fh = pickSquad(score1, { 1: 1, 2: 4, 3: 4, 4: 2 }, 1000, fhSeed);
   // Guarantee: the #1 captain is always in the Free Hit XI (swap out the weakest player in his position).
   if (topCap && !fh.squad.includes(topCap)) {
     const samePos = fh.squad.filter(p => p.element_type === topCap.element_type).sort((a, b) => score1(a) - score1(b));
@@ -366,7 +380,8 @@ async function renderPicks() {
   }
   // Best valid formation may vary; the XI above uses 4-4-2 as a balanced default.
   $('#freehit').innerHTML = squadHtml(tt('p.fhTitle') + iso('GW' + gw), fh.squad, fh.cost, score1, p => nextFixtureText(all, gw, p.team));
-  const wc = pickSquad(score5, { 1: 2, 2: 5, 3: 5, 4: 3 }, 1000);
+  const wcSeed = picks ? [...picks.captains.slice(0, 2), ...picks.wildcardCore.filter(n => !picks.captains.slice(0, 2).includes(n))] : null;
+  const wc = pickSquad(score5, { 1: 2, 2: 5, 3: 5, 4: 3 }, 1000, wcSeed);
   // Show the Wildcard like a real FPL team: best starting XI on the pitch, the other 4 as substitutes below.
   const byScore5 = (a, b) => score5(b) - score5(a);
   const pool = t => wc.squad.filter(p => p.element_type === t).sort(byScore5);

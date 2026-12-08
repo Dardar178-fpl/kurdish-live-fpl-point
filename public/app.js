@@ -404,6 +404,13 @@ async function renderCoach() {
       const when = ev ? new Date(new Date(ev.deadline_time).getTime() - 86400000).toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long' }) : '';
       out.innerHTML = '<div class="newscard"><div>🎙️ The GW' + ((cn && cn.gameweek) || '') + ' coach roundup lands <b>' + when + '</b> — the day before the deadline, right after the manager press conferences. This page will then carry what every coach said about his players, club by club.</div></div>';
     }
+    if (cn && cn.lastWeek && cn.lastWeek.items && cn.lastWeek.items.length) {
+      const crest2 = name => { const t = B.teams.find(x => x.name === name); return t ? 'https://resources.premierleague.com/premierleague/badges/50/t' + t.code + '.png' : ''; };
+      out.innerHTML += '<h2 style="margin-top:22px">🗓️ Last week — GW' + cn.lastWeek.gameweek + ': what the coaches said</h2>' + cn.lastWeek.items.map(it => {
+        const cr = crest2(it.club);
+        return '<div class="newscard">' + (cr ? '<img class="face" src="' + cr + '" alt="" style="object-fit:contain;background:#fff">' : '') + '<div><div><b>' + it.club + '</b> — ' + it.coach + '</div><div>' + it.text + '</div>' + (it.players && it.players.length ? '<div class="src">👥 ' + it.players.join(', ') + '</div>' : '') + '</div></div>';
+      }).join('');
+    }
   } catch (e) { if (!out.dataset.done) out.innerHTML = '<div class="err">' + tt('err.retry') + '</div>'; }
   out.dataset.done = '1';
 }

@@ -1,1 +1,175 @@
-{"gameweek": 15, "updated": "", "items": []}
+{
+ "gameweek": 15,
+ "updated": "",
+ "items": [],
+ "lastWeek": {
+  "gameweek": 14,
+  "items": [
+   {
+    "club": "Arsenal",
+    "coach": "Mikel Arteta",
+    "text": "No fresh issues — everybody was available to train. Saliba came through midweek fine. Saka is still out, and Zubimendi could return to training next week.",
+    "players": [
+     "Saliba",
+     "Saka",
+     "Zubimendi"
+    ]
+   },
+   {
+    "club": "Liverpool",
+    "coach": "Andoni Iraola",
+    "text": "Kerkez is fit. Gakpo and Gravenberch still look to be out, and Iraola spoke about managing Isak and the squad's workload.",
+    "players": [
+     "Kerkez",
+     "Gakpo",
+     "Gravenberch",
+     "Isak"
+    ]
+   },
+   {
+    "club": "Chelsea",
+    "coach": "Xabi Alonso",
+    "text": "João Pedro could return in Gameweek 15 or 16, and Gittens is back. Alonso also praised the form of Rogers and Palmer.",
+    "players": [
+     "João Pedro",
+     "Gittens",
+     "Rogers",
+     "Palmer"
+    ]
+   },
+   {
+    "club": "Man City",
+    "coach": "Enzo Maresca",
+    "text": "A fully fit squad, with Anderson fine. Maresca also spoke about rotation in the busy schedule.",
+    "players": [
+     "Anderson"
+    ]
+   },
+   {
+    "club": "Man Utd",
+    "coach": "Mauricio Pochettino",
+    "text": "Maguire returns from suspension, and the injury situation remains unchanged.",
+    "players": [
+     "Maguire"
+    ]
+   },
+   {
+    "club": "Spurs",
+    "coach": "Roberto De Zerbi",
+    "text": "No new concerns. Maddison should be fine, and there is no issue with Van Hecke.",
+    "players": [
+     "Maddison",
+     "Van Hecke"
+    ]
+   },
+   {
+    "club": "Aston Villa",
+    "coach": "Unai Emery",
+    "text": "Wan-Bissaka and Kamara are expected to be fit. Ruggeri is back training but not ready yet.",
+    "players": [
+     "Wan-Bissaka",
+     "Kamara",
+     "Ruggeri"
+    ]
+   },
+   {
+    "club": "Newcastle",
+    "coach": "Matthias Jaissle",
+    "text": "Steur and Fernandez-Pardo are training, and Joelinton has not been ruled out.",
+    "players": [
+     "Steur",
+     "Fernandez-Pardo",
+     "Joelinton"
+    ]
+   },
+   {
+    "club": "Brighton",
+    "coach": "Fabian Hurzeler",
+    "text": "Wieffer is available and Boscagli returns from a ban, but Dunk and Mitoma are still out.",
+    "players": [
+     "Wieffer",
+     "Boscagli",
+     "Dunk",
+     "Mitoma"
+    ]
+   },
+   {
+    "club": "Brentford",
+    "coach": "Keith Andrews",
+    "text": "Thiago is back from a ban. Wilson is out for weeks, and there is no timeline yet on Hickey or Collins.",
+    "players": [
+     "Thiago",
+     "Wilson",
+     "Hickey",
+     "Collins"
+    ]
+   },
+   {
+    "club": "Everton",
+    "coach": "David Moyes",
+    "text": "Tarkowski has completed his ban. Nørgaard is still seeing specialists.",
+    "players": [
+     "Tarkowski",
+     "Nørgaard"
+    ]
+   },
+   {
+    "club": "Bournemouth",
+    "coach": "Marco Rose",
+    "text": "Scott should be fine after a dead leg, and Kluivert returns from a ban. Rose said illness has been going around the camp but it has been handled well.",
+    "players": [
+     "Scott",
+     "Kluivert",
+     "Tavernier"
+    ]
+   },
+   {
+    "club": "Leeds",
+    "coach": "Daniel Farke",
+    "text": "A late decision on Gudmundsson, who missed the Man City game with back discomfort. Bogle returns from suspension, but James is ruled out with a hamstring injury.",
+    "players": [
+     "Gudmundsson",
+     "Bogle",
+     "James"
+    ]
+   },
+   {
+    "club": "Sunderland",
+    "coach": "Regis Le Bris",
+    "text": "Hopeful on Mukiele, who came off against Liverpool but was not too worried. Brobbey and Diarra were due back in training.",
+    "players": [
+     "Mukiele",
+     "Brobbey",
+     "Diarra"
+    ]
+   },
+   {
+    "club": "Crystal Palace",
+    "coach": "Thomas Frank",
+    "text": "Wharton is fine. Mitchell is to be assessed after coming off in midweek, and Tomiyasu is back in training.",
+    "players": [
+     "Wharton",
+     "Mitchell",
+     "Tomiyasu"
+    ]
+   },
+   {
+    "club": "Coventry City",
+    "coach": "Frank Lampard",
+    "text": "No new concerns. Yirenkyi could return, with four players confirmed out.",
+    "players": [
+     "Yirenkyi"
+    ]
+   },
+   {
+    "club": "Hull City",
+    "coach": "Sergej Jakirovic",
+    "text": "McBurnie is banned, and Stroud was sent for a scan on a calf injury.",
+    "players": [
+     "McBurnie",
+     "Stroud"
+    ]
+   }
+  ]
+ }
+}

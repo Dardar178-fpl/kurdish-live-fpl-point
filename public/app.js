@@ -1056,4 +1056,23 @@ async function alignCurrentGW() {
     }
   } catch (e) { /* keep FPL's own current week */ }
 }
-(async () => { try { await loadBootstrap(); await alignCurrentGW(); buildTicker(); await refresh(); setInterval(refresh, LIVE_REFRESH_MS); const st = savedTab(); if (st !== 'live') openTab(st); } catch (e) { $('#status').textContent = 'Could not load — check connection'; } })();
+async function applySettings() {
+  try {
+    const s = await (await fetch('/settings.json', { cache: 'no-store' })).json();
+    const sb = $('#shareBtn');
+    if (s.buttons === 'green' && sb) {
+      sb.style.background = '#00e676'; sb.style.color = '#04240f';
+      const st = document.createElement('style');
+      st.textContent = '.pilllink{border-color:rgba(0,230,118,.65)}.pilllink:hover{background:#00e676;color:#04240f}';
+      document.head.appendChild(st);
+    }
+    if (s.buttons === 'white' && sb) { sb.style.background = '#ffffff'; sb.style.color = '#37003c'; }
+    const tag = document.querySelector('[data-i18n="tagline"]');
+    if (tag && (s.taglineEn || s.taglineKu)) {
+      if (s.taglineEn) tag.dataset.en = s.taglineEn;
+      if (s.taglineKu) KU.tagline = s.taglineKu;
+      applyLang(siteLang);
+    }
+  } catch (e) { /* no settings file — built-in look */ }
+}
+(async () => { try { await applySettings(); await loadBootstrap(); await alignCurrentGW(); buildTicker(); await refresh(); setInterval(refresh, LIVE_REFRESH_MS); const st = savedTab(); if (st !== 'live') openTab(st); } catch (e) { $('#status').textContent = 'Could not load — check connection'; } })();

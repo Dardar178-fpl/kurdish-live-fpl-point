@@ -697,7 +697,9 @@ $('#goLeague').onclick = async () => {
 // Tabs — the open tab is remembered (URL hash + localStorage), so refreshing the
 // browser keeps you on the same page instead of bouncing back to Live Points.
 const TABNAMES = ['live', 'games', 'picks', 'injuries', 'teamnews', 'fixtures', 'table', 'stats', 'prices', 'totw', 'statistico', 'leagues'];
+let currentTabName = 'live';
 async function openTab(name) {
+  currentTabName = name;
   const b = document.querySelector(`nav button[data-tab="${name}"]`);
   if (!b) return;
   document.querySelectorAll('nav button').forEach(x => x.classList.toggle('active', x === b));
@@ -951,7 +953,7 @@ if (langBtn) langBtn.addEventListener('click', () => {
   if (typeof B !== 'undefined' && B) {
     try { refresh(); } catch (e) { /* not loaded yet */ }
     try { buildTicker(); } catch (e) { /* not loaded yet */ }
-    try { renderPicks.done = false; totwDone = false; openTab(savedTab()); } catch (e) { /* not loaded yet */ }
+    try { renderPicks.done = false; totwDone = false; const y = window.scrollY; openTab(currentTabName).then(() => window.scrollTo(0, y)); } catch (e) { /* not loaded yet */ }
   }
 });
 try { if (localStorage.getItem('klfp-lang') === 'ku') applyLang('ku'); } catch (e) { /* private mode */ }

@@ -98,9 +98,14 @@ h2{margin:22px 0 10px}
 body.ku section>h2,body.ku .ctitle{text-align:center}
 .pitchwrap{display:grid;grid-template-columns:1fr 1fr;gap:14px}
 @media(max-width:760px){.pitchwrap{grid-template-columns:1fr}}
-.pitch{background:repeating-linear-gradient(180deg,#1d7a3a 0 44px,#176832 44px 88px);border:2px solid #ffffff33;border-radius:14px;padding:12px 6px;min-height:200px}
+.pitch{position:relative;border:2px solid #ffffff33;border-radius:14px;padding:12px 6px;min-height:200px;overflow:hidden;background:radial-gradient(120% 90% at 50% 0%,rgba(255,255,255,.20),rgba(255,255,255,0) 55%),url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%20100%20100%27%20preserveAspectRatio%3D%27none%27%3E%0A%3Cg%20fill%3D%27none%27%20stroke%3D%27white%27%20stroke-opacity%3D%270.55%27%20stroke-width%3D%270.7%27%3E%0A%3Cpath%20d%3D%27M11%203%20L89%203%20L98%2097%20L2%2097%20Z%27%2F%3E%0A%3Cpath%20d%3D%27M33%203%20L67%203%20L71%2025%20L29%2025%20Z%27%2F%3E%0A%3Cpath%20d%3D%27M43%203%20L57%203%20L59%2012%20L41%2012%20Z%27%2F%3E%0A%3Cpath%20d%3D%27M6.5%2060%20L93.5%2060%27%2F%3E%0A%3Cellipse%20cx%3D%2750%27%20cy%3D%2760%27%20rx%3D%2715%27%20ry%3D%276.5%27%2F%3E%0A%3Cellipse%20cx%3D%2750%27%20cy%3D%2719%27%20rx%3D%271.1%27%20ry%3D%270.8%27%20fill%3D%27white%27%20stroke%3D%27none%27%2F%3E%0A%3Cpath%20d%3D%27M35%2097%20L65%2097%20L61.5%2082%20L38.5%2082%20Z%27%2F%3E%0A%3C%2Fg%3E%3C%2Fsvg%3E") center/100% 100% no-repeat,repeating-linear-gradient(180deg,#207f3e 0 44px,#196b33 44px 88px);box-shadow:inset 0 0 60px rgba(0,0,0,.35)}
 .pitch h3{text-align:center;margin:2px 0 10px;text-shadow:0 1px 3px #000}
 .prow{display:flex;justify-content:space-evenly;gap:4px;margin:12px 0}
+.pitch .prow:nth-of-type(1){transform:scale(.86);margin:2px 0 6px}
+.pitch .prow:nth-of-type(2){transform:scale(.93)}
+.pitch .prow:nth-of-type(3){transform:scale(1)}
+.pitch .prow:nth-of-type(4){transform:scale(1.06);margin-bottom:4px}
+.pitch .player{box-shadow:0 6px 14px rgba(0,0,0,.35)}
 .player{text-align:center;width:88px;max-width:23vw;min-width:0;background:rgba(4,20,10,.28);border-radius:10px;padding:7px 3px 6px}
 .player img{width:50px;height:50px;object-fit:contain}
 .player .nm{background:#fff;color:#1c1c28;font-size:11px;font-weight:700;border-radius:5px;padding:1px 5px;margin:2px auto 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:82px}

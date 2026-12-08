@@ -332,7 +332,7 @@ async function renderPicks() {
   const stageEl = $('#picksStage');
   if (stageEl && picks && gwEv) {
     const dl = new Date(gwEv.deadline_time);
-    const upd = Date.UTC(dl.getUTCFullYear(), dl.getUTCMonth(), dl.getUTCDate() - 2, 5, 30); // final update lands 08:30 Baghdad, 2 days before the deadline
+    const upd = Date.UTC(dl.getUTCFullYear(), dl.getUTCMonth(), dl.getUTCDate() - 2, 9, 30); // final update lands midday 12:30 Baghdad, 2 days before the deadline
     stageTick = { el: stageEl, stage: picks.stage === 'final' ? 'final' : 'early', target: picks.stage === 'final' ? dl.getTime() : upd };
     tickStage();
   }

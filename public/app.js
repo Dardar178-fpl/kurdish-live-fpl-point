@@ -57,7 +57,7 @@ function fmtRem(diff) {
   const d = Math.floor(diff / 86400); diff -= d * 86400;
   const h = Math.floor(diff / 3600); diff -= h * 3600;
   const m = Math.floor(diff / 60); const s = diff - m * 60;
-  return iso(d > 0 ? d + 'd ' + h + 'h ' + m + 'm' : h + 'h ' + String(m).padStart(2, '0') + 'm ' + String(s).padStart(2, '0') + 's');
+  return iso(d > 0 ? d + 'd ' + h + 'h ' + m + 'm ' + s + 's' : h + 'h ' + String(m).padStart(2, '0') + 'm ' + String(s).padStart(2, '0') + 's');
 }
 function tickCountdown() {
   tickStage();

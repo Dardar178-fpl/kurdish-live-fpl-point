@@ -992,7 +992,7 @@ if (installBtn) {
 const shareBtn = $('#shareBtn');
 if (shareBtn) shareBtn.addEventListener('click', async () => {
   const data = { title: 'Kurdish Live FPL Point', text: tt('share.text'), url: 'https://kurdish-live-fpl-point.pages.dev/' };
-  const lion = '<img src="/logo.png" alt="" style="width:24px;height:24px;border-radius:50%">';
+  const lion = '<img src="/icon-192.png" alt="" style="width:22px;height:22px;border-radius:50%;vertical-align:-6px;margin-right:6px">';
   if (navigator.share) { try { await navigator.share(data); } catch (e) { /* user closed the share sheet */ } }
   else {
     try { await navigator.clipboard.writeText(data.url); shareBtn.innerHTML = lion + ' Link copied!'; }

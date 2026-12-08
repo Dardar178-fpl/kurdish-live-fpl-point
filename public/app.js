@@ -321,7 +321,7 @@ function trimToBudget(squadObj, scoreFn, budget, protect) {
     squadObj.cost -= bestSwap.saving;
   }
 }
-const ADBOARD = '<header class="adboard"><span class="adword">Fantasy</span><span class="goalnet"></span><span class="adword">Fantasy</span></header>';
+const ADBOARD = '<header class="adboard"><span class="adside"><img class="adlion" src="header-lion.png" alt=""><span class="adword">Fantasy</span></span><span class="goalnet"></span><span class="adside"><span class="adword">Fantasy</span><img class="adlion" src="header-lion.png" alt=""></span></header>';
 function squadHtml(title, squad, cost, scoreFn, fxFn, bench) {
   const rows = { 1: [], 2: [], 3: [], 4: [] };
   for (const p of squad) rows[p.element_type].push(p);

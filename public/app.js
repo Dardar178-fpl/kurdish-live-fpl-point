@@ -935,6 +935,7 @@ const KU = {
   "footer": "Kurdish Live FPL Point — بۆ هەوادارانی FPL دروست کراوە. پەیوەندی بە پرێمەرلیگەوە نییە.<br><span style=\"font-size:11px\">Trophy icon via Wikimedia Commons, CC BY-SA 2.5.</span>"
 };
 let siteLang = 'en';
+const LANG_ENABLED = false; // Kurdish hidden for now (owner's choice) — all translations kept; set true to bring it back
 function applyLang(lang) {
   siteLang = lang;
   if (document.documentElement) { document.documentElement.dir = lang === 'ku' ? 'rtl' : 'ltr'; document.documentElement.lang = lang === 'ku' ? 'ckb' : 'en'; }
@@ -951,6 +952,7 @@ function applyLang(lang) {
   try { localStorage.setItem('klfp-lang', lang); } catch (e) { /* private mode */ }
 }
 const langBtn = $('#langBtn');
+if (!LANG_ENABLED && langBtn) langBtn.hidden = true;
 if (langBtn) langBtn.addEventListener('click', () => {
   applyLang(siteLang === 'ku' ? 'en' : 'ku');
   if (typeof B !== 'undefined' && B) {
@@ -959,7 +961,7 @@ if (langBtn) langBtn.addEventListener('click', () => {
     try { renderPicks.done = false; totwDone = false; const y = window.scrollY; openTab(currentTabName).then(() => window.scrollTo(0, y)); } catch (e) { /* not loaded yet */ }
   }
 });
-try { if (localStorage.getItem('klfp-lang') === 'ku') applyLang('ku'); } catch (e) { /* private mode */ }
+try { if (LANG_ENABLED && localStorage.getItem('klfp-lang') === 'ku') applyLang('ku'); } catch (e) { /* private mode */ }
 if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
 let deferredInstall = null;
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferredInstall = e; const b = $('#installBtn'); if (b) b.hidden = false; });

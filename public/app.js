@@ -932,7 +932,7 @@ const KU = {
   "btn.league": "لیگەکە پیشان بدە",
   "ph.league": "ژمارەی لیگ",
   "note.bottom": "خاڵەکانی بۆنەس کاتین لە BPS ـی زیندووەوە تا FPL دوای هەر یارییەک پشتڕاستیان دەکاتەوە. داتا: خۆراکی فەرمی فانتاسی پرێمەرلیگ. ئەم پەڕەیە هەموو ١٠ چرکە جارێک بە ئۆتۆماتیکی نوێ دەکرێتەوە.",
-  "footer": "Kurdish Live FPL Point — بۆ هەوادارانی FPL دروست کراوە. پەیوەندی بە پرێمەرلیگەوە نییە.<br><span style=\"font-size:11px\">Trophy icon via Wikimedia Commons, CC BY-SA 2.5.</span>"
+  "footer": "Fantasy Premier League Kurdish — بۆ هەوادارانی FPL دروست کراوە. پەیوەندی بە پرێمەرلیگەوە نییە.<br><span style=\"font-size:11px\">Trophy icon via Wikimedia Commons, CC BY-SA 2.5.</span>"
 };
 let siteLang = 'en';
 const LANG_ENABLED = false; // Kurdish hidden for now (owner's choice) — all translations kept; set true to bring it back
@@ -991,7 +991,7 @@ if (installBtn) {
 }
 const shareBtn = $('#shareBtn');
 if (shareBtn) shareBtn.addEventListener('click', async () => {
-  const data = { title: 'Kurdish Live FPL Point', text: tt('share.text'), url: 'https://kurdish-live-fpl-point.pages.dev/' };
+  const data = { title: 'Fantasy Premier League Kurdish', text: tt('share.text'), url: 'https://kurdish-live-fpl-point.pages.dev/' };
   const lion = '<img src="/header-lion.png" alt="" style="width:22px;height:22px;border-radius:50%;vertical-align:-6px;margin-right:6px">';
   if (navigator.share) { try { await navigator.share(data); } catch (e) { /* user closed the share sheet */ } }
   else {

@@ -42,7 +42,25 @@ async function refresh() {
 }
 
 let deadlineAt = null, deadlineGW = 0, countdownTimer = null;
+let stageTick = null;
+function tickStage() {
+  if (!stageTick || !stageTick.el) return;
+  const el = stageTick.el;
+  let diff = Math.floor((stageTick.target - Date.now()) / 1000);
+  const badge = stageTick.stage === 'final' ? tt('p.stageFinal') : tt('p.stageEarly');
+  let line;
+  if (stageTick.stage === 'final') line = diff > 0 ? tt('p.deadlineIn') + fmtRem(diff) : '';
+  else line = diff > 0 ? tt('p.finalIn') + fmtRem(diff) : tt('p.finalToday');
+  el.innerHTML = '<span style="display:inline-block;background:#37003c;color:#fff;font-weight:700;padding:6px 12px;border-radius:999px;font-size:14px">' + badge + '</span>' + (line ? ' <span style="font-weight:600">⏳ ' + line + '</span>' : '');
+}
+function fmtRem(diff) {
+  const d = Math.floor(diff / 86400); diff -= d * 86400;
+  const h = Math.floor(diff / 3600); diff -= h * 3600;
+  const m = Math.floor(diff / 60); const s = diff - m * 60;
+  return iso(d > 0 ? d + 'd ' + h + 'h ' + m + 'm' : h + 'h ' + String(m).padStart(2, '0') + 'm ' + String(s).padStart(2, '0') + 's');
+}
 function tickCountdown() {
+  tickStage();
   const pill = $('#deadlinePill');
   if (!pill || !deadlineAt) return;
   const d = new Date(deadlineAt);
@@ -310,6 +328,14 @@ async function renderPicks() {
   try { picks = await (await fetch('/picks.json')).json(); } catch (e) { /* stats-only fallback */ }
   const gw = (picks && picks.gameweek) || currentGW;
   const gwEv = B.events.find(e => e.id === gw);
+  // Stage banner: Early vs Final suggestion, with a live countdown to the next step.
+  const stageEl = $('#picksStage');
+  if (stageEl && picks && gwEv) {
+    const dl = new Date(gwEv.deadline_time);
+    const upd = Date.UTC(dl.getUTCFullYear(), dl.getUTCMonth(), dl.getUTCDate() - 2, 5, 30); // final update lands 08:30 Baghdad, 2 days before the deadline
+    stageTick = { el: stageEl, stage: picks.stage === 'final' ? 'final' : 'early', target: picks.stage === 'final' ? dl.getTime() : upd };
+    tickStage();
+  }
   $('#picksGw').textContent = tt('st.gw') + iso(gw) + (gwEv ? tt('p.deadline') + iso(new Date(gwEv.deadline_time).toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' }) + ' · ' + new Date(gwEv.deadline_time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })) : tt('p.nextdl'));
   const diff1 = fixtureDifficulty(all, gw, gw);            // this week only
   const diff5 = fixtureDifficulty(all, gw, gw + 4);        // next 5 weeks
@@ -770,6 +796,9 @@ const STR = {
   'g.live': ['<span style="color:var(--green)">● LIVE</span> — re-checked every 10 seconds. Last checked <b>', '<span style="color:var(--green)">● LIVE</span> — هەموو ١٠ چرکە جارێک نوێ دەکرێتەوە. دوایین پشکنین <b>'],
   'err.games': ['Live games could not load right now — retrying…', 'یارییە زیندووەکان نەتوانران باربکرێن — هەوڵدەدرێتەوە…'],
   'p.deadline': [' — deadline ', ' — کۆتا ڕۆژ '],
+  'p.stageEarly': ['🌱 Early Suggestion', '🌱 پێشنیاری سەرەتا'], 'p.stageFinal': ['✅ Final Suggestion', '✅ پێشنیاری کۆتایی'],
+  'p.finalIn': ['Final update suggestion in ', 'پێشنیاری کۆتایی لە ماوەی '], 'p.finalToday': ['Final update suggestion is being prepared today', 'پێشنیاری کۆتایی ئەمڕۆ ئامادە دەکرێت'],
+  'p.deadlineIn': ['Deadline in ', 'کۆتا ڕۆژ لە ماوەی '],
   'p.nextdl': [' (next deadline)', ' (کۆتا ڕۆژی داهاتوو)'],
   'p.caps': ['👑 Best Captain Options — GW', '👑 باشترین هەڵبژاردەکانی کاپتن — GW'],
   'p.form': ['Form', 'فۆرم'],

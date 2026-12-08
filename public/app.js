@@ -723,6 +723,9 @@ async function openTab(name) {
   if (b.dataset.tab === 'teamnews') { try { await renderNewsFeed(); await renderBench(); } catch (e) { /* handled inside */ } newsTimer = setInterval(async () => { try { await renderNewsFeed(); } catch (e) { /* keep last render */ } try { await renderBench(); } catch (e) { /* handled inside */ } }, 30000); }
 }
 document.querySelectorAll('nav button').forEach(b => b.onclick = () => openTab(b.dataset.tab));
+// Clicking the site name/logo in the header goes Home (Live Points), no reload.
+const siteTitle = document.querySelector('header h1');
+if (siteTitle) { siteTitle.style.cursor = 'pointer'; siteTitle.title = 'Home'; siteTitle.addEventListener('click', () => { openTab('live'); window.scrollTo({ top: 0, behavior: 'smooth' }); }); }
 // The saved tab is restored in the init below, AFTER the FPL data has loaded —
 // restoring earlier made the restored page sit on "Loading…" with no data yet.
 function savedTab() {

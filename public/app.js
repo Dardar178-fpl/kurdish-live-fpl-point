@@ -388,6 +388,24 @@ async function renderPicks() {
 
 // ---------- Injuries & News ----------
 
+
+async function renderBan() {
+  const out = $('#banOut'); if (!out) return;
+  try {
+    const fresh = B && B.elements ? B : await api('/api/bootstrap');
+    const card = e => {
+      const t = fresh.teams.find(x => x.id === e.team);
+      return `<div class="newscard"><img class="face" src="${photoOf(e)}" alt="" loading="lazy" onerror="this.onerror=null;this.src='${shirtOf(e, fresh)}'"><div><div><b>${e.web_name}</b> <span class="src">${t ? t.short_name : ''}</span></div><div>🟨 × ${e.yellow_cards} — one more booking = a ban</div></div></div>`;
+    };
+    const group = (list, title) => list.length ? '<h2 style="margin-top:14px">' + title + '</h2>' + list.sort((x, y) => parseFloat(y.selected_by_percent) - parseFloat(x.selected_by_percent)).map(card).join('') : '';
+    const four = fresh.elements.filter(e => e.yellow_cards === 4);
+    const nine = fresh.elements.filter(e => e.yellow_cards === 9);
+    out.innerHTML = group(nine, '🟨 One card from a 2-match ban (9 yellows)') + group(four, '🟨 One card from a 1-match ban (4 yellows)') || '<div class="err">No players are one card from a ban right now.</div>';
+    if (!four.length && !nine.length) out.innerHTML = '<div class="newscard"><div>✅ No players are one yellow card from a ban right now.</div></div>';
+  } catch (e) { if (!out.dataset.done) out.innerHTML = '<div class="err">' + tt('err.retry') + '</div>'; }
+  out.dataset.done = '1';
+}
+
 let coachTimer = null;
 async function renderCoach() {
   const out = $('#coachOut'); if (!out) return;
@@ -750,7 +768,7 @@ $('#goLeague').onclick = async () => {
 
 // Tabs — the open tab is remembered (URL hash + localStorage), so refreshing the
 // browser keeps you on the same page instead of bouncing back to Live Points.
-const TABNAMES = ['live', 'games', 'picks', 'injuries', 'teamnews', 'coach', 'fixtures', 'table', 'stats', 'prices', 'totw', 'statistico', 'leagues'];
+const TABNAMES = ['live', 'games', 'picks', 'injuries', 'teamnews', 'coach', 'fixtures', 'table', 'stats', 'ban', 'prices', 'totw', 'statistico', 'leagues'];
 let currentTabName = 'live';
 async function openTab(name) {
   currentTabName = name;
@@ -774,6 +792,7 @@ async function openTab(name) {
   if (b.dataset.tab === 'fixtures') { try { await renderFixtures(); } catch (e) { /* handled inside */ } }
   if (b.dataset.tab === 'table') { try { await renderTable(); } catch (e) { /* handled inside */ } tableTimer = setInterval(renderTable, LIVE_REFRESH_MS); }
   if (b.dataset.tab === 'stats') { try { await renderStats(); } catch (e) { /* handled inside */ } statsTimer = setInterval(renderStats, LIVE_REFRESH_MS); }
+  if (b.dataset.tab === 'ban') { try { await renderBan(); } catch (e) { /* handled inside */ } }
   if (b.dataset.tab === 'prices') { try { await renderPrices(); } catch (e) { /* handled inside */ } pricesTimer = setInterval(renderPrices, LIVE_REFRESH_MS); }
   if (b.dataset.tab === 'totw' && !totwDone) { totwDone = true; try { await renderTOTW(); } catch (e) { /* handled inside */ } }
   if (b.dataset.tab === 'teamnews') { try { await renderNewsFeed(); await renderBench(); } catch (e) { /* handled inside */ } newsTimer = setInterval(async () => { try { await renderNewsFeed(); } catch (e) { /* keep last render */ } try { await renderBench(); } catch (e) { /* handled inside */ } }, 30000); }
@@ -944,6 +963,7 @@ const KU = {
   "tagline": "خاڵ و بۆنەس و ئاماری زیندووی فانتاسی پرێمەرلیگ — بۆ هەمووان، بێبەرامبەر",
   "nav.live": "خاڵی یاریزانان",
   "nav.coach": "هەواڵی ڕاهێنەران", "h.coach": "🎙️ هەواڵی ڕاهێنەران — هەواڵی کۆنگرە ڕۆژنامەوانییەکان",
+  "nav.ban": "مەترسیی ڕاگرتن", "h.ban": "🟨 یاریزانان نزیک لە ڕاگرتن",
   "nav.games": "پەخشی یاریەکان",
   "nav.picks": "هەڵبژاردەکانی هەفتە",
   "nav.injuries": "هەواڵی پێکانی یاریزانان",

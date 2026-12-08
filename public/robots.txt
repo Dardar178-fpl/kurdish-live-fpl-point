@@ -1,6 +1,4 @@
 User-agent: *
 Allow: /
-Disallow: /admin.html
-Disallow: /orbit-4820.html
 
 Sitemap: https://kurdish-live-fpl-point.pages.dev/sitemap.xml

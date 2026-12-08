@@ -387,6 +387,27 @@ async function renderPicks() {
 }
 
 // ---------- Injuries & News ----------
+
+let coachTimer = null;
+async function renderCoach() {
+  const out = $('#coachOut'); if (!out) return;
+  try {
+    const fresh = await api('/api/bootstrap'); // fresh copy so the news is as new as FPL's feed
+    const tmap = {}; for (const t of fresh.teams) tmap[t.id] = t;
+    const label = { i: tt('inj.i'), d: tt('inj.d'), s: tt('inj.s'), n: tt('inj.n'), a: '' };
+    const ago = ts => { const s = Math.max(0, (Date.now() - new Date(ts)) / 1000); if (s < 3600) return Math.max(1, Math.floor(s / 60)) + 'm ago'; if (s < 86400) return Math.floor(s / 3600) + 'h ago'; return Math.floor(s / 86400) + 'd ago'; };
+    const items = fresh.elements.filter(e => e.news && e.news_added)
+      .sort((x, y) => new Date(y.news_added) - new Date(x.news_added)).slice(0, 30);
+    out.innerHTML = items.length ? items.map(e => {
+      const c = e.chance_of_playing_next_round;
+      const chip = (c === null || c === undefined) ? '' : ' <span class="chance ' + (c <= 25 ? 'low' : c <= 50 ? 'mid' : 'high') + '">' + c + '%</span>';
+      const flag = label[e.status] ? ' <span class="flag f-' + e.status + '">' + label[e.status] + '</span>' : '';
+      return `<div class="newscard"><img class="face" src="${photoOf(e)}" onerror="this.onerror=null;this.src='${shirtOf(e)}'" alt=""><div><div><b>${e.web_name}</b> (${tmap[e.team].short_name})${flag}${chip}</div><div>${e.news}</div><div class="src">🕐 ${ago(e.news_added)} · ${new Date(e.news_added).toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' })} ${new Date(e.news_added).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</div></div></div>`;
+    }).join('') : '<div class="err">No coach news right now.</div>';
+  } catch (e) { if (!out.dataset.done) out.innerHTML = '<div class="err">' + tt('err.retry') + '</div>'; }
+  out.dataset.done = '1';
+}
+
 let injPrev = {}, injTimer = null, injLastCheck = 0;
 async function renderInjuries() {
   const out = $('#injuriesOut'); if (!injPrev.loaded) out.innerHTML = tt('loading');
@@ -734,6 +755,7 @@ async function openTab(name) {
   for (const t of TABNAMES) $('#tab-' + t).hidden = t !== b.dataset.tab;
   if (b.dataset.tab === 'picks' && !renderPicks.done) { renderPicks.done = true; try { await renderPicks(); } catch (e) { $('#captains').innerHTML = '<div class="err">' + tt('err.picks') + '</div>'; } }
   if (injTimer) { clearInterval(injTimer); injTimer = null; }
+  if (coachTimer) { clearInterval(coachTimer); coachTimer = null; }
   if (newsTimer) { clearInterval(newsTimer); newsTimer = null; }
   if (gamesTimer) { clearInterval(gamesTimer); gamesTimer = null; }
   if (tableTimer) { clearInterval(tableTimer); tableTimer = null; }
@@ -741,6 +763,7 @@ async function openTab(name) {
   if (pricesTimer) { clearInterval(pricesTimer); pricesTimer = null; }
   if (b.dataset.tab === 'games') { try { await renderGames(); } catch (e) { /* handled inside */ } gamesTimer = setInterval(renderGames, 30000); }
   if (b.dataset.tab === 'injuries') { try { await renderInjuries(); } catch (e) { /* handled inside */ } injTimer = setInterval(renderInjuries, 30000); }
+  if (b.dataset.tab === 'coach') { try { await renderCoach(); } catch (e) { /* handled inside */ } coachTimer = setInterval(renderCoach, 30000); }
   if (b.dataset.tab === 'fixtures') { try { await renderFixtures(); } catch (e) { /* handled inside */ } }
   if (b.dataset.tab === 'table') { try { await renderTable(); } catch (e) { /* handled inside */ } tableTimer = setInterval(renderTable, LIVE_REFRESH_MS); }
   if (b.dataset.tab === 'stats') { try { await renderStats(); } catch (e) { /* handled inside */ } statsTimer = setInterval(renderStats, LIVE_REFRESH_MS); }
@@ -913,6 +936,7 @@ function ttEn(key) { const s = STR[key]; return s ? s[0] : key; }
 const KU = {
   "tagline": "خاڵ و بۆنەس و ئاماری زیندووی فانتاسی پرێمەرلیگ — بۆ هەمووان، بێبەرامبەر",
   "nav.live": "خاڵی یاریزانان",
+  "nav.coach": "کۆبوونەوەی ڕاهێنەران", "h.coach": "🎙️ کۆبوونەوەی ڕاهێنەران — هەواڵی کۆنگرە ڕۆژنامەوانییەکان",
   "nav.games": "پەخشی یاریەکان",
   "nav.picks": "هەڵبژاردەکانی هەفتە",
   "nav.injuries": "هەواڵی پێکانی یاریزانان",

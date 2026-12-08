@@ -898,7 +898,7 @@ const KU = {
   "pill.fh": "🎯 فری هیت",
   "pill.wc": "🃏 وایلدکارد",
   "pill.install": "📱 دابەزاندنی بەرنامە",
-  "pill.share": "<img src=\"/logo.png\" alt=\"\" style=\"width:24px;height:24px;border-radius:50%\"> هاوبەشکردن",
+  "pill.share": "<img src=\"/icon-192.png\" alt=\"\" style=\"width:24px;height:24px;border-radius:50%\"> هاوبەشکردن",
   "installNote": "📱 <b>زیادکردن بۆ شاشەی سەرەکی:</b> لە ئایفۆن، دوگمەی <b>هاوبەشکردن</b>ی وێبگەڕەکە بکە، پاشان <b>\"Add to Home Screen\"</b>. لە ئەندرۆید/کرۆم، مێنووی وێبگەڕەکە (⋮) بکە، پاشان <b>\"Install app\"</b>. ماڵپەڕەکە دواتر وەک بەرنامەیەکی ڕاستەقینە بە تەواوی شاشە دەکرێتەوە، بە ئایکۆنی شێرەکە لەسەر شاشەی سەرەکیت.",
   "h.games": "<img class=\"trophyicon\" src=\"/trophy.png\" alt=\"Premier League trophy\">پەخشی یاریەکان — پرێمەرلیگ",
   "h.fh": "🆓 باشترین تیمی فری هیت — ئەم هەفتەیە",

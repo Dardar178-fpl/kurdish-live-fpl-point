@@ -392,25 +392,18 @@ let coachTimer = null;
 async function renderCoach() {
   const out = $('#coachOut'); if (!out) return;
   try {
-    const fresh = await api('/api/bootstrap'); // fresh copy so the news is as new as FPL's feed
-    const tmap = {}; for (const t of fresh.teams) tmap[t.id] = t;
-    const label = { i: tt('inj.i'), d: tt('inj.d'), s: tt('inj.s'), n: tt('inj.n'), a: '' };
-    const ago = ts => { const s = Math.max(0, (Date.now() - new Date(ts)) / 1000); if (s < 3600) return Math.max(1, Math.floor(s / 60)) + 'm ago'; if (s < 86400) return Math.floor(s / 3600) + 'h ago'; return Math.floor(s / 86400) + 'd ago'; };
-    const all = fresh.elements.filter(e => e.news && e.news_added)
-      .sort((x, y) => new Date(y.news_added) - new Date(x.news_added));
-    const ageDays = e => (Date.now() - new Date(e.news_added)) / 86400000;
-    const latest = all.filter(e => ageDays(e) <= 7).slice(0, 30);
-    const lastWeek = all.filter(e => ageDays(e) > 7 && ageDays(e) <= 14).slice(0, 30);
-    const cardOf = e => {
-      const c = e.chance_of_playing_next_round;
-      const chip = (c === null || c === undefined) ? '' : ' <span class="chance ' + (c <= 25 ? 'low' : c <= 50 ? 'mid' : 'high') + '">' + c + '%</span>';
-      const flag = label[e.status] ? ' <span class="flag f-' + e.status + '">' + label[e.status] + '</span>' : '';
-      return `<div class="newscard"><img class="face" src="${photoOf(e)}" onerror="this.onerror=null;this.src='${shirtOf(e)}'" alt=""><div><div><b>${e.web_name}</b> (${tmap[e.team].short_name})${flag}${chip}</div><div>${e.news}</div><div class="src">🕐 ${ago(e.news_added)} · ${new Date(e.news_added).toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' })} ${new Date(e.news_added).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</div></div></div>`;
-    };
-    const parts = [];
-    if (latest.length) parts.push(latest.map(cardOf).join(''));
-    if (lastWeek.length) parts.push('<h2 style="margin-top:22px">🗓️ Last week</h2>' + lastWeek.map(cardOf).join(''));
-    out.innerHTML = parts.length ? parts.join('') : '<div class="err">No coach news right now.</div>';
+    const cn = await (await fetch('/coachnews.json', { cache: 'no-store' })).json();
+    if (cn && cn.items && cn.items.length) {
+      const crest = name => { const t = B.teams.find(x => x.name === name); return t ? 'https://resources.premierleague.com/premierleague/badges/50/t' + t.code + '.png' : ''; };
+      out.innerHTML = '<h2 style="margin-top:4px">🎙️ What the coaches said — GW' + cn.gameweek + '</h2>' + cn.items.map(it => {
+        const cr = crest(it.club);
+        return '<div class="newscard">' + (cr ? '<img class="face" src="' + cr + '" alt="" style="object-fit:contain;background:#fff">' : '') + '<div><div><b>' + it.club + '</b> — ' + it.coach + '</div><div>' + it.text + '</div>' + (it.players && it.players.length ? '<div class="src">👥 ' + it.players.join(', ') + '</div>' : '') + '</div></div>';
+      }).join('');
+    } else {
+      const ev = cn && B.events.find(e => e.id === cn.gameweek);
+      const when = ev ? new Date(new Date(ev.deadline_time).getTime() - 86400000).toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long' }) : '';
+      out.innerHTML = '<div class="newscard"><div>🎙️ The GW' + ((cn && cn.gameweek) || '') + ' coach roundup lands <b>' + when + '</b> — the day before the deadline, right after the manager press conferences. This page will then carry what every coach said about his players, club by club.</div></div>';
+    }
   } catch (e) { if (!out.dataset.done) out.innerHTML = '<div class="err">' + tt('err.retry') + '</div>'; }
   out.dataset.done = '1';
 }

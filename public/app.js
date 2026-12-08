@@ -51,7 +51,7 @@ function tickStage() {
   let line;
   if (stageTick.stage === 'final') line = diff > 0 ? tt('p.deadlineIn') + fmtRem(diff) : '';
   else line = diff > 0 ? tt('p.finalIn') + fmtRem(diff) : tt('p.finalToday');
-  el.innerHTML = '<span style="display:inline-block;background:#37003c;color:#fff;font-weight:700;padding:6px 12px;border-radius:999px;font-size:14px">' + badge + '</span>' + (line ? ' <span style="font-weight:600">⏳ ' + line + '</span>' : '');
+  el.innerHTML = '<span style="display:inline-block;background:#37003c;color:#fff;font-weight:700;padding:6px 12px;border-radius:999px;font-size:14px"><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:#00ff85;margin-right:7px;vertical-align:1px;animation:klfpPulse 1.2s infinite"></span>' + badge + '</span>' + (line ? ' <span style="font-weight:600">⏳ ' + line + '</span>' : '');
 }
 function fmtRem(diff) {
   const d = Math.floor(diff / 86400); diff -= d * 86400;

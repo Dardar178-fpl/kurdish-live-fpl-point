@@ -750,7 +750,7 @@ $('#goLeague').onclick = async () => {
 
 // Tabs — the open tab is remembered (URL hash + localStorage), so refreshing the
 // browser keeps you on the same page instead of bouncing back to Live Points.
-const TABNAMES = ['live', 'games', 'picks', 'injuries', 'teamnews', 'fixtures', 'table', 'stats', 'prices', 'totw', 'statistico', 'leagues'];
+const TABNAMES = ['live', 'games', 'picks', 'injuries', 'teamnews', 'coach', 'fixtures', 'table', 'stats', 'prices', 'totw', 'statistico', 'leagues'];
 let currentTabName = 'live';
 async function openTab(name) {
   currentTabName = name;

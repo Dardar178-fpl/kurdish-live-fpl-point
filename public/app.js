@@ -494,8 +494,8 @@ function estimateFT(history) {
   const weeks = [...(history.current || [])].sort((x, y) => x.event - y.event);
   for (const w of weeks) {
     const chip = chipGw[w.event];
-    let used = 0;
-    if (chip !== 'wildcard' && chip !== 'freehit') used = Math.max(0, (w.event_transfers || 0) - Math.floor((w.event_transfers_cost || 0) / 4));
+    if (chip === 'wildcard' || chip === 'freehit') { ft = 1; continue; }
+    const used = Math.max(0, (w.event_transfers || 0) - Math.floor((w.event_transfers_cost || 0) / 4));
     ft = Math.min(5, Math.max(0, ft - used) + 1);
   }
   return ft;
@@ -591,10 +591,13 @@ async function analyseTeam(id) {
     html += squadHtml('Suggested XI', bestXI.xi, bestXI.xi.reduce((s, p) => s + p.now_cost, 0), score, fxText, bench);
     html += `<div class="newscard"><div>👑 <b>Captain: ${captain.web_name}</b> (${(fresh.teams.find(t => t.id === captain.team) || {}).short_name || ''}) vs ${fxText(captain)} — expected ${captain.ep_next} pts, form ${captain.form}${capFromConsensus ? ' · also our experts\' #1 captain pick this week' : ''}<br>🛡️ <b>Vice-captain: ${vice.web_name}</b> — steps in if the captain does not play.</div></div>`;
     // Bench notes for notable omissions.
+    const xiMinOut = Math.min(...bestXI.xi.filter(p => p.element_type !== 1).map(p => score(p)));
     const benchNotes = bench.filter(p => p.element_type !== 1 && ((+p.form || 0) >= 4 || p.now_cost >= 65)).map(p => {
       const reason = unavailable(p) ? 'he is a doubt/unavailable this week'
+        : ((+p.ep_next || 0) < 2.5 && teamFx[p.team].next <= 3) ? 'a good fixture (' + fxText(p) + '), but the official expected points are low (' + p.ep_next + ') after some quiet games — a close call, your choice'
         : teamFx[p.team].next >= 4 ? 'a hard fixture this week (' + fxText(p) + ', difficulty ' + teamFx[p.team].next + ')'
         : (+p.form || 0) < 2.5 ? 'his form has dropped off (form ' + p.form + ')'
+        : (score(p) > xiMinOut - 1.2) ? 'a close call — the starters just edge him this week'
         : 'his numbers rate just below the starters this week';
       return `<div>🪑 <b>${p.web_name}</b> benched — ${reason}.</div>`;
     }).join('');

@@ -451,6 +451,41 @@ async function renderTarget() {
   out.dataset.done = '1';
 }
 
+async function renderSwings() {
+  const out = $('#swingsOut'); if (!out) return;
+  try {
+    const fresh = B && B.teams ? B : await api('/api/bootstrap');
+    const all = await api('/api/fixtures-all');
+    const gw = firstOpenGW(all);
+    const nowF = fixtureDifficulty(all, gw, gw + 2);
+    const laterF = fixtureDifficulty(all, gw + 3, gw + 5);
+    const turnGw = gw + 3;
+    const flags = (tid, g1, g2) => all.filter(f => f.event >= g1 && f.event <= g2 && (f.team_h === tid || f.team_a === tid))
+      .sort((x, y) => x.event - y.event)
+      .map(f => {
+        const home = f.team_h === tid;
+        const opp = fresh.teams.find(x => x.id === (home ? f.team_a : f.team_h));
+        const d = home ? f.team_h_difficulty : f.team_a_difficulty;
+        return `<span class="flag d${d}">${opp ? opp.short_name : '?'} (${home ? 'H' : 'A'})</span>`;
+      }).join(' ');
+    const card = (t, s) => {
+      const swing = s.later - s.now;
+      const good = swing < 0;
+      return `<div class="newscard"><img class="face" src="https://resources.premierleague.com/premierleague/badges/50/t${t.code}.png" alt="" style="object-fit:contain;background:#fff"><div><div><b>${t.name}</b> <span class="flag ${s.now <= 2.5 ? 'd2' : s.now >= 3.5 ? 'd5' : 'd3'}">now ${s.now.toFixed(1)}</span> → <span class="flag ${s.later <= 2.5 ? 'd2' : s.later >= 3.5 ? 'd5' : 'd3'}">from GW${turnGw} ${s.later.toFixed(1)}</span></div><div style="margin:3px 0">${flags(t.id, gw, gw + 2)} <span class="src">then</span> ${flags(t.id, gw + 3, gw + 5)}</div><div>${good ? '💚 Fixtures turn <b>easy</b> — the time to buy their players is before GW' + turnGw + '.' : '🔴 Fixtures turn <b>hard</b> — plan ahead, their players get risky from GW' + turnGw + '.'}</div></div></div>`;
+    };
+    const rows = fresh.teams.map(t => ({ t, now: nowF[t.id], later: laterF[t.id] }))
+      .filter(r => r.now && r.later)
+      .map(r => ({ ...r, swing: r.later - r.now }));
+    const easy = rows.filter(r => r.swing <= -0.4).sort((x, y) => x.swing - y.swing);
+    const hard = rows.filter(r => r.swing >= 0.4).sort((x, y) => y.swing - x.swing);
+    let html = '';
+    html += '<h2 style="margin-top:4px">💚 Turning easy from GW' + turnGw + '</h2>' + (easy.length ? easy.map(r => card(r.t, r)).join('') : '<p class="note" style="text-align:left">No team\'s fixtures turn much easier in that window.</p>');
+    html += '<h2 style="margin-top:18px">🔴 Turning hard from GW' + turnGw + '</h2>' + (hard.length ? hard.map(r => card(r.t, r)).join('') : '<p class="note" style="text-align:left">No team\'s fixtures turn much harder in that window.</p>');
+    out.innerHTML = html;
+  } catch (e) { if (!out.dataset.done) out.innerHTML = '<div class="err">' + tt('err.retry') + '</div>'; }
+  out.dataset.done = '1';
+}
+
 async function renderPlanner() {
   const out = $('#plannerOut'); if (!out) return;
   try {
@@ -936,7 +971,7 @@ $('#goLeague').onclick = async () => {
 
 // Tabs — the open tab is remembered (URL hash + localStorage), so refreshing the
 // browser keeps you on the same page instead of bouncing back to Live Points.
-const TABNAMES = ['live', 'games', 'picks', 'diff', 'target', 'planner', 'injuries', 'teamnews', 'coach', 'fixtures', 'table', 'clean', 'stats', 'ban', 'prices', 'totw', 'statistico', 'leagues'];
+const TABNAMES = ['live', 'games', 'picks', 'diff', 'target', 'swings', 'planner', 'injuries', 'teamnews', 'coach', 'fixtures', 'table', 'clean', 'stats', 'ban', 'prices', 'totw', 'statistico', 'leagues'];
 let currentTabName = 'live';
 async function openTab(name) {
   currentTabName = name;
@@ -963,6 +998,7 @@ async function openTab(name) {
   if (b.dataset.tab === 'stats') { try { await renderStats(); } catch (e) { /* handled inside */ } statsTimer = setInterval(renderStats, LIVE_REFRESH_MS); }
   if (b.dataset.tab === 'diff') { try { await renderDiff(); } catch (e) { /* handled inside */ } }
   if (b.dataset.tab === 'target') { try { await renderTarget(); } catch (e) { /* handled inside */ } }
+  if (b.dataset.tab === 'swings') { try { await renderSwings(); } catch (e) { /* handled inside */ } }
   if (b.dataset.tab === 'planner') { try { await renderPlanner(); } catch (e) { /* handled inside */ } }
   if (b.dataset.tab === 'ban') { try { await renderBan(); } catch (e) { /* handled inside */ } }
   if (b.dataset.tab === 'prices') { try { await renderPrices(); } catch (e) { /* handled inside */ } pricesTimer = setInterval(renderPrices, LIVE_REFRESH_MS); }
@@ -1146,7 +1182,7 @@ const KU = {
   "nav.fixtures": "یارییەکان",
   "nav.table": "خشتەی ڕیزبەندی",
   "nav.target": "ئامانجەکان",
-  "nav.planner": "چاودێری یارییە دووانەکان", "nav.clean": "پاکی گۆڵ",
+  "nav.swings": "گۆڕانی یارییەکان",   "nav.planner": "چاودێری یارییە دووانەکان", "nav.clean": "پاکی گۆڵ",
   "nav.stats": "ئامارەکان",
   "nav.prices": "گۆڕانی نرخەکان",
   "nav.totw": "تیمی هەفتە",
@@ -1167,7 +1203,7 @@ const KU = {
   "h.fixtures": "📅 ئاستی سەختی یارییەکان — هەموو تیمەکان، هەموو هەفتەکانی داهاتوو",
   "h.table": "🏆 خشتەی ڕیزبەندی پرێمەرلیگ",
   "h.target": "ئاسانترین یارییەکانی داهاتوو",
-  "h.planner": "چاودێری یارییە دووانەکان", "h.clean": "چاودێری پاکی گۆڵ",
+  "h.swings": "گۆڕانی ئاسانی و سەختی یارییەکان",   "h.planner": "چاودێری یارییە دووانەکان", "h.clean": "چاودێری پاکی گۆڵ",
   "h.stats": "📊 ئاماری یاریزانان — باشترینەکانی وەرز",
   "h.prices": "💸 گۆڕانی نرخ و گواستنەوەکان",
   "h.totw": "🌟 تیمی هەفتە",

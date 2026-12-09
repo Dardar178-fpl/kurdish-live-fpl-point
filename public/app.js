@@ -424,6 +424,67 @@ async function renderBan() {
   out.dataset.done = '1';
 }
 
+async function renderTarget() {
+  const out = $('#targetOut'); if (!out) return;
+  try {
+    const fresh = B && B.elements ? B : await api('/api/bootstrap');
+    const all = await api('/api/fixtures-all');
+    const gw = firstOpenGW(all);
+    const fdr = fixtureDifficulty(all, gw, gw + 4);
+    const posName = { 1: 'GK', 2: 'DEF', 3: 'MID', 4: 'FWD' };
+    const ranked = [...fresh.teams].sort((x, y) => (fdr[x.id] || 3) - (fdr[y.id] || 3));
+    out.innerHTML = '<h2 style="margin-top:4px">🎯 Easiest fixture runs — GW' + gw + ' to GW' + (gw + 4) + '</h2>' + ranked.map((t, i) => {
+      const fx = all.filter(f => f.event >= gw && f.event <= gw + 4 && (f.team_h === t.id || f.team_a === t.id))
+        .sort((x, y) => x.event - y.event).slice(0, 5)
+        .map(f => {
+          const home = f.team_h === t.id;
+          const opp = fresh.teams.find(x => x.id === (home ? f.team_a : f.team_h));
+          const d = home ? f.team_a_difficulty : f.team_h_difficulty;
+          return `<span class="flag d${d}">${opp ? opp.short_name : '?'} (${home ? 'H' : 'A'})</span>`;
+        }).join(' ');
+      const best = fresh.elements.filter(e => e.team === t.id && e.status !== 'i' && e.status !== 's' && e.status !== 'u' && e.minutes >= 200)
+        .sort((x, y) => (parseFloat(y.ep_next || 0) * 2 + parseFloat(y.form)) - (parseFloat(x.ep_next || 0) * 2 + parseFloat(x.form)))[0];
+      const avg = fdr[t.id] || 3;
+      return `<div class="newscard"><img class="face" src="https://resources.premierleague.com/premierleague/badges/50/t${t.code}.png" alt="" style="object-fit:contain;background:#fff"><div><div><b>${i + 1}. ${t.name}</b> <span class="flag d${Math.max(1, Math.min(5, Math.round(avg)))}">avg ${avg.toFixed(1)}</span></div><div style="margin:3px 0">${fx}</div>${best ? `<div>⭐ Best pick: <b>${best.web_name}</b> <span class="src">${posName[best.element_type]} · £${(best.now_cost / 10).toFixed(1)}m · Form ${best.form}</span></div>` : ''}</div></div>`;
+    }).join('');
+  } catch (e) { if (!out.dataset.done) out.innerHTML = '<div class="err">' + tt('err.retry') + '</div>'; }
+  out.dataset.done = '1';
+}
+
+async function renderFormTable() {
+  const out = $('#formtableOut'); if (!out) return;
+  try {
+    const all = await api('/api/fixtures-all');
+    const S = {};
+    for (const t of B.teams) S[t.id] = { id: t.id, res: [] };
+    const playedFx = all.filter(f => (f.finished || f.finished_provisional) && f.team_h_score !== null && f.team_a_score !== null)
+      .sort((x, y) => (x.event - y.event) || (new Date(x.kickoff_time) - new Date(y.kickoff_time)));
+    for (const f of playedFx) {
+      S[f.team_h].res.push({ gf: f.team_h_score, ga: f.team_a_score });
+      S[f.team_a].res.push({ gf: f.team_a_score, ga: f.team_h_score });
+    }
+    const rows = Object.values(S).map(s => {
+      const last = s.res.slice(-5);
+      const r = { id: s.id, p: last.length, w: 0, d: 0, l: 0, gf: 0, ga: 0, pts: 0, form: [] };
+      for (const m of last) {
+        r.gf += m.gf; r.ga += m.ga;
+        if (m.gf > m.ga) { r.w++; r.pts += 3; r.form.push('W'); }
+        else if (m.gf < m.ga) { r.l++; r.form.push('L'); }
+        else { r.d++; r.pts++; r.form.push('D'); }
+      }
+      return r;
+    }).sort((x, y) => y.pts - x.pts || (y.gf - y.ga) - (x.gf - x.ga) || y.gf - x.gf || teams[x.id].name.localeCompare(teams[y.id].name));
+    const dots = s => s.form.map(r => `<span class="fdot ${r.toLowerCase()}">${r}</span>`).join('') || '—';
+    out.innerHTML = `<div class="plwrap" dir="ltr"><table class="pltable"><tr><th>#</th><th>Team</th><th>P</th><th>W</th><th>D</th><th>L</th><th>GF</th><th>GA</th><th>GD</th><th>Pts</th><th>Form</th></tr>`
+      + rows.map((s, i) => {
+          const t = teams[s.id], gd = s.gf - s.ga;
+          return `<tr><td><b>${i + 1}</b></td><td class="teamcell"><img src="https://resources.premierleague.com/premierleague/badges/50/t${t.code}.png" onerror="this.style.display='none'" alt="">${t.name}</td><td>${s.p}</td><td>${s.w}</td><td>${s.d}</td><td>${s.l}</td><td>${s.gf}</td><td>${s.ga}</td><td>${gd > 0 ? '+' + gd : gd}</td><td><b>${s.pts}</b></td><td style="white-space:nowrap">${dots(s)}</td></tr>`;
+        }).join('')
+      + `</table></div>`;
+  } catch (e) { if (!out.dataset.done) out.innerHTML = '<div class="err">' + tt('err.retry') + '</div>'; }
+  out.dataset.done = '1';
+}
+
 async function renderDiff() {
   const out = $('#diffOut'); if (!out) return;
   try {
@@ -661,7 +722,7 @@ async function renderBench() {
 }
 
 // ---------- League Table ----------
-let tableTimer = null;
+let tableTimer = null, formTimer = null;
 async function renderTable() {
   const out = $('#tableOut');
   try {
@@ -820,7 +881,7 @@ $('#goLeague').onclick = async () => {
 
 // Tabs — the open tab is remembered (URL hash + localStorage), so refreshing the
 // browser keeps you on the same page instead of bouncing back to Live Points.
-const TABNAMES = ['live', 'games', 'picks', 'diff', 'injuries', 'teamnews', 'coach', 'fixtures', 'table', 'stats', 'ban', 'prices', 'totw', 'statistico', 'leagues'];
+const TABNAMES = ['live', 'games', 'picks', 'diff', 'target', 'injuries', 'teamnews', 'coach', 'fixtures', 'table', 'formtable', 'stats', 'ban', 'prices', 'totw', 'statistico', 'leagues'];
 let currentTabName = 'live';
 async function openTab(name) {
   currentTabName = name;
@@ -836,6 +897,7 @@ async function openTab(name) {
   if (newsTimer) { clearInterval(newsTimer); newsTimer = null; }
   if (gamesTimer) { clearInterval(gamesTimer); gamesTimer = null; }
   if (tableTimer) { clearInterval(tableTimer); tableTimer = null; }
+  if (formTimer) { clearInterval(formTimer); formTimer = null; }
   if (statsTimer) { clearInterval(statsTimer); statsTimer = null; }
   if (pricesTimer) { clearInterval(pricesTimer); pricesTimer = null; }
   if (b.dataset.tab === 'games') { try { await renderGames(); } catch (e) { /* handled inside */ } gamesTimer = setInterval(renderGames, 30000); }
@@ -843,8 +905,10 @@ async function openTab(name) {
   if (b.dataset.tab === 'coach') { try { await renderCoach(); } catch (e) { /* handled inside */ } coachTimer = setInterval(renderCoach, 30000); }
   if (b.dataset.tab === 'fixtures') { try { await renderFixtures(); } catch (e) { /* handled inside */ } }
   if (b.dataset.tab === 'table') { try { await renderTable(); } catch (e) { /* handled inside */ } tableTimer = setInterval(renderTable, LIVE_REFRESH_MS); }
+  if (b.dataset.tab === 'formtable') { try { await renderFormTable(); } catch (e) { /* handled inside */ } formTimer = setInterval(renderFormTable, LIVE_REFRESH_MS); }
   if (b.dataset.tab === 'stats') { try { await renderStats(); } catch (e) { /* handled inside */ } statsTimer = setInterval(renderStats, LIVE_REFRESH_MS); }
   if (b.dataset.tab === 'diff') { try { await renderDiff(); } catch (e) { /* handled inside */ } }
+  if (b.dataset.tab === 'target') { try { await renderTarget(); } catch (e) { /* handled inside */ } }
   if (b.dataset.tab === 'ban') { try { await renderBan(); } catch (e) { /* handled inside */ } }
   if (b.dataset.tab === 'prices') { try { await renderPrices(); } catch (e) { /* handled inside */ } pricesTimer = setInterval(renderPrices, LIVE_REFRESH_MS); }
   if (b.dataset.tab === 'totw' && !totwDone) { totwDone = true; try { await renderTOTW(); } catch (e) { /* handled inside */ } }
@@ -1024,6 +1088,7 @@ const KU = {
   "nav.teamnews": "هەواڵی یەدەگەکان",
   "nav.fixtures": "یارییەکان",
   "nav.table": "خشتەی ڕیزبەندی",
+  "nav.target": "ئامانجەکان", "nav.formtable": "خشتەی فۆرم",
   "nav.stats": "ئامارەکان",
   "nav.prices": "گۆڕانی نرخەکان",
   "nav.totw": "تیمی هەفتە",
@@ -1043,6 +1108,7 @@ const KU = {
   "h.benchlive": "✅ یەدەگە پشتڕاستکراوەکان— live",
   "h.fixtures": "📅 ئاستی سەختی یارییەکان — هەموو تیمەکان، هەموو هەفتەکانی داهاتوو",
   "h.table": "🏆 خشتەی ڕیزبەندی پرێمەرلیگ",
+  "h.target": "🎯 ئاسانترین یارییەکانی داهاتوو", "h.formtable": "🔥 خشتەی فۆرم — دوایین ٥ یاری",
   "h.stats": "📊 ئاماری یاریزانان — باشترینەکانی وەرز",
   "h.prices": "💸 گۆڕانی نرخ و گواستنەوەکان",
   "h.totw": "🌟 تیمی هەفتە",

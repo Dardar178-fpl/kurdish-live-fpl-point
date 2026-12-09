@@ -1,0 +1,213 @@
+{
+ "updated": "2026-12-09",
+ "items": [
+  {
+   "gw": 15,
+   "date": "Tue 8 Dec",
+   "comp": "Champions League",
+   "team": "Aston Villa",
+   "opp": "Paris Saint-Germain",
+   "home": true
+  },
+  {
+   "gw": 15,
+   "date": "Tue 8 Dec",
+   "comp": "Champions League",
+   "team": "Man City",
+   "opp": "Barcelona",
+   "home": false
+  },
+  {
+   "gw": 15,
+   "date": "Tue 8 Dec",
+   "comp": "Champions League",
+   "team": "Man Utd",
+   "opp": "RB Leipzig",
+   "home": true
+  },
+  {
+   "gw": 15,
+   "date": "Wed 9 Dec",
+   "comp": "Champions League",
+   "team": "Arsenal",
+   "opp": "Real Madrid",
+   "home": true
+  },
+  {
+   "gw": 15,
+   "date": "Wed 9 Dec",
+   "comp": "Champions League",
+   "team": "Liverpool",
+   "opp": "FC Porto",
+   "home": true
+  },
+  {
+   "gw": 15,
+   "date": "Thu 10 Dec",
+   "comp": "Europa League",
+   "team": "Sunderland",
+   "opp": "AC Milan",
+   "home": false
+  },
+  {
+   "gw": 15,
+   "date": "Thu 10 Dec",
+   "comp": "Europa League",
+   "team": "Bournemouth",
+   "opp": "Viktoria Plzeň",
+   "home": true
+  },
+  {
+   "gw": 15,
+   "date": "Thu 10 Dec",
+   "comp": "Europa League",
+   "team": "Crystal Palace",
+   "opp": "Jagiellonia",
+   "home": false
+  },
+  {
+   "gw": 15,
+   "date": "Thu 10 Dec",
+   "comp": "Conference League",
+   "team": "Brighton",
+   "opp": "Monaco",
+   "home": true
+  },
+  {
+   "gw": 16,
+   "date": "Thu 17 Dec",
+   "comp": "Conference League",
+   "team": "Brighton",
+   "opp": "Panathinaikos",
+   "home": false
+  },
+  {
+   "gw": 22,
+   "date": "Tue 19 Jan",
+   "comp": "Champions League",
+   "team": "Aston Villa",
+   "opp": "Borussia Dortmund",
+   "home": true
+  },
+  {
+   "gw": 22,
+   "date": "Tue 19 Jan",
+   "comp": "Champions League",
+   "team": "Liverpool",
+   "opp": "Inter",
+   "home": false
+  },
+  {
+   "gw": 22,
+   "date": "Wed 20 Jan",
+   "comp": "Champions League",
+   "team": "Man Utd",
+   "opp": "Bayern München",
+   "home": true
+  },
+  {
+   "gw": 22,
+   "date": "Wed 20 Jan",
+   "comp": "Champions League",
+   "team": "Man City",
+   "opp": "Lens",
+   "home": false
+  },
+  {
+   "gw": 22,
+   "date": "Wed 20 Jan",
+   "comp": "Champions League",
+   "team": "Arsenal",
+   "opp": "Real Betis",
+   "home": false
+  },
+  {
+   "gw": 22,
+   "date": "Thu 21 Jan",
+   "comp": "Europa League",
+   "team": "Bournemouth",
+   "opp": "Lillestrøm",
+   "home": false
+  },
+  {
+   "gw": 22,
+   "date": "Thu 21 Jan",
+   "comp": "Europa League",
+   "team": "Crystal Palace",
+   "opp": "Sparta Praha",
+   "home": true
+  },
+  {
+   "gw": 22,
+   "date": "Thu 21 Jan",
+   "comp": "Europa League",
+   "team": "Sunderland",
+   "opp": "Anderlecht",
+   "home": false
+  },
+  {
+   "gw": 23,
+   "date": "Wed 27 Jan",
+   "comp": "Champions League",
+   "team": "Arsenal",
+   "opp": "Sabah",
+   "home": true
+  },
+  {
+   "gw": 23,
+   "date": "Wed 27 Jan",
+   "comp": "Champions League",
+   "team": "Liverpool",
+   "opp": "Lens",
+   "home": true
+  },
+  {
+   "gw": 23,
+   "date": "Wed 27 Jan",
+   "comp": "Champions League",
+   "team": "Man City",
+   "opp": "Sporting CP",
+   "home": true
+  },
+  {
+   "gw": 23,
+   "date": "Wed 27 Jan",
+   "comp": "Champions League",
+   "team": "Aston Villa",
+   "opp": "Slavia Praha",
+   "home": false
+  },
+  {
+   "gw": 23,
+   "date": "Wed 27 Jan",
+   "comp": "Champions League",
+   "team": "Man Utd",
+   "opp": "Villarreal",
+   "home": false
+  },
+  {
+   "gw": 23,
+   "date": "Thu 28 Jan",
+   "comp": "Europa League",
+   "team": "Bournemouth",
+   "opp": "Hapoel Beer-Sheva",
+   "home": true
+  },
+  {
+   "gw": 23,
+   "date": "Thu 28 Jan",
+   "comp": "Europa League",
+   "team": "Crystal Palace",
+   "opp": "Salzburg",
+   "home": false
+  },
+  {
+   "gw": 23,
+   "date": "Thu 28 Jan",
+   "comp": "Europa League",
+   "team": "Sunderland",
+   "opp": "Levski Sofia",
+   "home": true
+  }
+ ]
+}

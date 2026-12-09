@@ -200,6 +200,7 @@ footer{text-align:center;color:var(--muted);padding:24px;font-size:13px}
   <button data-tab="live" class="active" data-i18n="nav.live">Live Points</button>
   <button data-tab="games" data-i18n="nav.games">Live Games</button>
   <button data-tab="picks" data-i18n="nav.picks">Weekly Picks</button>
+  <button data-tab="myteam" data-i18n="nav.myteam">My Team Assistant</button>
   <button data-tab="diff" data-i18n="nav.diff">FPL Hidden Gems</button>
   <button data-tab="target" data-i18n="nav.target">Teams to Target</button>
   <button data-tab="swings" data-i18n="nav.swings">Fixture Swings</button>
@@ -246,6 +247,15 @@ footer{text-align:center;color:var(--muted);padding:24px;font-size:13px}
     <h2 id="wildcardTitle" data-i18n="h.wc">🃏 Best Wildcard Team — next 5 weeks</h2>
     <div id="wildcard"></div>
     <div id="consensusBox"></div>
+  </section>
+  <section id="tab-myteam" hidden>
+    <h2 data-i18n="h.myteam">My Team Assistant</h2>
+    <p class="note" style="text-align:left">Type your <b>FPL Team ID</b> and the assistant reads your real squad from the official feed, then plans your week: the best starting XI, your bench order, captain and vice-captain, and your one free transfer — who to sell, who to buy, and why. No password, nothing secret: a Team ID is public. Find yours in your FPL team page link — fantasy.premierleague.com/entry/<b>YOUR-ID</b>/event/…</p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0">
+      <input id="teamIdInput" inputmode="numeric" placeholder="Your Team ID, e.g. 6320633" style="flex:1;min-width:200px;padding:11px 13px;border-radius:10px;border:1px solid var(--line);font-size:15px;background:var(--card);color:var(--text)">
+      <button id="teamGo" style="background:#37003c;color:#fff;border:1px solid #37003c;padding:11px 20px;border-radius:999px;font-size:15px;font-weight:700;cursor:pointer">Analyse my team</button>
+    </div>
+    <div id="myteamOut"></div>
   </section>
   <section id="tab-diff" hidden>
     <h2 data-i18n="h.diff">FPL Hidden Gems</h2>

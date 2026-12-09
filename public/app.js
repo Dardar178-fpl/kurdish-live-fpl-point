@@ -569,8 +569,19 @@ async function analyseTeam(id) {
     const bench = [...restGk, ...restOut];
     const capScore = p => score(p) + (+p.points_per_game || 0) * 0.45;
     const xiSorted = [...bestXI.xi].sort((x, y) => capScore(y) - capScore(x) || (+y.ep_next || 0) - (+x.ep_next || 0));
-    const captain = xiSorted[0];
-    const vice = xiSorted.find(p => p.element_type !== 1 && p !== captain) || xiSorted[1];
+    let captain = xiSorted[0];
+    let vice = xiSorted.find(p => p.element_type !== 1 && p !== captain) || xiSorted[1];
+    let capFromConsensus = false;
+    try {
+      const pk = await (await fetch('/picks.json', { cache: 'no-store' })).json();
+      if (pk && pk.gameweek === targetGW && Array.isArray(pk.captains) && pk.captains.length) {
+        const inXI = pk.captains.map(n => bestXI.xi.find(p => p.web_name === n)).filter(Boolean);
+        if (inXI.length) {
+          captain = inXI[0]; capFromConsensus = true;
+          vice = (inXI[1] && inXI[1] !== captain) ? inXI[1] : (xiSorted.find(p => p.element_type !== 1 && p !== captain) || xiSorted[1]);
+        }
+      }
+    } catch (e) { /* picks.json optional */ }
     const fxText = p => { const f = teamFx[p.team].fx; if (!f) return ''; const home = f.team_h === p.team; const opp = fresh.teams.find(t => t.id === (home ? f.team_a : f.team_h)); return (opp ? opp.short_name : '?') + (home ? ' (H)' : ' (A)'); };
     const ft = estimateFT(history);
     const teamName = entry.name || 'Your team';
@@ -578,7 +589,7 @@ async function analyseTeam(id) {
     let html = `<div class="newscard"><div><b>${teamName}</b>${mgr ? ' — ' + mgr : ''}<br><span class="src">Gameweek ${targetGW} plan · Bank ${money(bank)} · About ${ft} free transfer${ft === 1 ? '' : 's'} · Squad value ${money((picksData.entry_history && picksData.entry_history.value) || 0)}</span></div></div>`;
     html += `<h2 style="margin-top:16px">✅ Suggested starting XI</h2>`;
     html += squadHtml('Suggested XI', bestXI.xi, bestXI.xi.reduce((s, p) => s + p.now_cost, 0), score, fxText, bench);
-    html += `<div class="newscard"><div>👑 <b>Captain: ${captain.web_name}</b> (${(fresh.teams.find(t => t.id === captain.team) || {}).short_name || ''}) vs ${fxText(captain)} — expected ${captain.ep_next} pts, form ${captain.form}<br>🛡️ <b>Vice-captain: ${vice.web_name}</b> — steps in if the captain does not play.</div></div>`;
+    html += `<div class="newscard"><div>👑 <b>Captain: ${captain.web_name}</b> (${(fresh.teams.find(t => t.id === captain.team) || {}).short_name || ''}) vs ${fxText(captain)} — expected ${captain.ep_next} pts, form ${captain.form}${capFromConsensus ? ' · also our experts\' #1 captain pick this week' : ''}<br>🛡️ <b>Vice-captain: ${vice.web_name}</b> — steps in if the captain does not play.</div></div>`;
     // Bench notes for notable omissions.
     const benchNotes = bench.filter(p => p.element_type !== 1 && ((+p.form || 0) >= 4 || p.now_cost >= 65)).map(p => {
       const reason = unavailable(p) ? 'he is a doubt/unavailable this week'
@@ -588,34 +599,45 @@ async function analyseTeam(id) {
       return `<div>🪑 <b>${p.web_name}</b> benched — ${reason}.</div>`;
     }).join('');
     if (benchNotes) html += `<div class="newscard"><div>${benchNotes}</div></div>`;
-    // Transfer engine.
-    const clubCount = {}; for (const p of squad) clubCount[p.team] = (clubCount[p.team] || 0) + 1;
-    const moves = [];
-    for (const outP of squad) {
-      const budget = sellPrice(outP) + bank;
-      const rep = fresh.elements.filter(e => e.element_type === outP.element_type && !squadIds.has(e.id) && !unavailable(e) && e.now_cost <= budget && ((clubCount[e.team] || 0) - (e.team === outP.team ? 1 : 0)) < 3)
-        .sort((x, y) => score(y) - score(x))[0];
-      if (!rep) continue;
-      const gain = score(rep) - score(outP);
-      const mustSell = unavailable(outP);
-      if (gain >= 1.0 || (mustSell && gain > -0.5)) moves.push({ outP, rep, gain, mustSell });
+    // Transfer engine: a sequential plan — each chosen move is applied to the squad
+    // (player out, player in, bank and club counts updated) before the next is picked,
+    // so the same replacement can never be suggested twice and the money stays honest.
+    const planState = { ids: new Set(squadIds), bank, clubs: {} };
+    for (const p of squad) planState.clubs[p.team] = (planState.clubs[p.team] || 0) + 1;
+    const bestMove = () => {
+      let best = null;
+      for (const outId of planState.ids) {
+        const outP = el(outId); if (!outP) continue;
+        const budget = sellPrice(outP) + planState.bank;
+        const rep = fresh.elements.filter(e => e.element_type === outP.element_type && !planState.ids.has(e.id) && !unavailable(e) && e.now_cost <= budget && ((planState.clubs[e.team] || 0) - (e.team === outP.team ? 1 : 0)) < 3)
+          .sort((x, y) => score(y) - score(x))[0];
+        if (!rep) continue;
+        const gain = score(rep) - score(outP);
+        const mustSell = unavailable(outP);
+        if (gain >= 1.0 || (mustSell && gain > -0.5)) {
+          if (!best || (mustSell && !best.mustSell) || (mustSell === best.mustSell && gain > best.gain)) best = { outP, rep, gain, mustSell };
+        }
+      }
+      return best;
+    };
+    const plan = [];
+    for (let step = 0; step < Math.max(1, ft); step++) {
+      const mv = bestMove();
+      if (!mv) break;
+      plan.push(mv);
+      planState.ids.delete(mv.outP.id); planState.ids.add(mv.rep.id);
+      planState.bank += sellPrice(mv.outP) - mv.rep.now_cost;
+      planState.clubs[mv.outP.team]--; planState.clubs[mv.rep.team] = (planState.clubs[mv.rep.team] || 0) + 1;
     }
-    moves.sort((x, y) => (y.mustSell - x.mustSell) || (y.gain - x.gain));
+    const hitMove = plan.length ? (() => { const mv = bestMove(); return (mv && mv.gain >= 2.2) ? mv : null; })() : null;
     const whyOut = p => unavailable(p) ? 'injured, suspended or a strong doubt' : (p.minutes < 300 ? 'barely plays — just ' + p.minutes + ' minutes all season' : 'form ' + p.form + ' and a hard fixture (' + fxText(p) + ', difficulty ' + teamFx[p.team].next + ')');
     const moveCard = (mv, label) => `<div class="newscard"><img class="face" src="${photoOf(mv.rep)}" onerror="this.onerror=null;this.src='${shirtOf(mv.rep)}'" alt=""><div><div>${label}</div><div>❌ <b>SELL ${mv.outP.web_name}</b> (${(fresh.teams.find(t => t.id === mv.outP.team) || {}).short_name || ''}) — ${whyOut(mv.outP)} · sells for ${money(sellPrice(mv.outP))}</div><div>✅ <b>BUY ${mv.rep.web_name}</b> (${(fresh.teams.find(t => t.id === mv.rep.team) || {}).short_name || ''}) — form ${mv.rep.form}, expected ${mv.rep.ep_next} pts, next: ${fxText(mv.rep)} (difficulty ${teamFx[mv.rep.team].next}) · costs ${money(mv.rep.now_cost)}</div></div></div>`;
     html += '<h2 style="margin-top:16px">🔁 Transfers</h2>';
-    if (!moves.length) {
+    if (!plan.length) {
       html += '<div class="newscard"><div>✅ <b>No transfer needed this week.</b> No player you can afford clearly beats what you already own — keep your free transfer and let it roll to next week.</div></div>';
     } else {
-      const shown = new Set();
-      const freeCount = Math.min(ft, moves.length);
-      for (let i = 0; i < freeCount; i++) {
-        const mv = moves[i];
-        shown.add(mv.outP.id + '>' + mv.rep.id);
-        html += moveCard(mv, i === 0 ? '⭐ <b>Your free transfer this week:</b>' : '⭐ <b>Free transfer ' + (i + 1) + ' of ' + ft + ':</b>');
-      }
-      const hit = moves.find(mv => !shown.has(mv.outP.id + '>' + mv.rep.id) && mv.gain >= 2.2);
-      if (hit) html += moveCard(hit, '⚠️ <b>Only if you want a −4 hit:</b> one more upgrade big enough to be worth it —');
+      plan.forEach((mv, i) => { html += moveCard(mv, i === 0 ? '⭐ <b>Your free transfer this week:</b>' : '⭐ <b>Free transfer ' + (i + 1) + ' of ' + ft + ':</b>'); });
+      if (hitMove) html += moveCard(hitMove, '⚠️ <b>Only if you want a −4 hit:</b> one more upgrade big enough to be worth it —');
     }
     html += '<p class="note" style="text-align:left">Advice is calculated in your browser from the official FPL data — form, expected points, fixtures, minutes and availability. It suggests the plan; the transfers themselves are made in the official FPL app.</p>';
     out.innerHTML = html;

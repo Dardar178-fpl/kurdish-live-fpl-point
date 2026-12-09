@@ -650,7 +650,7 @@ async function analyseTeam(id) {
       mv.alt = alt;
     }
     const hitMove = plan.length ? (() => { const mv = bestMove(); return (mv && mv.gain >= 2.2 && mv.outP.element_type !== 1) ? mv : null; })() : null;
-    const whyOut = p => unavailable(p) ? 'injured, suspended or a strong doubt' : (p.minutes < 300 ? 'barely plays — just ' + p.minutes + ' minutes all season' : 'form ' + p.form + ' and a hard fixture (' + fxText(p) + ', difficulty ' + teamFx[p.team].next + ')');
+    const whyOut = p => unavailable(p) ? 'injured, suspended or a strong doubt' : (p.minutes < 300 ? 'barely plays — just ' + p.minutes + ' minutes all season' : (teamFx[p.team].next >= 4 ? 'form ' + p.form + ' and a hard fixture (' + fxText(p) + ', difficulty ' + teamFx[p.team].next + ')' : 'a quiet run of form (' + p.form + ') — the money works harder elsewhere'));
     const moveCard = (mv, label) => `<div class="newscard"><img class="face" src="${photoOf(mv.rep)}" onerror="this.onerror=null;this.src='${shirtOf(mv.rep)}'" alt=""><div><div>${label}</div><div>❌ <b>SELL ${mv.outP.web_name}</b> (${(fresh.teams.find(t => t.id === mv.outP.team) || {}).short_name || ''}) — ${whyOut(mv.outP)} · sells for ${money(sellPrice(mv.outP))}</div><div>✅ <b>BUY ${mv.rep.web_name}</b> (${(fresh.teams.find(t => t.id === mv.rep.team) || {}).short_name || ''}) — form ${mv.rep.form}, expected ${mv.rep.ep_next} pts, next: ${fxText(mv.rep)} (difficulty ${teamFx[mv.rep.team].next}) · costs ${money(mv.rep.now_cost)}</div>${mv.alt ? `<div>🔀 <b>Close alternative:</b> SELL ${mv.alt.outP.web_name} instead — over the next 3 weeks he rates almost as high to sell. Your call.</div>` : ''}</div></div>`;
     html += '<h2 style="margin-top:16px">🔁 Transfers</h2>';
     if (!plan.length) {

@@ -488,7 +488,7 @@ async function renderPlanner() {
       if (euGws.length) {
         html += '<h2 style="margin-top:20px">🏆 Also playing in Europe — rotation risk</h2><p class="note" style="text-align:left">These clubs have a European match in the midweek before that gameweek — tired legs and rotated line-ups are common, so their FPL stars carry extra bench risk that week.</p>';
         for (const g of euGws) {
-          html += '<h2 style="margin-top:14px">Gameweek ' + g + '</h2>' + byGwEu[g].map(it => '<div class="newscard"><div>🏆 <b>' + it.team + '</b> — ' + (it.home ? 'vs ' : 'at ') + it.opp + ' · ' + it.comp + ' · ' + it.date + '</div></div>').join('');
+          html += '<h2 style="margin-top:14px">Gameweek ' + g + '</h2>' + byGwEu[g].map(it => { const tm = fresh.teams.find(x => x.name === it.team); return '<div class="newscard">' + (tm ? '<img class="face" src="https://resources.premierleague.com/premierleague/badges/50/t' + tm.code + '.png" alt="" style="object-fit:contain;background:#fff">' : '') + '<div>🏆 <b>' + it.team + '</b> — ' + (it.home ? 'vs ' : 'at ') + it.opp + ' · ' + it.comp + ' · ' + it.date + '</div></div>'; }).join('');
         }
         html += '<p class="note" style="text-align:left">European league-phase fixtures, checked ' + (eu.updated || '') + '. Knockout-round fixtures will be added after the draws.</p>';
       }

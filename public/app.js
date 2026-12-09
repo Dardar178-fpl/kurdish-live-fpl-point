@@ -486,9 +486,13 @@ async function renderPlanner() {
       for (const it of (eu.items || [])) { if (it.gw >= gw) (byGwEu[it.gw] = byGwEu[it.gw] || []).push(it); }
       const euGws = Object.keys(byGwEu).sort((x, y) => x - y);
       if (euGws.length) {
-        html += '<h2 style="margin-top:20px">🏆 Also playing in Europe — rotation risk</h2><p class="note" style="text-align:left">These clubs have a European match in the midweek before that gameweek — tired legs and rotated line-ups are common, so their FPL stars carry extra bench risk that week.</p>';
+        html += '<p class="note" style="text-align:left;margin-top:16px">These clubs have a European match in the midweek before that gameweek — tired legs and rotated line-ups are common, so their FPL stars carry extra bench risk that week.</p>';
+        const card = it => { const tm = fresh.teams.find(x => x.name === it.team); return '<div class="newscard">' + (tm ? '<img class="face" src="https://resources.premierleague.com/premierleague/badges/50/t' + tm.code + '.png" alt="" style="object-fit:contain;background:#fff">' : '') + '<div>🏆 <b>' + it.team + '</b> — ' + (it.home ? 'vs ' : 'at ') + it.opp + ' · ' + it.comp + ' · ' + it.date + '</div></div>'; };
         for (const g of euGws) {
-          html += '<h2 style="margin-top:14px">Gameweek ' + g + '</h2>' + byGwEu[g].map(it => { const tm = fresh.teams.find(x => x.name === it.team); return '<div class="newscard">' + (tm ? '<img class="face" src="https://resources.premierleague.com/premierleague/badges/50/t' + tm.code + '.png" alt="" style="object-fit:contain;background:#fff">' : '') + '<div>🏆 <b>' + it.team + '</b> — ' + (it.home ? 'vs ' : 'at ') + it.opp + ' · ' + it.comp + ' · ' + it.date + '</div></div>'; }).join('');
+          const ucl = byGwEu[g].filter(it => it.comp === 'Champions League');
+          const rest = byGwEu[g].filter(it => it.comp !== 'Champions League');
+          html += '<h2 style="margin-top:14px">Gameweek ' + g + '</h2>' + ucl.map(card).join('');
+          if (rest.length) html += '<h2 style="margin-top:14px">🏆 Also playing in Europe — rotation risk</h2>' + rest.map(card).join('');
         }
         html += '<p class="note" style="text-align:left">European league-phase fixtures, checked ' + (eu.updated || '') + '. Knockout-round fixtures will be added after the draws.</p>';
       }

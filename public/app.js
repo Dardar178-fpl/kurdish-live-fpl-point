@@ -567,18 +567,26 @@ async function analyseTeam(id) {
     const restOut = squad.filter(p => !xiSet.has(p.id) && p.element_type !== 1).sort((x, y) => score(y) - score(x));
     const restGk = squad.filter(p => !xiSet.has(p.id) && p.element_type === 1);
     const bench = [...restGk, ...restOut];
-    const xiSorted = [...bestXI.xi].sort((x, y) => score(y) - score(x) || (+y.ep_next || 0) - (+x.ep_next || 0));
-    const captain = xiSorted[0], vice = xiSorted[1];
+    const capScore = p => score(p) + (+p.points_per_game || 0) * 0.45;
+    const xiSorted = [...bestXI.xi].sort((x, y) => capScore(y) - capScore(x) || (+y.ep_next || 0) - (+x.ep_next || 0));
+    const captain = xiSorted[0];
+    const vice = xiSorted.find(p => p.element_type !== 1 && p !== captain) || xiSorted[1];
     const fxText = p => { const f = teamFx[p.team].fx; if (!f) return ''; const home = f.team_h === p.team; const opp = fresh.teams.find(t => t.id === (home ? f.team_a : f.team_h)); return (opp ? opp.short_name : '?') + (home ? ' (H)' : ' (A)'); };
     const ft = estimateFT(history);
     const teamName = entry.name || 'Your team';
     const mgr = ((entry.player_first_name || '') + ' ' + (entry.player_last_name || '')).trim();
     let html = `<div class="newscard"><div><b>${teamName}</b>${mgr ? ' — ' + mgr : ''}<br><span class="src">Gameweek ${targetGW} plan · Bank ${money(bank)} · About ${ft} free transfer${ft === 1 ? '' : 's'} · Squad value ${money((picksData.entry_history && picksData.entry_history.value) || 0)}</span></div></div>`;
     html += `<h2 style="margin-top:16px">✅ Suggested starting XI</h2>`;
-    html += squadHtml('Suggested XI — ', bestXI.xi, bestXI.xi.reduce((s, p) => s + p.now_cost, 0), score, fxText, bench);
+    html += squadHtml('Suggested XI', bestXI.xi, bestXI.xi.reduce((s, p) => s + p.now_cost, 0), score, fxText, bench);
     html += `<div class="newscard"><div>👑 <b>Captain: ${captain.web_name}</b> (${(fresh.teams.find(t => t.id === captain.team) || {}).short_name || ''}) vs ${fxText(captain)} — expected ${captain.ep_next} pts, form ${captain.form}<br>🛡️ <b>Vice-captain: ${vice.web_name}</b> — steps in if the captain does not play.</div></div>`;
     // Bench notes for notable omissions.
-    const benchNotes = bench.filter(p => p.element_type !== 1 && ((+p.form || 0) >= 4 || p.now_cost >= 65)).map(p => `<div>🪑 <b>${p.web_name}</b> benched — ${unavailable(p) ? 'he is a doubt/unavailable this week' : 'his fixture (' + fxText(p) + ', difficulty ' + teamFx[p.team].next + ') and numbers rate below the starters this week'}.</div>`).join('');
+    const benchNotes = bench.filter(p => p.element_type !== 1 && ((+p.form || 0) >= 4 || p.now_cost >= 65)).map(p => {
+      const reason = unavailable(p) ? 'he is a doubt/unavailable this week'
+        : teamFx[p.team].next >= 4 ? 'a hard fixture this week (' + fxText(p) + ', difficulty ' + teamFx[p.team].next + ')'
+        : (+p.form || 0) < 2.5 ? 'his form has dropped off (form ' + p.form + ')'
+        : 'his numbers rate just below the starters this week';
+      return `<div>🪑 <b>${p.web_name}</b> benched — ${reason}.</div>`;
+    }).join('');
     if (benchNotes) html += `<div class="newscard"><div>${benchNotes}</div></div>`;
     // Transfer engine.
     const clubCount = {}; for (const p of squad) clubCount[p.team] = (clubCount[p.team] || 0) + 1;
@@ -599,10 +607,15 @@ async function analyseTeam(id) {
     if (!moves.length) {
       html += '<div class="newscard"><div>✅ <b>No transfer needed this week.</b> No player you can afford clearly beats what you already own — keep your free transfer and let it roll to next week.</div></div>';
     } else {
-      html += moveCard(moves[0], '⭐ <b>Your free transfer this week:</b>');
-      const second = moves.find(mv => mv.outP !== moves[0].outP && mv.rep !== moves[0].rep && mv.gain >= 2.2);
-      if (second) html += moveCard(second, '⚠️ <b>Only if you want a −4 hit:</b> a second upgrade big enough to be worth it —');
-      if (ft > 1 && moves[1] && moves[1].outP !== moves[0].outP && moves[1].rep !== moves[0].rep) html += moveCard(moves[1], '⭐ <b>Your second free transfer (you have ' + ft + '):</b>');
+      const shown = new Set();
+      const freeCount = Math.min(ft, moves.length);
+      for (let i = 0; i < freeCount; i++) {
+        const mv = moves[i];
+        shown.add(mv.outP.id + '>' + mv.rep.id);
+        html += moveCard(mv, i === 0 ? '⭐ <b>Your free transfer this week:</b>' : '⭐ <b>Free transfer ' + (i + 1) + ' of ' + ft + ':</b>');
+      }
+      const hit = moves.find(mv => !shown.has(mv.outP.id + '>' + mv.rep.id) && mv.gain >= 2.2);
+      if (hit) html += moveCard(hit, '⚠️ <b>Only if you want a −4 hit:</b> one more upgrade big enough to be worth it —');
     }
     html += '<p class="note" style="text-align:left">Advice is calculated in your browser from the official FPL data — form, expected points, fixtures, minutes and availability. It suggests the plan; the transfers themselves are made in the official FPL app.</p>';
     out.innerHTML = html;

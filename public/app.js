@@ -433,7 +433,7 @@ async function renderTarget() {
     const fdr = fixtureDifficulty(all, gw, gw + 4);
     const posName = { 1: 'GK', 2: 'DEF', 3: 'MID', 4: 'FWD' };
     const ranked = [...fresh.teams].sort((x, y) => (fdr[x.id] || 3) - (fdr[y.id] || 3));
-    out.innerHTML = '<h2 style="margin-top:4px">🎯 Easiest fixture runs — GW' + gw + ' to GW' + (gw + 4) + '</h2>' + ranked.map((t, i) => {
+    out.innerHTML = '<h2 style="margin-top:4px">Easiest fixture runs — GW' + gw + ' to GW' + (gw + 4) + '</h2>' + ranked.map((t, i) => {
       const fx = all.filter(f => f.event >= gw && f.event <= gw + 4 && (f.team_h === t.id || f.team_a === t.id))
         .sort((x, y) => x.event - y.event).slice(0, 5)
         .map(f => {
@@ -1110,7 +1110,7 @@ const KU = {
   "h.benchlive": "✅ یەدەگە پشتڕاستکراوەکان— live",
   "h.fixtures": "📅 ئاستی سەختی یارییەکان — هەموو تیمەکان، هەموو هەفتەکانی داهاتوو",
   "h.table": "🏆 خشتەی ڕیزبەندی پرێمەرلیگ",
-  "h.target": "🎯 ئاسانترین یارییەکانی داهاتوو", "h.formtable": "🔥 خشتەی فۆرم — دوایین ٥ یاری",
+  "h.target": "ئاسانترین یارییەکانی داهاتوو", "h.formtable": "🔥 خشتەی فۆرم — دوایین ٥ یاری",
   "h.stats": "📊 ئاماری یاریزانان — باشترینەکانی وەرز",
   "h.prices": "💸 گۆڕانی نرخ و گواستنەوەکان",
   "h.totw": "🌟 تیمی هەفتە",

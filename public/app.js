@@ -971,7 +971,7 @@ $('#goLeague').onclick = async () => {
 
 // Tabs — the open tab is remembered (URL hash + localStorage), so refreshing the
 // browser keeps you on the same page instead of bouncing back to Live Points.
-const TABNAMES = ['live', 'games', 'picks', 'diff', 'target', 'swings', 'injuries', 'teamnews', 'coach', 'fixtures', 'table', 'planner', 'clean', 'stats', 'ban', 'prices', 'totw', 'statistico', 'leagues'];
+const TABNAMES = ['live', 'games', 'picks', 'diff', 'target', 'swings', 'injuries', 'teamnews', 'coach', 'fixtures', 'table', 'planner', 'clean', 'stats', 'ban', 'prices', 'totw', 'statistico', 'leagues', 'guide'];
 let currentTabName = 'live';
 async function openTab(name) {
   currentTabName = name;
@@ -1183,6 +1183,7 @@ const KU = {
   "nav.table": "خشتەی ڕیزبەندی",
   "nav.target": "ئامانجەکان",
   "nav.swings": "گۆڕانی یارییەکان",   "nav.planner": "چاودێری یارییە دووانەکان", "nav.clean": "پاکی گۆڵ",
+  "nav.guide": "ڕێبەری سەرەتاییەکان",
   "nav.stats": "ئامارەکان",
   "nav.prices": "گۆڕانی نرخەکان",
   "nav.totw": "تیمی هەفتە",
@@ -1204,6 +1205,7 @@ const KU = {
   "h.table": "🏆 خشتەی ڕیزبەندی پرێمەرلیگ",
   "h.target": "ئاسانترین یارییەکانی داهاتوو",
   "h.swings": "گۆڕانی ئاسانی و سەختی یارییەکان",   "h.planner": "چاودێری یارییە دووانەکان", "h.clean": "چاودێری پاکی گۆڵ",
+  "h.guide": "ڕێبەری سەرەتاییەکان — چۆنێتی یاریکردنی فانتاسی",
   "h.stats": "📊 ئاماری یاریزانان — باشترینەکانی وەرز",
   "h.prices": "💸 گۆڕانی نرخ و گواستنەوەکان",
   "h.totw": "🌟 تیمی هەفتە",

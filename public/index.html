@@ -202,6 +202,7 @@ footer{text-align:center;color:var(--muted);padding:24px;font-size:13px}
   <button data-tab="picks" data-i18n="nav.picks">Weekly Picks</button>
   <button data-tab="diff" data-i18n="nav.diff">FPL Hidden Gems</button>
   <button data-tab="target" data-i18n="nav.target">Teams to Target</button>
+  <button data-tab="swings" data-i18n="nav.swings">Fixture Swings</button>
   <button data-tab="planner" data-i18n="nav.planner">Double Gameweek Watch</button>
   <button data-tab="injuries" data-i18n="nav.injuries">Injuries &amp; News</button>
   <button data-tab="teamnews" data-i18n="nav.teamnews">Bench News</button>
@@ -256,6 +257,12 @@ footer{text-align:center;color:var(--muted);padding:24px;font-size:13px}
     <p style="margin:2px 0 8px"><span style="display:inline-block;background:#37003c;color:#fff;font-weight:700;padding:5px 11px;border-radius:999px;font-size:13px"><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:#00ff85;margin-right:7px;vertical-align:1px;animation:klfpPulse 1.2s infinite"></span>LIVE — updates automatically from the official feed</span></p>
     <p class="note" style="text-align:left">All 20 clubs ranked by the official difficulty of their <b>next 5 fixtures</b> — the teams at the top are the ones to buy players from, and each card names that club's best pick right now. Built <b>fully automatically</b> from the official FPL feed every time you open the page.</p>
     <div id="targetOut">Loading…</div>
+  </section>
+  <section id="tab-swings" hidden>
+    <h2 data-i18n="h.swings">Fixture Swings</h2>
+    <p style="margin:2px 0 8px"><span style="display:inline-block;background:#37003c;color:#fff;font-weight:700;padding:5px 11px;border-radius:999px;font-size:13px"><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:#00ff85;margin-right:7px;vertical-align:1px;animation:klfpPulse 1.2s infinite"></span>LIVE — updates automatically from the official feed</span></p>
+    <p class="note" style="text-align:left">Where the fixture difficulty <b>turns</b>: each club's next 3 matches compared with the 3 after them. A team turning easy is who to buy <i>before</i> the turn; a team turning hard is who to plan an exit for. Built <b>fully automatically</b> from the official fixtures every time you open the page.</p>
+    <div id="swingsOut">Loading…</div>
   </section>
   <section id="tab-planner" hidden>
     <h2 data-i18n="h.planner">Double Gameweek Watch</h2>

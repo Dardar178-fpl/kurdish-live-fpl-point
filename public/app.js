@@ -479,7 +479,7 @@ async function renderPlanner() {
       if (doubles.length) html += '<div class="newscard"><div>⚡ <b>Double gameweek:</b> ' + doubles.map(id => '<b>' + name(+id) + '</b> — ' + count[id].join(' + ')).join(' · ') + '</div></div>';
       if (blanks.length) html += '<div class="newscard"><div>🚫 <b>Blank gameweek:</b> ' + blanks.map(t => '<b>' + t.short_name + '</b>').join(', ') + ' — no match this week</div></div>';
     }
-    if (!any) html += '<div class="newscard"><div>✅ <b>No double or blank gameweeks are scheduled yet</b> between GW' + gw + ' and GW38 — every club plays exactly once a week in the league. Doubles and blanks appear when cup matches move league fixtures, usually in the second half of the season, and this page will show them automatically the moment they are announced.</div></div>';
+
     try {
       const eu = await (await fetch('/europe.json', { cache: 'no-store' })).json();
       const byGwEu = {};

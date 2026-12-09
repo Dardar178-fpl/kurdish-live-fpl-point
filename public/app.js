@@ -432,21 +432,27 @@ async function renderDiff() {
     const gw = firstOpenGW(all);
     const fdr = fixtureDifficulty(all, gw, gw + 2);
     const posName = { 1: 'GK', 2: 'DEF', 3: 'MID', 4: 'FWD' };
+    const returnsOk = e => {
+      const ga = e.goals_scored + e.assists;
+      if (e.element_type === 3 || e.element_type === 4) return ga >= 3;
+      if (e.element_type === 2) return ga + e.clean_sheets >= 4;
+      return e.clean_sheets >= 3;
+    };
     const gems = fresh.elements.filter(e => {
       const own = parseFloat(e.selected_by_percent);
-      return own < 10 && e.status !== 'i' && e.status !== 's' && e.status !== 'u'
+      return own < 5 && e.status !== 'i' && e.status !== 's' && e.status !== 'u'
         && (e.chance_of_playing_next_round == null || e.chance_of_playing_next_round >= 75)
-        && parseFloat(e.form) >= 4.0 && e.minutes >= 270;
+        && parseFloat(e.form) >= 4.0 && e.minutes >= 270 && returnsOk(e);
     }).map(e => {
       const form = parseFloat(e.form), ep = parseFloat(e.ep_next || 0), own = parseFloat(e.selected_by_percent);
       const ease = 6 - (fdr[e.team] || 3);
-      return { e, score: form * 2 + ep + ease * 1.5 + (10 - own) * 0.3 };
+      return { e, score: form * 2 + ep + ease * 1.5 + (5 - own) * 0.3 };
     }).sort((x, y) => y.score - x.score).slice(0, 12);
     if (!gems.length) { out.innerHTML = '<div class="newscard"><div>No hidden gems qualify right now — check back after the next matches.</div></div>'; return; }
     out.innerHTML = '<h2 style="margin-top:4px">💎 Top differentials for GW' + gw + '</h2>' + gems.map(({ e, score }) => {
       const t = fresh.teams.find(x => x.id === e.team);
       const avg = fdr[e.team] || 3;
-      return `<div class="newscard"><img class="face" src="${photoOf(e)}" alt="" loading="lazy" onerror="this.onerror=null;this.src='${shirtOf(e, fresh)}'"><div><div><b>${e.web_name}</b> <span class="src">${t ? t.short_name : ''} · ${posName[e.element_type]} · £${(e.now_cost / 10).toFixed(1)}m</span></div><div>📈 Form ${e.form} · 👥 Owned by only ${e.selected_by_percent}% · ⚽ Next: ${nextFixtureText(all, gw, e.team)}</div><div>Fixture run (next 3): <span class="flag d${Math.max(1, Math.min(5, Math.round(avg)))}">${avg.toFixed(1)}</span> · 💎 Gem score ${score.toFixed(1)}</div></div></div>`;
+      return `<div class="newscard"><img class="face" src="${photoOf(e)}" alt="" loading="lazy" onerror="this.onerror=null;this.src='${shirtOf(e, fresh)}'"><div><div><b>${e.web_name}</b> <span class="src">${t ? t.short_name : ''} · ${posName[e.element_type]} · £${(e.now_cost / 10).toFixed(1)}m</span></div><div>📈 Form ${e.form} · ⚽ ${e.goals_scored} goals · 🎯 ${e.assists} assists · 👥 Owned by only ${e.selected_by_percent}%</div><div>⚽ Next: ${nextFixtureText(all, gw, e.team)}</div><div>Fixture run (next 3): <span class="flag d${Math.max(1, Math.min(5, Math.round(avg)))}">${avg.toFixed(1)}</span> · 💎 Gem score ${score.toFixed(1)}</div></div></div>`;
     }).join('');
   } catch (e) { if (!out.dataset.done) out.innerHTML = '<div class="err">' + tt('err.retry') + '</div>'; }
   out.dataset.done = '1';

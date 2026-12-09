@@ -1166,6 +1166,7 @@ $('#goLeague').onclick = async () => {
 const TABNAMES = ['live', 'games', 'picks', 'myteam', 'diff', 'target', 'swings', 'injuries', 'teamnews', 'coach', 'fixtures', 'table', 'planner', 'clean', 'stats', 'ban', 'prices', 'totw', 'statistico', 'leagues', 'guide'];
 let currentTabName = 'live';
 async function openTab(name) {
+  if (name === 'myteam' && !MYTEAM_ENABLED) name = 'live';
   currentTabName = name;
   const b = document.querySelector(`nav button[data-tab="${name}"]`);
   if (!b) return;
@@ -1428,6 +1429,7 @@ const KU = {
 };
 let siteLang = 'en';
 const LANG_ENABLED = false; // Kurdish hidden for now (owner's choice) — all translations kept; set true to bring it back
+const MYTEAM_ENABLED = false; // My Team Assistant hidden for now (owner's choice, 2026-12-09) — all code kept; set true to bring it back
 function applyLang(lang) {
   siteLang = lang;
   if (document.documentElement) { document.documentElement.dir = lang === 'ku' ? 'rtl' : 'ltr'; document.documentElement.lang = lang === 'ku' ? 'ckb' : 'en'; }
@@ -1445,6 +1447,7 @@ function applyLang(lang) {
 }
 const langBtn = $('#langBtn');
 if (!LANG_ENABLED && langBtn) langBtn.hidden = true;
+if (!MYTEAM_ENABLED) { const mtBtn = document.querySelector('nav button[data-tab="myteam"]'); if (mtBtn) mtBtn.hidden = true; }
 if (langBtn) langBtn.addEventListener('click', () => {
   applyLang(siteLang === 'ku' ? 'en' : 'ku');
   if (typeof B !== 'undefined' && B) {

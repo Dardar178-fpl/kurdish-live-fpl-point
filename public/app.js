@@ -479,7 +479,21 @@ async function renderPlanner() {
       if (doubles.length) html += '<div class="newscard"><div>⚡ <b>Double gameweek:</b> ' + doubles.map(id => '<b>' + name(+id) + '</b> — ' + count[id].join(' + ')).join(' · ') + '</div></div>';
       if (blanks.length) html += '<div class="newscard"><div>🚫 <b>Blank gameweek:</b> ' + blanks.map(t => '<b>' + t.short_name + '</b>').join(', ') + ' — no match this week</div></div>';
     }
-    out.innerHTML = any ? html : '<div class="newscard"><div>✅ <b>No double or blank gameweeks are scheduled yet</b> between GW' + gw + ' and GW38 — every club plays exactly once a week. Doubles and blanks appear when cup matches move league fixtures, usually in the second half of the season. This page checks the official fixtures automatically, so the moment one is announced, it will appear here.</div></div>';
+    if (!any) html += '<div class="newscard"><div>✅ <b>No double or blank gameweeks are scheduled yet</b> between GW' + gw + ' and GW38 — every club plays exactly once a week in the league. Doubles and blanks appear when cup matches move league fixtures, usually in the second half of the season, and this page will show them automatically the moment they are announced.</div></div>';
+    try {
+      const eu = await (await fetch('/europe.json', { cache: 'no-store' })).json();
+      const byGwEu = {};
+      for (const it of (eu.items || [])) { if (it.gw >= gw) (byGwEu[it.gw] = byGwEu[it.gw] || []).push(it); }
+      const euGws = Object.keys(byGwEu).sort((x, y) => x - y);
+      if (euGws.length) {
+        html += '<h2 style="margin-top:20px">🏆 Also playing in Europe — rotation risk</h2><p class="note" style="text-align:left">These clubs have a European match in the midweek before that gameweek — tired legs and rotated line-ups are common, so their FPL stars carry extra bench risk that week.</p>';
+        for (const g of euGws) {
+          html += '<h2 style="margin-top:14px">Gameweek ' + g + '</h2>' + byGwEu[g].map(it => '<div class="newscard"><div>🏆 <b>' + it.team + '</b> — ' + (it.home ? 'vs ' : 'at ') + it.opp + ' · ' + it.comp + ' · ' + it.date + '</div></div>').join('');
+        }
+        html += '<p class="note" style="text-align:left">European league-phase fixtures, checked ' + (eu.updated || '') + '. Knockout-round fixtures will be added after the draws.</p>';
+      }
+    } catch (e) { /* europe.json optional */ }
+    out.innerHTML = html;
   } catch (e) { if (!out.dataset.done) out.innerHTML = '<div class="err">' + tt('err.retry') + '</div>'; }
   out.dataset.done = '1';
 }

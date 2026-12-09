@@ -552,6 +552,12 @@ async function analyseTeam(id) {
       if (euTeams.has((fresh.teams.find(t => t.id === p.team) || {}).name) && !(p.minutes >= 900 && p.starts >= 10)) s -= 0.3;
       return s;
     };
+    const tScore = p => {
+      if (unavailable(p)) return -50;
+      let s = (+p.ep_next || 0) * 0.7 + (+p.points_per_game || 0) * 0.8 + (+p.form || 0) * 0.5 + (3.2 - teamFx[p.team].next3) * 0.9;
+      if (p.minutes >= 900 && p.starts >= 10) s += 0.5; else if (p.minutes >= 450) s += 0.15; else if (p.minutes < 300) s -= 0.8;
+      return s;
+    };
     const byType = { 1: [], 2: [], 3: [], 4: [] };
     for (const p of squad) byType[p.element_type].push(p);
     for (const k of [1, 2, 3, 4]) byType[k].sort((x, y) => score(y) - score(x));
@@ -632,9 +638,20 @@ async function analyseTeam(id) {
       planState.bank += sellPrice(mv.outP) - mv.rep.now_cost;
       planState.clubs[mv.outP.team]--; planState.clubs[mv.rep.team] = (planState.clubs[mv.rep.team] || 0) + 1;
     }
+    for (const mv of plan) {
+      const chosenGain = tScore(mv.rep) - tScore(mv.outP);
+      let alt = null;
+      for (const other of squad) {
+        if (other.element_type !== mv.outP.element_type || other.id === mv.outP.id) continue;
+        if (plan.some(m2 => m2 !== mv && m2.outP.id === other.id)) continue;
+        const g = tScore(mv.rep) - tScore(other);
+        if (g >= 1.0 && g >= chosenGain - 1.0 && (!alt || g > alt.gain)) alt = { outP: other, gain: g };
+      }
+      mv.alt = alt;
+    }
     const hitMove = plan.length ? (() => { const mv = bestMove(); return (mv && mv.gain >= 2.2 && mv.outP.element_type !== 1) ? mv : null; })() : null;
     const whyOut = p => unavailable(p) ? 'injured, suspended or a strong doubt' : (p.minutes < 300 ? 'barely plays — just ' + p.minutes + ' minutes all season' : 'form ' + p.form + ' and a hard fixture (' + fxText(p) + ', difficulty ' + teamFx[p.team].next + ')');
-    const moveCard = (mv, label) => `<div class="newscard"><img class="face" src="${photoOf(mv.rep)}" onerror="this.onerror=null;this.src='${shirtOf(mv.rep)}'" alt=""><div><div>${label}</div><div>❌ <b>SELL ${mv.outP.web_name}</b> (${(fresh.teams.find(t => t.id === mv.outP.team) || {}).short_name || ''}) — ${whyOut(mv.outP)} · sells for ${money(sellPrice(mv.outP))}</div><div>✅ <b>BUY ${mv.rep.web_name}</b> (${(fresh.teams.find(t => t.id === mv.rep.team) || {}).short_name || ''}) — form ${mv.rep.form}, expected ${mv.rep.ep_next} pts, next: ${fxText(mv.rep)} (difficulty ${teamFx[mv.rep.team].next}) · costs ${money(mv.rep.now_cost)}</div></div></div>`;
+    const moveCard = (mv, label) => `<div class="newscard"><img class="face" src="${photoOf(mv.rep)}" onerror="this.onerror=null;this.src='${shirtOf(mv.rep)}'" alt=""><div><div>${label}</div><div>❌ <b>SELL ${mv.outP.web_name}</b> (${(fresh.teams.find(t => t.id === mv.outP.team) || {}).short_name || ''}) — ${whyOut(mv.outP)} · sells for ${money(sellPrice(mv.outP))}</div><div>✅ <b>BUY ${mv.rep.web_name}</b> (${(fresh.teams.find(t => t.id === mv.rep.team) || {}).short_name || ''}) — form ${mv.rep.form}, expected ${mv.rep.ep_next} pts, next: ${fxText(mv.rep)} (difficulty ${teamFx[mv.rep.team].next}) · costs ${money(mv.rep.now_cost)}</div>${mv.alt ? `<div>🔀 <b>Close alternative:</b> SELL ${mv.alt.outP.web_name} instead — over the next 3 weeks he rates almost as high to sell. Your call.</div>` : ''}</div></div>`;
     html += '<h2 style="margin-top:16px">🔁 Transfers</h2>';
     if (!plan.length) {
       html += '<div class="newscard"><div>✅ <b>No transfer needed this week.</b> No player you can afford clearly beats what you already own — keep your free transfer and let it roll to next week.</div></div>';

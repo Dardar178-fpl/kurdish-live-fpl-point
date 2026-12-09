@@ -915,6 +915,8 @@ async function openTab(name) {
   if (b.dataset.tab === 'teamnews') { try { await renderNewsFeed(); await renderBench(); } catch (e) { /* handled inside */ } newsTimer = setInterval(async () => { try { await renderNewsFeed(); } catch (e) { /* keep last render */ } try { await renderBench(); } catch (e) { /* handled inside */ } }, 30000); }
 }
 document.querySelectorAll('nav button').forEach(b => b.onclick = () => openTab(b.dataset.tab));
+// If a #tab link is followed while the site is already open, switch to that tab.
+window.addEventListener('hashchange', () => { const t = (location.hash || '').replace('#', ''); if (TABNAMES.includes(t) && t !== currentTabName) openTab(t); });
 // Clicking the site name/logo in the header goes Home (Live Points), no reload.
 const siteTitle = document.querySelector('header h1');
 if (siteTitle) { siteTitle.style.cursor = 'pointer'; siteTitle.title = 'Home'; siteTitle.addEventListener('click', () => { openTab('live'); window.scrollTo({ top: 0, behavior: 'smooth' }); }); }

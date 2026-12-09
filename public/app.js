@@ -486,6 +486,143 @@ async function renderSwings() {
   out.dataset.done = '1';
 }
 
+// ---------- My Team Assistant ----------
+function estimateFT(history) {
+  const chipGw = {};
+  for (const c of (history.chips || [])) chipGw[c.event] = c.name;
+  let ft = 1;
+  const weeks = [...(history.current || [])].sort((x, y) => x.event - y.event);
+  for (const w of weeks) {
+    const chip = chipGw[w.event];
+    let used = 0;
+    if (chip !== 'wildcard' && chip !== 'freehit') used = Math.max(0, (w.event_transfers || 0) - Math.floor((w.event_transfers_cost || 0) / 4));
+    ft = Math.min(5, Math.max(0, ft - used) + 1);
+  }
+  return ft;
+}
+
+async function analyseTeam(id) {
+  const out = $('#myteamOut');
+  out.innerHTML = '<p class="note" style="text-align:left">Reading your team…</p>';
+  try {
+    const fresh = B && B.elements ? B : await api('/api/bootstrap');
+    const all = await api('/api/fixtures-all');
+    const entry = await api('/api/entry/' + id);
+    const lastGW = entry.current_event;
+    const targetGW = firstOpenGW(all);
+    const [picksData, transfers, history] = await Promise.all([
+      api('/api/picks/' + id + '/' + lastGW),
+      api('/api/transfers/' + id).catch(() => []),
+      api('/api/history/' + id).catch(() => ({ current: [], chips: [] })),
+    ]);
+    // Current squad: last gameweek's picks, with this week's transfers applied.
+    let bank = (picksData.entry_history && picksData.entry_history.bank) || 0;
+    const squadIds = new Set(picksData.picks.map(p => p.element));
+    const boughtPrice = {};
+    for (const t of [...transfers].sort((x, y) => (x.time < y.time ? -1 : 1))) {
+      boughtPrice[t.element_in] = t.element_in_cost;
+      if (t.event === targetGW) {
+        squadIds.delete(t.element_out); squadIds.add(t.element_in);
+        bank += (t.element_out_cost || 0) - (t.element_in_cost || 0);
+      }
+    }
+    const el = eid => fresh.elements.find(e => e.id === eid);
+    const squad = [...squadIds].map(el).filter(Boolean);
+    if (squad.length < 11) throw new Error('squad not found');
+    const sellPrice = p => {
+      const buy = boughtPrice[p.id] != null ? boughtPrice[p.id] : (p.now_cost - (p.cost_change_start || 0));
+      return p.now_cost <= buy ? p.now_cost : buy + Math.floor((p.now_cost - buy) / 2);
+    };
+    // Fixture difficulty per team: next match, and average of next 3.
+    const teamFx = {};
+    for (const t of fresh.teams) {
+      const mine = all.filter(f => f.event >= targetGW && (f.team_h === t.id || f.team_a === t.id)).sort((x, y) => x.event - y.event);
+      const d = f => (f.team_h === t.id ? f.team_h_difficulty : f.team_a_difficulty);
+      teamFx[t.id] = { next: mine[0] ? d(mine[0]) : 3, next3: mine.slice(0, 3).length ? mine.slice(0, 3).reduce((s, f) => s + d(f), 0) / mine.slice(0, 3).length : 3, fx: mine[0] || null };
+    }
+    // European midweek before the target gameweek (rotation risk for non-nailed players).
+    let euTeams = new Set();
+    try { const eu = await (await fetch('/europe.json', { cache: 'no-store' })).json(); euTeams = new Set((eu.items || []).filter(it => it.gw === targetGW).map(it => it.team)); } catch (e) { /* optional */ }
+    const unavailable = p => p.status === 'i' || p.status === 's' || p.status === 'u' || (p.chance_of_playing_next_round != null && p.chance_of_playing_next_round <= 25);
+    const score = p => {
+      if (unavailable(p)) return -50;
+      let s = (+p.ep_next || 0) + (+p.form || 0) * 0.6 + (3.2 - teamFx[p.team].next) * 0.9 + (3.2 - teamFx[p.team].next3) * 0.4;
+      if (p.minutes >= 900 && p.starts >= 10) s += 0.5; else if (p.minutes >= 450) s += 0.15; else if (p.minutes < 300) s -= 0.8;
+      if (p.chance_of_playing_next_round === 50) s -= 1.5; else if (p.chance_of_playing_next_round === 75) s -= 0.5;
+      if (euTeams.has((fresh.teams.find(t => t.id === p.team) || {}).name) && !(p.minutes >= 900 && p.starts >= 10)) s -= 0.3;
+      return s;
+    };
+    const byType = { 1: [], 2: [], 3: [], 4: [] };
+    for (const p of squad) byType[p.element_type].push(p);
+    for (const k of [1, 2, 3, 4]) byType[k].sort((x, y) => score(y) - score(x));
+    let bestXI = null;
+    for (let d = 3; d <= 5; d++) for (let m = 2; m <= 5; m++) for (let f = 1; f <= 3; f++) {
+      if (d + m + f !== 10) continue;
+      const xi = [byType[1][0], ...byType[2].slice(0, d), ...byType[3].slice(0, m), ...byType[4].slice(0, f)];
+      if (xi.some(p => !p)) continue;
+      const total = xi.reduce((s, p) => s + score(p), 0);
+      if (!bestXI || total > bestXI.total) bestXI = { xi, total };
+    }
+    const xiSet = new Set(bestXI.xi.map(p => p.id));
+    const restOut = squad.filter(p => !xiSet.has(p.id) && p.element_type !== 1).sort((x, y) => score(y) - score(x));
+    const restGk = squad.filter(p => !xiSet.has(p.id) && p.element_type === 1);
+    const bench = [...restGk, ...restOut];
+    const xiSorted = [...bestXI.xi].sort((x, y) => score(y) - score(x) || (+y.ep_next || 0) - (+x.ep_next || 0));
+    const captain = xiSorted[0], vice = xiSorted[1];
+    const fxText = p => { const f = teamFx[p.team].fx; if (!f) return ''; const home = f.team_h === p.team; const opp = fresh.teams.find(t => t.id === (home ? f.team_a : f.team_h)); return (opp ? opp.short_name : '?') + (home ? ' (H)' : ' (A)'); };
+    const ft = estimateFT(history);
+    const teamName = entry.name || 'Your team';
+    const mgr = ((entry.player_first_name || '') + ' ' + (entry.player_last_name || '')).trim();
+    let html = `<div class="newscard"><div><b>${teamName}</b>${mgr ? ' — ' + mgr : ''}<br><span class="src">Gameweek ${targetGW} plan · Bank ${money(bank)} · About ${ft} free transfer${ft === 1 ? '' : 's'} · Squad value ${money((picksData.entry_history && picksData.entry_history.value) || 0)}</span></div></div>`;
+    html += `<h2 style="margin-top:16px">✅ Suggested starting XI</h2>`;
+    html += squadHtml('Suggested XI — ', bestXI.xi, bestXI.xi.reduce((s, p) => s + p.now_cost, 0), score, fxText, bench);
+    html += `<div class="newscard"><div>👑 <b>Captain: ${captain.web_name}</b> (${(fresh.teams.find(t => t.id === captain.team) || {}).short_name || ''}) vs ${fxText(captain)} — expected ${captain.ep_next} pts, form ${captain.form}<br>🛡️ <b>Vice-captain: ${vice.web_name}</b> — steps in if the captain does not play.</div></div>`;
+    // Bench notes for notable omissions.
+    const benchNotes = bench.filter(p => p.element_type !== 1 && ((+p.form || 0) >= 4 || p.now_cost >= 65)).map(p => `<div>🪑 <b>${p.web_name}</b> benched — ${unavailable(p) ? 'he is a doubt/unavailable this week' : 'his fixture (' + fxText(p) + ', difficulty ' + teamFx[p.team].next + ') and numbers rate below the starters this week'}.</div>`).join('');
+    if (benchNotes) html += `<div class="newscard"><div>${benchNotes}</div></div>`;
+    // Transfer engine.
+    const clubCount = {}; for (const p of squad) clubCount[p.team] = (clubCount[p.team] || 0) + 1;
+    const moves = [];
+    for (const outP of squad) {
+      const budget = sellPrice(outP) + bank;
+      const rep = fresh.elements.filter(e => e.element_type === outP.element_type && !squadIds.has(e.id) && !unavailable(e) && e.now_cost <= budget && ((clubCount[e.team] || 0) - (e.team === outP.team ? 1 : 0)) < 3)
+        .sort((x, y) => score(y) - score(x))[0];
+      if (!rep) continue;
+      const gain = score(rep) - score(outP);
+      const mustSell = unavailable(outP);
+      if (gain >= 1.0 || (mustSell && gain > -0.5)) moves.push({ outP, rep, gain, mustSell });
+    }
+    moves.sort((x, y) => (y.mustSell - x.mustSell) || (y.gain - x.gain));
+    const whyOut = p => unavailable(p) ? 'injured, suspended or a strong doubt' : (p.minutes < 300 ? 'barely plays — just ' + p.minutes + ' minutes all season' : 'form ' + p.form + ' and a hard fixture (' + fxText(p) + ', difficulty ' + teamFx[p.team].next + ')');
+    const moveCard = (mv, label) => `<div class="newscard"><img class="face" src="${photoOf(mv.rep)}" onerror="this.onerror=null;this.src='${shirtOf(mv.rep)}'" alt=""><div><div>${label}</div><div>❌ <b>SELL ${mv.outP.web_name}</b> (${(fresh.teams.find(t => t.id === mv.outP.team) || {}).short_name || ''}) — ${whyOut(mv.outP)} · sells for ${money(sellPrice(mv.outP))}</div><div>✅ <b>BUY ${mv.rep.web_name}</b> (${(fresh.teams.find(t => t.id === mv.rep.team) || {}).short_name || ''}) — form ${mv.rep.form}, expected ${mv.rep.ep_next} pts, next: ${fxText(mv.rep)} (difficulty ${teamFx[mv.rep.team].next}) · costs ${money(mv.rep.now_cost)}</div></div></div>`;
+    html += '<h2 style="margin-top:16px">🔁 Transfers</h2>';
+    if (!moves.length) {
+      html += '<div class="newscard"><div>✅ <b>No transfer needed this week.</b> No player you can afford clearly beats what you already own — keep your free transfer and let it roll to next week.</div></div>';
+    } else {
+      html += moveCard(moves[0], '⭐ <b>Your free transfer this week:</b>');
+      const second = moves.find(mv => mv.outP !== moves[0].outP && mv.rep !== moves[0].rep && mv.gain >= 2.2);
+      if (second) html += moveCard(second, '⚠️ <b>Only if you want a −4 hit:</b> a second upgrade big enough to be worth it —');
+      if (ft > 1 && moves[1] && moves[1].outP !== moves[0].outP && moves[1].rep !== moves[0].rep) html += moveCard(moves[1], '⭐ <b>Your second free transfer (you have ' + ft + '):</b>');
+    }
+    html += '<p class="note" style="text-align:left">Advice is calculated in your browser from the official FPL data — form, expected points, fixtures, minutes and availability. It suggests the plan; the transfers themselves are made in the official FPL app.</p>';
+    out.innerHTML = html;
+    try { localStorage.setItem('klfp-myteam-id', String(id)); } catch (e) { /* private mode */ }
+  } catch (e) {
+    out.innerHTML = '<div class="err">Could not load that team — check the Team ID and try again. Your ID is the number in your FPL team page link.</div>';
+  }
+}
+
+async function renderMyTeam() {
+  const btn = $('#teamGo');
+  if (btn && !btn.dataset.bound) {
+    btn.dataset.bound = '1';
+    btn.onclick = () => { const v = ($('#teamIdInput').value || '').trim(); if (v) analyseTeam(v); };
+    let saved = '';
+    try { saved = localStorage.getItem('klfp-myteam-id') || ''; } catch (e) { /* private mode */ }
+    if (saved) { $('#teamIdInput').value = saved; analyseTeam(saved); }
+  }
+}
+
 async function renderPlanner() {
   const out = $('#plannerOut'); if (!out) return;
   try {
@@ -971,7 +1108,7 @@ $('#goLeague').onclick = async () => {
 
 // Tabs — the open tab is remembered (URL hash + localStorage), so refreshing the
 // browser keeps you on the same page instead of bouncing back to Live Points.
-const TABNAMES = ['live', 'games', 'picks', 'diff', 'target', 'swings', 'injuries', 'teamnews', 'coach', 'fixtures', 'table', 'planner', 'clean', 'stats', 'ban', 'prices', 'totw', 'statistico', 'leagues', 'guide'];
+const TABNAMES = ['live', 'games', 'picks', 'myteam', 'diff', 'target', 'swings', 'injuries', 'teamnews', 'coach', 'fixtures', 'table', 'planner', 'clean', 'stats', 'ban', 'prices', 'totw', 'statistico', 'leagues', 'guide'];
 let currentTabName = 'live';
 async function openTab(name) {
   currentTabName = name;
@@ -996,6 +1133,7 @@ async function openTab(name) {
   if (b.dataset.tab === 'table') { try { await renderTable(); } catch (e) { /* handled inside */ } tableTimer = setInterval(renderTable, LIVE_REFRESH_MS); }
   if (b.dataset.tab === 'clean') { try { await renderClean(); } catch (e) { /* handled inside */ } }
   if (b.dataset.tab === 'stats') { try { await renderStats(); } catch (e) { /* handled inside */ } statsTimer = setInterval(renderStats, LIVE_REFRESH_MS); }
+  if (b.dataset.tab === 'myteam') { try { await renderMyTeam(); } catch (e) { /* handled inside */ } }
   if (b.dataset.tab === 'diff') { try { await renderDiff(); } catch (e) { /* handled inside */ } }
   if (b.dataset.tab === 'target') { try { await renderTarget(); } catch (e) { /* handled inside */ } }
   if (b.dataset.tab === 'swings') { try { await renderSwings(); } catch (e) { /* handled inside */ } }
@@ -1183,6 +1321,7 @@ const KU = {
   "nav.table": "خشتەی ڕیزبەندی",
   "nav.target": "ئامانجەکان",
   "nav.swings": "گۆڕانی یارییەکان",   "nav.planner": "چاودێری یارییە دووانەکان", "nav.clean": "پاکی گۆڵ",
+  "nav.myteam": "یارمەتیدەری تیمەکەم",
   "nav.guide": "ڕێبەری سەرەتاییەکان",
   "nav.stats": "ئامارەکان",
   "nav.prices": "گۆڕانی نرخەکان",
@@ -1205,6 +1344,7 @@ const KU = {
   "h.table": "🏆 خشتەی ڕیزبەندی پرێمەرلیگ",
   "h.target": "ئاسانترین یارییەکانی داهاتوو",
   "h.swings": "گۆڕانی ئاسانی و سەختی یارییەکان",   "h.planner": "چاودێری یارییە دووانەکان", "h.clean": "چاودێری پاکی گۆڵ",
+  "h.myteam": "یارمەتیدەری تیمەکەم",
   "h.guide": "ڕێبەری سەرەتاییەکان — چۆنێتی یاریکردنی فانتاسی",
   "h.stats": "📊 ئاماری یاریزانان — باشترینەکانی وەرز",
   "h.prices": "💸 گۆڕانی نرخ و گواستنەوەکان",

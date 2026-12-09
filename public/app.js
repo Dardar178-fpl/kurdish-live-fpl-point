@@ -449,7 +449,7 @@ async function renderDiff() {
       return { e, score: form * 2 + ep + ease * 1.5 + (5 - own) * 0.3 };
     }).sort((x, y) => y.score - x.score).slice(0, 12);
     if (!gems.length) { out.innerHTML = '<div class="newscard"><div>No hidden gems qualify right now — check back after the next matches.</div></div>'; return; }
-    out.innerHTML = '<h2 style="margin-top:4px">💎 Top differentials for GW' + gw + '</h2>' + gems.map(({ e, score }) => {
+    out.innerHTML = '<h2 style="margin-top:4px">💎 Top hidden gems for GW' + gw + '</h2>' + gems.map(({ e, score }) => {
       const t = fresh.teams.find(x => x.id === e.team);
       const avg = fdr[e.team] || 3;
       return `<div class="newscard"><img class="face" src="${photoOf(e)}" alt="" loading="lazy" onerror="this.onerror=null;this.src='${shirtOf(e, fresh)}'"><div><div><b>${e.web_name}</b> <span class="src">${t ? t.short_name : ''} · ${posName[e.element_type]} · £${(e.now_cost / 10).toFixed(1)}m</span></div><div>📈 Form ${e.form} · ⚽ ${e.goals_scored} goals · 🎯 ${e.assists} assists · 👥 Owned by only ${e.selected_by_percent}%</div><div>⚽ Next: ${nextFixtureText(all, gw, e.team)}</div><div>Fixture run (next 3): <span class="flag d${Math.max(1, Math.min(5, Math.round(avg)))}">${avg.toFixed(1)}</span> · 💎 Gem score ${score.toFixed(1)}</div></div></div>`;
@@ -1017,7 +1017,7 @@ const KU = {
   "nav.live": "خاڵی یاریزانان",
   "nav.coach": "هەواڵی ڕاهێنەران", "h.coach": "🎙️ هەواڵی ڕاهێنەران — هەواڵی کۆنگرە ڕۆژنامەوانییەکان",
   "nav.ban": "مەترسیی ڕاگرتن", "h.ban": "🟨 یاریزانان نزیک لە ڕاگرتن",
-  "nav.diff": "جیاوازەکان", "h.diff": "💎 گەوهەرە شاراوەکان",
+  "nav.diff": "گەوهەرە شاراوەکان", "h.diff": "💎 گەوهەرە شاراوەکان",
   "nav.games": "پەخشی یاریەکان",
   "nav.picks": "هەڵبژاردەکانی هەفتە",
   "nav.injuries": "هەواڵی پێکانی یاریزانان",

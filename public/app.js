@@ -207,8 +207,8 @@ function fixtureDifficulty(allFixtures, gwFrom, gwTo) {
   const sum = {}, cnt = {};
   for (const f of allFixtures) {
     if (!f.event || f.event < gwFrom || f.event > gwTo) continue;
-    sum[f.team_h] = (sum[f.team_h] || 0) + f.team_a_difficulty; cnt[f.team_h] = (cnt[f.team_h] || 0) + 1;
-    sum[f.team_a] = (sum[f.team_a] || 0) + f.team_h_difficulty; cnt[f.team_a] = (cnt[f.team_a] || 0) + 1;
+    sum[f.team_h] = (sum[f.team_h] || 0) + f.team_h_difficulty; cnt[f.team_h] = (cnt[f.team_h] || 0) + 1;
+    sum[f.team_a] = (sum[f.team_a] || 0) + f.team_a_difficulty; cnt[f.team_a] = (cnt[f.team_a] || 0) + 1;
   }
   const out = {}; for (const t in sum) out[t] = sum[t] / cnt[t];
   return out;
@@ -439,7 +439,7 @@ async function renderTarget() {
         .map(f => {
           const home = f.team_h === t.id;
           const opp = fresh.teams.find(x => x.id === (home ? f.team_a : f.team_h));
-          const d = home ? f.team_a_difficulty : f.team_h_difficulty;
+          const d = home ? f.team_h_difficulty : f.team_a_difficulty;
           return `<span class="flag d${d}">${opp ? opp.short_name : '?'} (${home ? 'H' : 'A'})</span>`;
         }).join(' ');
       const best = fresh.elements.filter(e => e.team === t.id && e.status !== 'i' && e.status !== 's' && e.status !== 'u' && e.minutes >= 200)

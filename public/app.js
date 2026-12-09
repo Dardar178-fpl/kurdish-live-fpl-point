@@ -51,7 +51,7 @@ function tickStage() {
   let line;
   if (stageTick.stage === 'final') line = diff > 0 ? tt('p.deadlineIn') + fmtRem(diff) : '';
   else line = diff > 0 ? tt('p.finalIn') + fmtRem(diff) : tt('p.finalToday');
-  el.innerHTML = '<span style="display:inline-block;background:#37003c;color:#fff;font-weight:700;padding:6px 12px;border-radius:999px;font-size:14px"><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:#00ff85;margin-right:7px;vertical-align:1px;animation:klfpPulse 1.2s infinite"></span>' + badge + '</span>' + (line ? ' <span style="font-weight:600">⏳ ' + line + '</span>' : '');
+  el.innerHTML = '<div style="display:flex;flex-direction:column;align-items:flex-start;gap:8px"><span style="display:inline-block;background:#37003c;color:#fff;font-weight:700;padding:6px 12px;border-radius:999px;font-size:14px;white-space:nowrap"><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:#00ff85;margin-right:7px;vertical-align:1px;animation:klfpPulse 1.2s infinite"></span>' + badge + '</span>' + (line ? '<span style="display:inline-block;background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.22);color:#fff;font-weight:600;padding:6px 12px;border-radius:999px;font-size:13.5px;white-space:nowrap;max-width:100%;box-sizing:border-box">⏳ ' + line + '</span>' : '') + '</div>';
 }
 function fmtRem(diff) {
   const d = Math.floor(diff / 86400); diff -= d * 86400;
@@ -864,7 +864,7 @@ const STR = {
   'err.games': ['Live games could not load right now — retrying…', 'یارییە زیندووەکان نەتوانران باربکرێن — هەوڵدەدرێتەوە…'],
   'p.deadline': [' — deadline ', ' — کۆتا ڕۆژ '],
   'p.stageEarly': ['Early Suggestion', '🌱 پێشنیاری سەرەتا'], 'p.stageFinal': ['✅ Final Suggestion', '✅ پێشنیاری کۆتایی'],
-  'p.finalIn': ['Final update suggestion in ', 'پێشنیاری کۆتایی لە ماوەی '], 'p.finalToday': ['Final update suggestion is being prepared today', 'پێشنیاری کۆتایی ئەمڕۆ ئامادە دەکرێت'],
+  'p.finalIn': ['Final update in ', 'پێشنیاری کۆتایی لە ماوەی '], 'p.finalToday': ['Final update is being prepared today', 'پێشنیاری کۆتایی ئەمڕۆ ئامادە دەکرێت'],
   'p.deadlineIn': ['Deadline in ', 'کۆتا ڕۆژ لە ماوەی '],
   'p.nextdl': [' (next deadline)', ' (کۆتا ڕۆژی داهاتوو)'],
   'p.caps': ['👑 Best Captain Options — GW', '👑 باشترین هەڵبژاردەکانی کاپتن — GW'],

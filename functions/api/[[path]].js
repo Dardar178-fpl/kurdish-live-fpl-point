@@ -43,6 +43,9 @@ export async function onRequest(context) {
     if (seg[0] === 'fixtures' && seg[1]) return out(200, await fpl(`/fixtures/?event=${seg[1]}`));
     if (seg[0] === 'live' && seg[1]) return out(200, await fpl(`/event/${seg[1]}/live/`));
     if (seg[0] === 'entry' && seg[1]) return out(200, await fpl(`/entry/${seg[1]}/`));
+    if (seg[0] === 'picks' && seg[1] && seg[2]) return out(200, await fpl(`/entry/${seg[1]}/event/${seg[2]}/picks/`));
+    if (seg[0] === 'transfers' && seg[1]) return out(200, await fpl(`/entry/${seg[1]}/transfers/`));
+    if (seg[0] === 'history' && seg[1]) return out(200, await fpl(`/entry/${seg[1]}/history/`));
     if (seg[0] === 'league' && seg[1]) return out(200, await fpl(`/leagues-classic/${seg[1]}/standings/`));
     if (seg[0] === 'statistico' && seg[1]) return out(200, await statistico(seg[1]));
     return out(404, { error: 'unknown route', path });

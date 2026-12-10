@@ -8,9 +8,9 @@ const shirt = p => `https://fantasy.premierleague.com/dist/img/shirts/shirt_${pl
 const shirtOf = p => `https://fantasy.premierleague.com/dist/img/shirts/shirt_${p.team_code}${p.element_type === 1 ? '_1' : ''}-66.png`;
 const shirtImg = p => `<img class="pimg" style="flex:none" src="${shirtOf(p)}" alt="">`;
 // Players whose official photo still shows the old club's kit after a transfer:
-// use a current-club photo instead until the photo library catches up.
-const PHOTO_OVERRIDE = { 244850: 'https://img.chelseafc.com/image/upload/f_auto,c_fill,g_face,w_440,h_560,q_90/restricted/2026/Morgan%20Rogers/DAZ_9276.jpg' }; // Rogers — PL photo still in Aston Villa kit; Chelsea club photo (2026-12-10)
-const photoOf = p => PHOTO_OVERRIDE[p.code] || `https://resources.premierleague.com/premierleague/photos/players/110x140/p${p.code}.png`;
+// show their current club shirt instead until the photo library catches up.
+const PHOTO_SHIRT_ONLY = new Set([244850]); // Rogers — photo still in Aston Villa kit, now at Chelsea (owner chose shirt-only, 2026-12-10)
+const photoOf = p => PHOTO_SHIRT_ONLY.has(p.code) ? shirtOf(p) : `https://resources.premierleague.com/premierleague/photos/players/110x140/p${p.code}.png`;
 const money = v => '<bdi>£' + (v / 10).toFixed(1) + 'm</bdi>';
 const iso = s => '\u2066' + s + '\u2069';
 

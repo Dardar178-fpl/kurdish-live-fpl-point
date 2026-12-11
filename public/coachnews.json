@@ -1,7 +1,124 @@
 {
  "gameweek": 15,
- "updated": "",
- "items": [],
+ "updated": "2026-12-11",
+ "items": [
+  {
+   "club": "Spurs",
+   "coach": "Roberto De Zerbi",
+   "text": "Tel is available again. Van de Ven, Maddison and Tonali missed training but are all available, and Udogie is working well. Odobert and Xavi are still recovering from knee injuries, while Sávio and Mudryk remain unavailable. De Zerbi wants Kulusevski to experience a full match soon.",
+   "players": [
+    "Tel",
+    "Van de Ven",
+    "Maddison",
+    "Tonali",
+    "Udogie",
+    "Odobert",
+    "Xavi",
+    "Sávio",
+    "Mudryk",
+    "Kulusevski"
+   ]
+  },
+  {
+   "club": "Newcastle",
+   "coach": "Matthias Jaissle",
+   "text": "Livramento is sidelined with a hamstring injury, though it does not look too serious, and Dedić is suspended. Jaouen remains out. Wissa has returned to group training after flu and is available if he has no setback; Fernandez-Pardo is not yet fully fit.",
+   "players": [
+    "Livramento",
+    "Dedić",
+    "Jaouen",
+    "Wissa",
+    "Fernandez-Pardo"
+   ]
+  },
+  {
+   "club": "Hull City",
+   "coach": "Sergej Jakirovic",
+   "text": "McBurnie is available again after suspension. Stroud is expected to miss the festive period, and Iroegbunam, Targett, Matazo and Morita are also sidelined. Gelhardt could return to full training on Saturday and be in contention.",
+   "players": [
+    "McBurnie",
+    "Stroud",
+    "Iroegbunam",
+    "Targett",
+    "Matazo",
+    "Morita",
+    "Gelhardt"
+   ]
+  },
+  {
+   "club": "Brighton",
+   "coach": "Fabian Hurzeler",
+   "text": "Dunk remains out, along with Mitoma, Ferguson, Yohanna and Yalcouyé. Tzimas is building fitness with the under-21s and O'Riley is training again. On Groß, Hurzeler said a rest will come at some point but stressed the value of his experience in the core group.",
+   "players": [
+    "Dunk",
+    "Mitoma",
+    "Ferguson",
+    "Yohanna",
+    "Yalcouyé",
+    "Tzimas",
+    "O'Riley",
+    "Groß"
+   ]
+  },
+  {
+   "club": "Bournemouth",
+   "coach": "Marco Rose",
+   "text": "No new concerns from the weekend, with Tóth.A, Sanchez and J.Araujo the longer-term absentees. Rose said rotation is needed through the busy schedule and that the minutes of Silva, Hill and Smith are being managed carefully.",
+   "players": [
+    "Tóth.A",
+    "Sanchez",
+    "J.Araujo",
+    "Silva",
+    "Hill",
+    "Smith"
+   ]
+  },
+  {
+   "club": "Sunderland",
+   "coach": "Regis Le Bris",
+   "text": "Brobbey, Diarra, E.Le Fée, Xhaka, Mundle and Ballard were still out in midweek, but Le Bris did not rule out some returns for the weekend and hinted there might be good news.",
+   "players": [
+    "Brobbey",
+    "Diarra",
+    "E.Le Fée",
+    "Xhaka",
+    "Mundle",
+    "Ballard"
+   ]
+  },
+  {
+   "club": "Crystal Palace",
+   "coach": "Thomas Frank",
+   "text": "Mitchell still has a minor knee issue and was not ready in midweek. Tomiyasu travelled and is available for selection. Sarr and Chadi Riad remain out.",
+   "players": [
+    "Mitchell",
+    "Tomiyasu",
+    "Sarr",
+    "Chadi Riad"
+   ]
+  },
+  {
+   "club": "Liverpool",
+   "coach": "Andoni Iraola",
+   "text": "Virgil missed the midweek European game with a swollen knee; Iraola hopes he will be fit for Leeds but said they must see how he evolves. Gakpo returned off the bench in midweek, Gravenberch remains sidelined, and Barcola and Mac Allister are suspended for the league game.",
+   "players": [
+    "Virgil",
+    "Gakpo",
+    "Gravenberch",
+    "Barcola",
+    "Mac Allister"
+   ]
+  },
+  {
+   "club": "Arsenal",
+   "coach": "Mikel Arteta",
+   "text": "Zubimendi has done part of team training but is not fit enough to be involved yet. Saka remains out.",
+   "players": [
+    "Zubimendi",
+    "Saka"
+   ]
+  }
+ ],
  "lastWeek": {
   "gameweek": 14,
   "items": [

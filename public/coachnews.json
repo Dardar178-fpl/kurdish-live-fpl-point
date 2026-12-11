@@ -76,14 +76,16 @@
   {
    "club": "Sunderland",
    "coach": "Regis Le Bris",
-   "text": "Brobbey, Diarra, E.Le Fée, Xhaka, Mundle and Ballard were still out in midweek, but Le Bris did not rule out some returns for the weekend and hinted there might be good news.",
+   "text": "Brobbey and Diarra are back in full training and Brobbey should be okay to play. Reinildo should be fine, Sadiki will be assessed after being forced off in midweek, and Xhaka, Mundle and Ballard remain out, with Meunier suspended.",
    "players": [
     "Brobbey",
     "Diarra",
-    "E.Le Fée",
+    "Reinildo",
+    "Sadiki",
     "Xhaka",
     "Mundle",
-    "Ballard"
+    "Ballard",
+    "Meunier"
    ]
   },
   {
@@ -100,22 +102,78 @@
   {
    "club": "Liverpool",
    "coach": "Andoni Iraola",
-   "text": "Virgil missed the midweek European game with a swollen knee; Iraola hopes he will be fit for Leeds but said they must see how he evolves. Gakpo returned off the bench in midweek, Gravenberch remains sidelined, and Barcola and Mac Allister are suspended for the league game.",
+   "text": "Virgil did not train on Thursday and Iraola says it is day to day with his knee discomfort, so he is a doubt for Leeds. Gravenberch and Ekitiké remain out, Barcola and Mac Allister are suspended, Gakpo is back after featuring in midweek, and Gomez is ready to go again.",
    "players": [
     "Virgil",
-    "Gakpo",
     "Gravenberch",
+    "Ekitiké",
     "Barcola",
-    "Mac Allister"
+    "Mac Allister",
+    "Gakpo",
+    "Gomez"
    ]
   },
   {
    "club": "Arsenal",
    "coach": "Mikel Arteta",
-   "text": "Zubimendi has done part of team training but is not fit enough to be involved yet. Saka remains out.",
+   "text": "Zubimendi is back in team training and in contention, with a final session to assess the squad. Saka is still out but only 7-10 days from rejoining training.",
    "players": [
     "Zubimendi",
     "Saka"
+   ]
+  },
+  {
+   "club": "Leeds",
+   "coach": "Daniel Farke",
+   "text": "Okafor is out for three weeks with an adductor strain, and Aaronson needs surgery on a mid-foot fracture and faces around three months out. James is joining the final training session and could make the squad, and Farke is optimistic Stach and Nmecha will be available.",
+   "players": [
+    "Okafor",
+    "Aaronson",
+    "James",
+    "Stach",
+    "Nmecha"
+   ]
+  },
+  {
+   "club": "Chelsea",
+   "coach": "Xabi Alonso",
+   "text": "Lacroix is back fit and in the squad. João Pedro needs at least another week, and James, Hato and Anselmino remain out, with James and Hato still a few weeks away. Fofana and Welbeck are fine.",
+   "players": [
+    "Lacroix",
+    "João Pedro",
+    "James",
+    "Hato",
+    "Anselmino",
+    "Fofana",
+    "Welbeck"
+   ]
+  },
+  {
+   "club": "Fulham",
+   "coach": "Alvaro Arbeloa",
+   "text": "King is out for around six weeks and Sessegnon for around eight, while Larsson misses this gameweek and next. Smith Rowe, Bobb and Lecomte are also sidelined and Bassey is suspended, but Andersen is back.",
+   "players": [
+    "King",
+    "Sessegnon",
+    "Larsson",
+    "Smith Rowe",
+    "Bobb",
+    "Lecomte",
+    "Bassey",
+    "Andersen"
+   ]
+  },
+  {
+   "club": "Brentford",
+   "coach": "Keith Andrews",
+   "text": "No new concerns from the last league game, though Schuster picked up a knock in midweek. Hickey, Collins, Henry and Wilson remain sidelined, and Furo has trained this week.",
+   "players": [
+    "Schuster",
+    "Hickey",
+    "Collins",
+    "Henry",
+    "Wilson",
+    "Furo"
    ]
   }
  ],

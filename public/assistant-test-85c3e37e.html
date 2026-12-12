@@ -48,6 +48,13 @@ header.top .sub{color:var(--muted);font-size:13px;margin-top:2px}
 .searchres button{display:flex;gap:10px;align-items:center;width:100%;text-align:left;background:#1b0b2e;border:1px solid var(--line);color:#fff;border-radius:12px;padding:8px 10px;margin:6px 0;cursor:pointer;font-size:16px;min-height:56px}
 .searchres button img{width:36px;height:45px;object-fit:cover;object-position:top;border-radius:6px;background:#232a47;flex:none}
 .searchres .meta{color:var(--muted);font-size:13px}
+.pickgroup h4{margin:14px 0 4px;font-size:13px;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+.pickrow{display:flex;gap:12px;align-items:center;width:100%;text-align:left;background:#1b0b2e;border:1px solid var(--line);color:#fff;border-radius:14px;padding:8px 12px;margin:6px 0;cursor:pointer;font-size:16.5px;min-height:68px}
+.pickrow img.face{width:44px;height:55px;object-fit:cover;object-position:top;border-radius:8px;background:#232a47;flex:none}
+.pickrow .meta{color:var(--muted);font-size:13.5px}
+.pickrow .tick{margin-left:auto;font-size:20px;color:var(--green);font-weight:900;visibility:hidden;flex:none}
+.pickrow.selected{border:2px solid var(--green);background:#123d24}
+.pickrow.selected .tick{visibility:visible}
 .chosenbuy{margin-top:10px;font-size:16px}
 .addbtn{margin-top:14px;font-size:17px;font-weight:800;padding:15px 18px;border-radius:12px;border:0;background:var(--green);color:#06351c;cursor:pointer;width:100%;min-height:56px}
 .adderr{color:#ff8fa3;font-size:14px;margin-top:8px;line-height:1.5}
@@ -680,10 +687,12 @@ const MTA = (() => {
 
     // Transfers the user already made (hidden by FPL until the deadline).
     const posLabel = { 1: 'Goalkeepers', 2: 'Defenders', 3: 'Midfielders', 4: 'Forwards' };
-    const soldOptions = [1, 2, 3, 4].map(k => {
-      const opts = model.squad.filter(p => p.element_type === k)
-        .map(p => `<option value="${p.id}">${esc(p.web_name)} (${club(p)}) · sells for ${money(model.sellPrice(p))}</option>`).join('');
-      return opts ? `<optgroup label="${posLabel[k]}">${opts}</optgroup>` : '';
+    const soldPicker = [1, 2, 3, 4].map(k => {
+      const rows = model.squad.filter(p => p.element_type === k)
+        .map(p => `<button type="button" class="pickrow" data-sold="${p.id}">${face(p)}
+          <span><b>${esc(p.web_name)}</b><br><span class="meta">${club(p)} · sells for ${money(model.sellPrice(p))}</span></span>
+          <span class="tick">✓</span></button>`).join('');
+      return rows ? `<div class="pickgroup"><h4>${posLabel[k]}</h4>${rows}</div>` : '';
     }).join('');
     html += `<div class="card" id="manualCard">
       ${model.manualApplied.map((mv, i) => `<div class="manualmove">${face(mv.outP)}<span class="arrow">→</span>${face(mv.inP)}
@@ -696,8 +705,8 @@ const MTA = (() => {
       <button class="bigbtn" id="toggleAdd" type="button">＋ I already made a transfer</button>
       <div class="addform" id="addFormWrap" hidden>
         <div class="note">FPL hides this week's transfers until the deadline. Add yours here and your whole plan will include it.</div>
-        <label for="soldSel">1 · Who did you sell?</label>
-        <select id="soldSel"><option value="">Pick from your squad…</option>${soldOptions}</select>
+        <label>1 · Who did you sell? Tap him:</label>
+        <div id="soldPicker">${soldPicker}</div>
         <label for="buySearch">2 · Who did you buy?</label>
         <input type="text" id="buySearch" autocomplete="off" placeholder="First pick who you sold" disabled>
         <div class="searchres" id="buyResults"></div>
@@ -856,8 +865,9 @@ if (typeof document !== 'undefined' && document.querySelector('#teamGo')) {
     }
   };
   const wireManual = (id, model) => {
-    const soldSel = document.querySelector('#soldSel');
-    if (!soldSel) return;
+    const soldPicker = document.querySelector('#soldPicker');
+    if (!soldPicker) return;
+    let chosenSoldId = null;
     const toggleAdd = document.querySelector('#toggleAdd');
     const addFormWrap = document.querySelector('#addFormWrap');
     if (toggleAdd && addFormWrap) toggleAdd.onclick = () => {
@@ -890,16 +900,21 @@ if (typeof document !== 'undefined' && document.querySelector('#teamGo')) {
         if (w) removeMove(w.outP.id, w.inP.id);
       };
     });
-    soldSel.onchange = () => {
-      chosenBuy = null; buySearch.value = ''; buyResults.innerHTML = '';
-      buyChosen.innerHTML = ''; addErr.textContent = '';
-      buySearch.disabled = !soldSel.value;
-      buySearch.placeholder = soldSel.value ? 'Search his name…' : 'First pick who you sold';
-      if (soldSel.value) buySearch.focus();
-    };
+    soldPicker.querySelectorAll('[data-sold]').forEach(btn => {
+      btn.onclick = () => {
+        chosenSoldId = +btn.getAttribute('data-sold');
+        soldPicker.querySelectorAll('[data-sold]').forEach(b =>
+          b.classList.toggle('selected', b === btn));
+        chosenBuy = null; buySearch.value = ''; buyResults.innerHTML = '';
+        buyChosen.innerHTML = ''; addErr.textContent = '';
+        buySearch.disabled = false;
+        buySearch.placeholder = 'Search his name…';
+        buySearch.focus();
+      };
+    });
     buySearch.oninput = () => {
       chosenBuy = null; buyChosen.innerHTML = '';
-      const sold = model.squad.find(p => p.id === +soldSel.value);
+      const sold = model.squad.find(p => p.id === chosenSoldId);
       const q = buySearch.value.trim().toLowerCase();
       if (!sold || q.length < 2) { buyResults.innerHTML = ''; return; }
       const squadIds = new Set(model.squad.map(p => p.id));
@@ -909,7 +924,7 @@ if (typeof document !== 'undefined' && document.querySelector('#teamGo')) {
         .sort((x, y) => (y.total_points || 0) - (x.total_points || 0))
         .slice(0, 12);
       buyResults.innerHTML = matches.length
-        ? matches.map(e => '<button type="button" data-buy="' + e.id + '"><img src="' + photo(e) + '" alt="">'
+        ? matches.map(e => '<button type="button" data-buy="' + e.id + '"><img src="' + photo(e) + '" alt="" onerror="this.onerror=null;this.src=\'https://fantasy.premierleague.com/dist/img/shirts/shirt_' + e.team_code + (e.element_type === 1 ? '_1' : '') + '-66.png\'">'
           + '<span><b>' + escHtml(e.web_name) + '</b> <span class="meta">' + escHtml(teamShort(e.team))
           + ' · £' + (e.now_cost / 10).toFixed(1) + 'm</span></span></button>').join('')
         : '<div class="note">No player found with that name in this position.</div>';
@@ -925,7 +940,7 @@ if (typeof document !== 'undefined' && document.querySelector('#teamGo')) {
       });
     };
     document.querySelector('#addManualBtn').onclick = () => {
-      const sold = model.squad.find(p => p.id === +soldSel.value);
+      const sold = model.squad.find(p => p.id === chosenSoldId);
       if (!sold) { addErr.textContent = 'First pick who you sold.'; return; }
       if (!chosenBuy) { addErr.textContent = 'Now search and tap who you bought.'; return; }
       const counts = {};

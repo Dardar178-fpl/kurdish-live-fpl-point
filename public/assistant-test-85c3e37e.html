@@ -1096,7 +1096,8 @@ const MTA = (() => {
     // or quiet form). It is an alternative road, honestly framed as higher
     // risk / higher reward — never the safest move, and never forced: if
     // nobody genuinely qualifies, the section simply does not appear.
-    // Hidden in live mode, like every other suggestion.
+    // Shown on this hidden test page even while a gameweek is live
+    // (owner, 2026-12-12: "show all just in test page").
     // Owner's ranking order (2026-12-12): "first go with strong team
     // players after go down" — among qualified differentials, players from
     // strong teams rank first, weaker-team picks follow. Team strength is
@@ -1112,7 +1113,7 @@ const MTA = (() => {
     // Dewsbury-Hall (Everton, base 7.07) surfaces; every other place keeps
     // the 7.5 floor.
     const differentials = [];
-    if (!isLiveNow) {
+    {
       const mainBuyIds = new Set([
         ...plan.map(mv => mv.rep.id),
         ...plan.flatMap(mv => (mv.altBuys || []).map(a => a.rep.id)),
@@ -1405,15 +1406,14 @@ const MTA = (() => {
     const club = p => esc(model.teamOf(p).short_name || '');
     const pred = p => model.predicted(p).toFixed(1);
 
-    // ---- LIVE MODE (owner's rule): current gameweek in progress -> live
-    // points only. No next-gameweek setup, captain options, transfer roads
-    // or manual-transfer card until every fixture has finished. ----
+    let html = '';
+    // ---- LIVE MODE on this hidden test page (owner's final word,
+    // 2026-12-12: "Nah show all just in test page"): live points on top,
+    // then ALL next-gameweek suggestions below — best setup, captain
+    // options, transfer roads, Be different, manual card — labelled
+    // early/test while the current gameweek is still live. ----
     if (model.liveMode) {
       const gw = model.liveGW;
-      const nextLine = gw < 38
-        ? 'Gameweek ' + gw + ' is live — suggestions for Gameweek ' + (gw + 1)
-          + ' open when this gameweek finishes.'
-        : 'Gameweek ' + gw + ' is live.';
       let h = `<div class="card">
         <div class="teamname">${esc(model.teamName)}</div>
         <div class="sumline">🔴 <b>Gameweek ${gw} is live</b></div>
@@ -1440,10 +1440,9 @@ const MTA = (() => {
         h += `<div class="card"><h2>🔴 Live — Gameweek ${gw}</h2>
           <p class="hint">Live points are loading — this page refreshes by itself every minute.</p></div>`;
       }
-      h += `<div class="card"><div class="note" style="font-size:16px;text-align:center">${esc(nextLine)}</div></div>`;
-      return h;
+      if (gw >= 38) return h;
+      html = h + `<div class="card"><div class="note" style="font-size:16px;text-align:center">🧪 <b>Early test suggestions</b> — Gameweek ${gw} is still live, so these Gameweek ${gw + 1} suggestions are for testing and can still change.</div></div>`;
     }
-
     // One short plain reason for a captain card.
     const capShort = p => {
       const full = model.captainWhy(p);
@@ -1497,7 +1496,7 @@ const MTA = (() => {
     const dlText = dl ? dl.toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' })
       + ' · ' + dl.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '';
     const made = model.madeThisWeek + model.manualApplied.length;
-    let html = `<div class="card">
+    html += `<div class="card">
       <div class="teamname">${esc(model.teamName)}</div>
       <div class="sumline">Gameweek ${model.planGW} · Bank <b>${money(model.bank)}</b> ·
       <b>${model.ftLeft} free transfer${model.ftLeft === 1 ? '' : 's'} left</b></div>
@@ -1552,7 +1551,7 @@ const MTA = (() => {
       </div>
     </div>`;
 
-    if (model.live) {
+    if (model.live && !model.liveMode) {
       html += `<div class="card"><h2>${model.live.isLive
         ? '🔴 Live — Gameweek ' + model.live.gw
         : 'Last gameweek (GW' + model.live.gw + ')'}</h2>
@@ -1656,7 +1655,7 @@ const MTA = (() => {
     html += `</div>`;
 
     // "Be different" differentials: alternative roads only, higher risk /
-    // higher reward. Planning mode only — live mode returned earlier.
+    // higher reward. Shown on the test page even while live.
     if (model.differentials && model.differentials.length) {
       const spare = model.ftLeft - model.plan.length;
       const costLine = spare > 0
@@ -1713,10 +1712,26 @@ if (typeof document !== 'undefined' && document.querySelector('#teamGo')) {
   let lastLiveMode = false;
   const scheduleLiveRefresh = (id, isLive) => {
     if (liveTimer) { clearTimeout(liveTimer); liveTimer = null; }
-    // While the gameweek is live, refresh quietly every minute; the first
-    // refresh after the last fixture finishes flips the page back to
-    // planning mode by itself (no manual reload needed).
+    // While the gameweek is live, refresh quietly every minute so live
+    // points (and the early test suggestions below them) stay current.
     if (isLive) liveTimer = setTimeout(() => run(id, true), 60000);
+  };
+  const paint = (id, model) => {
+    lastLiveMode = !!model.liveMode;
+    out.innerHTML = MTA.render(model)
+      + '<div style="text-align:center;margin-top:14px"><button class="linkbtn" id="refreshBtn" type="button">'
+      + (model.liveMode ? '↻ Refresh live points' : '↻ Refresh my plan') + '</button></div>';
+    scheduleLiveRefresh(id, model.liveMode);
+    try { localStorage.setItem('klfp-myteam-id', String(id)); } catch (e) { /* private mode */ }
+    savedNote.innerHTML = 'Saved on this phone — your plan loads by itself next time. '
+      + '<button class="linkbtn" id="forgetBtn" type="button">Use a different team</button>';
+    document.querySelector('#refreshBtn').onclick = () => run(id);
+    document.querySelector('#forgetBtn').onclick = () => {
+      scheduleLiveRefresh(id, false); lastLiveMode = false;
+      try { localStorage.removeItem('klfp-myteam-id'); } catch (e) { /* private mode */ }
+      input.value = ''; out.innerHTML = ''; savedNote.textContent = ''; input.focus();
+    };
+    wireManual(id, model);
   };
   const run = async (id, silent) => {
     const scrollY = window.scrollY;
@@ -1730,22 +1745,8 @@ if (typeof document !== 'undefined' && document.querySelector('#teamGo')) {
         ...model.manualWarnings.map(w => ({ gw: model.planGW, out: w.outP.id, in: w.inP.id })),
       ];
       saveManual(id, kept);
-      lastLiveMode = !!model.liveMode;
-      out.innerHTML = MTA.render(model)
-        + '<div style="text-align:center;margin-top:14px"><button class="linkbtn" id="refreshBtn" type="button">'
-        + (model.liveMode ? '↻ Refresh live points' : '↻ Refresh my plan') + '</button></div>';
-      scheduleLiveRefresh(id, model.liveMode);
+      paint(id, model);
       if (scrollY) window.scrollTo(0, scrollY);
-      try { localStorage.setItem('klfp-myteam-id', String(id)); } catch (e) { /* private mode */ }
-      savedNote.innerHTML = 'Saved on this phone — your plan loads by itself next time. '
-        + '<button class="linkbtn" id="forgetBtn" type="button">Use a different team</button>';
-      document.querySelector('#refreshBtn').onclick = () => run(id);
-      document.querySelector('#forgetBtn').onclick = () => {
-        scheduleLiveRefresh(id, false); lastLiveMode = false;
-        try { localStorage.removeItem('klfp-myteam-id'); } catch (e) { /* private mode */ }
-        input.value = ''; out.innerHTML = ''; savedNote.textContent = ''; input.focus();
-      };
-      wireManual(id, model);
     } catch (e) {
       if (silent && lastLiveMode) { scheduleLiveRefresh(id, true); return; }
       out.innerHTML = '<div class="err">Could not load that team — check the Team ID and try again. '

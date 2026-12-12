@@ -33,10 +33,12 @@ header.top .sub{color:var(--muted);font-size:13px;margin-top:2px}
 .deadline{color:var(--muted);font-size:13.5px;margin-top:4px}
 .livepts{font-size:44px;font-weight:900;color:var(--green);line-height:1.1}
 .bigbtn{width:100%;font-size:17px;font-weight:800;padding:15px 16px;border-radius:14px;border:2px dashed #00ff8588;background:#00ff8514;color:#fff;cursor:pointer;min-height:56px;margin-top:6px}
-.manualmove{display:flex;gap:8px;align-items:center;background:#1b0b2e;border:1px solid var(--line);border-radius:14px;padding:10px;margin:10px 0}
+.manualmove{display:flex;flex-wrap:wrap;gap:10px;align-items:center;background:#1b0b2e;border:1px solid var(--line);border-radius:14px;padding:12px;margin:10px 0}
+.manualmove .mmphotos{display:flex;gap:8px;align-items:center;flex:none}
 .manualmove img.face{width:46px;height:58px;object-fit:cover;object-position:top;border-radius:8px;background:#232a47;flex:none}
 .manualmove .arrow{font-size:20px;color:var(--green);font-weight:900;flex:none}
-.manualmove .who{flex:1;min-width:0;font-size:15.5px;line-height:1.4}
+.manualmove .who{flex:1 1 150px;min-width:150px;font-size:15.5px;line-height:1.45;overflow-wrap:anywhere}
+.manualmove .removebtn{margin-left:auto}
 .manualmove .hit{color:var(--gold);font-weight:700;font-size:13.5px}
 .removebtn{background:none;border:1px solid #ff5c7a;color:#ff8fa3;font-size:14px;font-weight:700;border-radius:10px;padding:10px 12px;cursor:pointer;flex:none;min-height:44px}
 .warnline{background:#5c4a12;border:1px solid var(--gold);border-radius:12px;padding:11px 12px;margin:10px 0;font-size:14px;line-height:1.5}
@@ -589,10 +591,19 @@ const MTA = (() => {
       return bits.join(' · ');
     };
 
-    // ---- Live points for the gameweek being played, if it has started ----
+    // ---- Points card: "Live" ONLY for the current gameweek once its
+    // deadline has passed and it is not finished. Before the next deadline,
+    // entry.current_event is still last week — its finished points must be
+    // labelled honestly as last gameweek, never with a red Live dot. ----
     let live = null;
     const liveGW = entry.current_event;
-    if (liveGW && all.some(f => f.event === liveGW && f.started)) {
+    const liveEv = bootstrap.events.find(e => e.id === liveGW);
+    const liveFx = all.filter(f => f.event === liveGW);
+    const liveDeadlinePassed = !!(liveEv && now > new Date(liveEv.deadline_time).getTime());
+    const liveAllFinished = liveFx.length > 0
+      && liveFx.every(f => f.finished || f.finished_provisional);
+    const isLiveNow = liveDeadlinePassed && !liveAllFinished;
+    if (liveGW && (isLiveNow || liveFx.some(f => f.started))) {
       const [livePicks, liveData] = await Promise.all([
         opt('/api/picks/' + id + '/' + liveGW), opt('/api/live/' + liveGW),
       ]);
@@ -608,7 +619,7 @@ const MTA = (() => {
             isCaptain: !!pk.is_captain, position: pk.position });
         }
         rows.sort((x, y) => x.position - y.position);
-        live = { gw: liveGW, total, rows };
+        live = { gw: liveGW, total, rows, isLive: isLiveNow };
       }
     }
 
@@ -695,7 +706,7 @@ const MTA = (() => {
       return rows ? `<div class="pickgroup"><h4>${posLabel[k]}</h4>${rows}</div>` : '';
     }).join('');
     html += `<div class="card" id="manualCard">
-      ${model.manualApplied.map((mv, i) => `<div class="manualmove">${face(mv.outP)}<span class="arrow">→</span>${face(mv.inP)}
+      ${model.manualApplied.map((mv, i) => `<div class="manualmove"><span class="mmphotos">${face(mv.outP)}<span class="arrow">→</span>${face(mv.inP)}</span>
         <div class="who">You already did:<br><b>${esc(mv.outP.web_name)} → ${esc(mv.inP.web_name)}</b>${mv.isHit ? '<br><span class="hit">−4 hit — no free transfers left</span>' : ''}</div>
         <button class="removebtn" type="button" data-remove-manual="${i}">Remove</button></div>`).join('')}
       ${model.manualCleared.length ? `<div class="note">✅ Your added transfer${model.manualCleared.length > 1 ? 's now show' : ' now shows'} in the official data, so the manual cop${model.manualCleared.length > 1 ? 'ies were' : 'y was'} removed — nothing is counted twice.</div>` : ''}
@@ -717,9 +728,13 @@ const MTA = (() => {
     </div>`;
 
     if (model.live) {
-      html += `<div class="card"><h2>🔴 Live — Gameweek ${model.live.gw}</h2>
+      html += `<div class="card"><h2>${model.live.isLive
+        ? '🔴 Live — Gameweek ' + model.live.gw
+        : 'Last gameweek (GW' + model.live.gw + ')'}</h2>
         <div class="livepts">${model.live.total} pts</div>
-        <p class="hint">Captain counted. Before auto-subs and final bonus.</p>
+        <p class="hint">${model.live.isLive
+          ? 'Captain counted. Before auto-subs and final bonus.'
+          : 'Captain counted. Auto-subs may change the official total.'}</p>
         <details class="why"><summary>Player by player</summary>
         ${model.live.rows.filter(r => r.mult > 0).map(r =>
           `<div class="prowline">${face(r.p)}<div class="who"><b>${esc(r.p.web_name)}${r.isCaptain ? ' (C)' : ''}</b>

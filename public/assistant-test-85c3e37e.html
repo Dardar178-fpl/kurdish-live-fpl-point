@@ -192,7 +192,10 @@ footer{color:var(--muted);font-size:12.5px;line-height:1.6;margin-top:22px;text-
    lower — his Everton example) is guaranteed a place in the shortlist
    even if his team is only mid-strength, labelled "easy games coming".
    That reserved place prefers an attacking player (MID/FWD) over a
-   defender/goalkeeper — his Everton man was always an attacker.
+   defender/goalkeeper — his Everton man was always an attacker. It may
+   also admit that one attacking easy-games candidate at a lower 6.5
+   base-score floor (all hard criteria still apply) when he misses the
+   general 7.5 quality floor; no other shortlist place gets the exception.
    Owner's club-concentration rule (2026-12-12): never stack a third
    player from a club he already holds two from — if that club blanks,
    three of his players fail together. Every buy suggestion (main roads,
@@ -1028,6 +1031,11 @@ const MTA = (() => {
     // base score BEFORE the bonus, so team strength can never qualify a
     // player who did not earn his place, nor lift a clearly poor pick over
     // a much better differential (max swing 2.0, about 1.6 predicted pts).
+    // Sole exception: the one reserved easy-games place may admit the best
+    // attacking (MID/FWD) easy-run candidate at base score >= 6.5, provided
+    // he passes every hard criterion with no club-stack risk. That is how
+    // Dewsbury-Hall (Everton, base 7.07) surfaces; every other place keeps
+    // the 7.5 floor.
     const differentials = [];
     if (!isLiveNow) {
       const mainBuyIds = new Set([
@@ -1108,7 +1116,7 @@ const MTA = (() => {
         .sort((x, y) => ((x.thirdFromClub + x.doubleDefence)
             - (y.thirdFromClub + y.doubleDefence))
           || (y.sellerScore - x.sellerScore))[0] || null;
-      const candidates = bootstrap.elements
+      const allCandidates = bootstrap.elements
         .filter(p => !squadIds.has(p.id) && !mainBuyIds.has(p.id) && !manualSoldIds.has(p.id)
           && ownPct(p) < 10
           && p.minutes >= 700 && p.starts >= 8
@@ -1142,10 +1150,13 @@ const MTA = (() => {
             diffScore: baseDiffScore + bonus };
         })
         .filter(Boolean)
-        // Quality floor on the BASE score: strong-team bonus ranks the
-        // qualified candidates, it never qualifies anyone by itself.
-        .filter(c => c.baseDiffScore >= 7.5)
         .sort((x, y) => y.diffScore - x.diffScore);
+      // Quality floor on the BASE score: strong-team bonus ranks the
+      // qualified candidates, it never qualifies anyone by itself. The
+      // general shortlist pool keeps the 7.5 floor; allCandidates is kept
+      // only so the single reserved easy-games place below can apply its
+      // 6.5 attacking-player exception.
+      const candidates = allCandidates.filter(c => c.baseDiffScore >= 7.5);
       // Club-stack rules: third-from-club and double-defence
       // differentials are excluded entirely while any other qualified
       // differential exists. Only when nobody cleaner qualifies may one
@@ -1184,20 +1195,29 @@ const MTA = (() => {
       // The reserved easy-games place prefers an ATTACKING player
       // (MID/FWD) over a defender/goalkeeper (owner, 2026-12-12: "U
       // still didn't found Everton!" — his Everton example was always an
-      // attacker with easy games, Dewsbury-Hall, not a defender). Pool is
-      // already sorted by diffScore, so within each position group the
-      // best-scored candidate wins; DEF/GK only if no attacker qualifies.
-      const bestEasy = pool.find(c => c.easyRun && c.rep.element_type >= 3)
+      // attacker with easy games, Dewsbury-Hall, not a defender). This one
+      // place may admit that attacker at base score >= 6.5 even below the
+      // general 7.5 floor, but only with zero club-stack risk and every
+      // hard criterion already passed above. Candidates are sorted by
+      // diffScore, so the best-scored such attacker wins; DEF/GK easy-run
+      // candidates still need the full 7.5 floor via the general pool.
+      const bestEasy = allCandidates.find(c => c.easyRun
+          && c.rep.element_type >= 3 && c.baseDiffScore >= 6.5
+          && stackRisks(c) === 0)
         || pool.find(c => c.easyRun);
       if (bestEasy && !chosen.some(x => x.rep.id === bestEasy.rep.id)) {
         if (chosen.length < SHORTLIST_MAX && !clubUsed(bestEasy)) {
           chosen.push(bestEasy);
         } else {
-          // Swap him in for the lowest-ranked non-easy option — preferring
-          // one from his own club, so club diversity still holds.
+          // Swap him in, keeping club diversity: if his club is already in
+          // the shortlist (e.g. an easy-games defender from the same club),
+          // he takes that place — the attacking easy-games pick replaces
+          // the defender, never sits beside him as a second option from
+          // one club. Otherwise he replaces the lowest-ranked non-easy
+          // option.
           let swapIdx = -1;
           for (let i = chosen.length - 1; i >= 0; i--) {
-            if (!chosen[i].easyRun && chosen[i].rep.team === bestEasy.rep.team) { swapIdx = i; break; }
+            if (chosen[i].rep.team === bestEasy.rep.team) { swapIdx = i; break; }
           }
           if (swapIdx < 0) {
             for (let i = chosen.length - 1; i >= 0; i--) {
@@ -1229,7 +1249,10 @@ const MTA = (() => {
             : 'quiet form';
         const strongTeam = c.teamStrength >= 3.5;
         differentials.push({
-          outP, rep, diffScore: c.diffScore, easyRun: !!c.easyRun,
+          outP, rep, diffScore: c.diffScore, baseDiffScore: c.baseDiffScore,
+          easyFloorException: !!(c.easyRun && c.rep.element_type >= 3
+            && c.baseDiffScore < 7.5),
+          easyRun: !!c.easyRun,
           label: c.easyRun ? '🌟 Be different — easy games coming'
             : strongTeam ? '🌟 Be different — strong-team differential'
             : '🌟 Be different — our differential pick',

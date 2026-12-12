@@ -204,6 +204,20 @@ footer{color:var(--muted);font-size:12.5px;line-height:1.6;margin-top:22px;text-
    Ownership is NOT a criterion (owner, 2026-12-12: "just delete that part
    under 10% owned"): no ownership filter and no rarity ranking bonus —
    ownership % is shown on cards as information only.
+   Combination comparison (owner, 2026-12-12: "suggest one good attack or
+   defensive or midfielder with one defender but check if they can clean
+   sheet or not", refined same day: "see if better having attacks and one
+   defender or attacker and midfield or midfielder with defenders"): NO
+   fixed position mix is forced. The system compares combinations of
+   qualified candidates (attackers + one defender vs attacker + midfield
+   vs midfielders + defenders, etc.) and keeps the combination with the
+   best overall quality. A defender's quality includes his clean-sheet
+   chance (next-fixture difficulty, his team's clean sheets this season,
+   his own clean-sheet rate, predicted points), so a defender is included
+   only when that chance makes the combination better; any defender
+   suggested has passed the clean-sheet check and his card states it with
+   real numbers. A defender with a hard next game and a poor clean-sheet
+   record is not suggested at all.
    Owner's club-concentration rule (2026-12-12): never stack a third
    player from a club he already holds two from — if that club blanks,
    three of his players fail together. Every buy suggestion (main roads,
@@ -1118,6 +1132,7 @@ const MTA = (() => {
     // Dewsbury-Hall (Everton, base 7.07) surfaces; every other place keeps
     // the 7.5 floor.
     const differentials = [];
+    let differentialCombo = null;
     {
       const mainBuyIds = new Set([
         ...plan.map(mv => mv.rep.id),
@@ -1141,6 +1156,42 @@ const MTA = (() => {
       const ownText = p => (Math.round(ownPct(p) * 10) / 10).toString().replace(/\.0$/, '') + '%';
       const xgi90 = p => (+p.expected_goal_involvements || 0) / Math.max(1, (p.minutes || 0) / 90);
       const csRate = p => (p.clean_sheets || 0) / Math.max(1, p.starts || 0);
+      // Team clean sheets this season from finished fixtures, for the
+      // defender clean-sheet check (owner, 2026-12-12).
+      const teamCleanSheets = {};
+      for (const t of bootstrap.teams) teamCleanSheets[t.id] = { cleanSheets: 0, matches: 0 };
+      for (const f of all) {
+        if (!(f.finished || f.finished_provisional)) continue;
+        if (f.team_h_score == null || f.team_a_score == null) continue;
+        const home = teamCleanSheets[f.team_h], away = teamCleanSheets[f.team_a];
+        if (home) { home.matches++; if (f.team_a_score === 0) home.cleanSheets++; }
+        if (away) { away.matches++; if (f.team_h_score === 0) away.cleanSheets++; }
+      }
+      const cleanSheetCheck = p => {
+        if (p.element_type !== 2) return null;
+        const nextFx = teamFx[p.team].list[0] || null;
+        const nextDiff = teamFx[p.team].next;
+        const teamStats = teamCleanSheets[p.team] || { cleanSheets: 0, matches: 0 };
+        const teamRate = teamStats.cleanSheets / Math.max(1, teamStats.matches);
+        const playerRate = csRate(p);
+        // Realistic unless a hard next game meets a poor clean-sheet record.
+        const realistic = !(nextDiff >= 4 && teamRate < 0.25 && playerRate < 0.25);
+        const score = (4 - nextDiff) + (3 - teamFx[p.team].next3) * 0.5
+          + teamRate * 3 + playerRate * 1.5 + predicted(p) * 0.35;
+        return { opponent: nextFx ? nextFx.opp : '?', home: !!(nextFx && nextFx.home),
+          difficulty: nextDiff, teamCleanSheets: teamStats.cleanSheets,
+          teamMatches: teamStats.matches, teamRate,
+          playerCleanSheets: p.clean_sheets || 0, playerStarts: p.starts || 0,
+          playerRate, realistic, score };
+      };
+      const cleanSheetText = c => c.cleanSheet
+        ? 'clean-sheet chance: ' + c.cleanSheet.opponent
+          + (c.cleanSheet.home ? ' (H)' : ' (A)')
+          + ', difficulty ' + c.cleanSheet.difficulty
+          + ' — his team kept ' + c.cleanSheet.teamCleanSheets + ' clean sheets in '
+          + c.cleanSheet.teamMatches + ' matches; he has '
+          + c.cleanSheet.playerCleanSheets + ' in ' + c.cleanSheet.playerStarts + ' starts'
+        : '';
       const underlyingOk = p => p.element_type >= 3 ? xgi90(p) >= 0.30
         : p.element_type === 2 ? (xgi90(p) >= 0.12 || csRate(p) >= 0.25)
         : csRate(p) >= 0.25;
@@ -1223,6 +1274,7 @@ const MTA = (() => {
           const easyRun = (fx3.length >= 2 && fx3[0].diff <= 2 && fx3[1].diff <= 2)
             || teamFx[p.team].next3 <= 2.3;
           return { rep: p, outP: seller.outP, baseDiffScore, easyRun,
+            cleanSheet: cleanSheetCheck(p),
             thirdFromClub: seller.thirdFromClub,
             doubleDefence: seller.doubleDefence,
             doubleDefenceWarning: seller.doubleDefenceWarning,
@@ -1319,12 +1371,145 @@ const MTA = (() => {
       // from the best easy pick's club gets the same reserved-place
       // treatment (base >= 6.5, zero club-stack risk, all hard criteria),
       // up to the two-per-club limit, never three.
+      let pairEasy = null;
       if (bestEasy) {
-        const pairEasy = allCandidates.find(c => c.rep.id !== bestEasy.rep.id
+        pairEasy = allCandidates.find(c => c.rep.id !== bestEasy.rep.id
           && c.rep.team === bestEasy.rep.team && c.easyRun
           && c.rep.element_type >= 3 && c.baseDiffScore >= 6.5
           && stackRisks(c) === 0);
         insertEasy(pairEasy);
+      }
+      // Combination comparison (owner, 2026-12-12, refined same day):
+      // do NOT force a fixed position mix. Compare combinations of
+      // qualified candidates — attackers + one defender vs attacker +
+      // midfield vs midfielders + defenders, every pattern — and keep
+      // the combination with the best overall quality. Quality is the
+      // differential score (predicted points, form, underlying numbers,
+      // fixture run, seller sense, strong-team bonus); a defender also
+      // earns clean-sheet value, so he is included only when his
+      // clean-sheet chance makes the combination better. Defenders who
+      // fail the clean-sheet check (hard next game, poor record) are
+      // excluded from the comparison entirely. The easy-games pair is
+      // preserved, at most two options per club, up to five options.
+      // Combination quality is led by predicted points (the options are
+      // alternatives, so a repeated seller bonus must not inflate a
+      // defender-heavy mix): predicted + form + underlying numbers +
+      // fixture ease + strong-team bonus + a defender's clean-sheet
+      // value, with only a small nod to seller sense.
+      const comboScore = c => predicted(c.rep) * 1.7
+        + (+c.rep.form || 0) * 0.25
+        + underlyingScore(c.rep) * 2
+        + (3 - teamFx[c.rep.team].next) * 0.35
+        + (3 - teamFx[c.rep.team].next3) * 0.35
+        + c.teamStrengthBonus * 0.6
+        + (c.cleanSheet ? c.cleanSheet.score * 0.35 : 0)
+;
+      const protectedEasy = [bestEasy, pairEasy].filter(Boolean)
+        .filter((c, i, arr) => arr.findIndex(x => x.rep.id === c.rep.id) === i);
+      const universeMap = new Map();
+      for (const c of [...pool, ...protectedEasy]) universeMap.set(c.rep.id, c);
+      const universe = [...universeMap.values()]
+        .filter(c => c.rep.element_type !== 2
+          || (c.cleanSheet && c.cleanSheet.realistic));
+      const bestCleanSheetDef = universe
+        .filter(c => c.rep.element_type === 2)
+        .sort((x, y) => (y.cleanSheet.score - x.cleanSheet.score)
+          || (y.diffScore - x.diffScore))[0] || null;
+      const patternOf = set => {
+        const n = { 1: 0, 2: 0, 3: 0, 4: 0 };
+        for (const c of set) n[c.rep.element_type]++;
+        return n;
+      };
+      const patternKey = n => n[4] + 'FWD+' + n[3] + 'MID+' + n[2] + 'DEF+' + n[1] + 'GK';
+      const patternLabel = n => [
+        n[4] ? n[4] + (n[4] === 1 ? ' attacker' : ' attackers') : '',
+        n[3] ? n[3] + (n[3] === 1 ? ' midfielder' : ' midfielders') : '',
+        n[2] ? n[2] + (n[2] === 1 ? ' defender' : ' defenders') : '',
+        n[1] ? n[1] + (n[1] === 1 ? ' goalkeeper' : ' goalkeepers') : '',
+      ].filter(Boolean).join(' + ');
+      const evaluateCombo = set => {
+        const sellerCounts = {};
+        let quality = 0, predictedTotal = 0;
+        for (const c of set) {
+          quality += comboScore(c);
+          predictedTotal += predicted(c.rep);
+          sellerCounts[c.outP.id] = (sellerCounts[c.outP.id] || 0) + 1;
+        }
+        // Options selling the same player are less genuinely different.
+        for (const id of Object.keys(sellerCounts))
+          if (sellerCounts[id] > 1) quality -= (sellerCounts[id] - 1) * 0.35;
+        const counts = patternOf(set);
+        return { set: [...set], counts, key: patternKey(counts),
+          label: patternLabel(counts), totalQuality: quality,
+          totalPredicted: predictedTotal,
+          players: set.map(c => c.rep.web_name) };
+      };
+      // Exact search over combinations containing the protected
+      // easy-games pair, tracking the best set for EVERY position
+      // pattern so the winning mix and the runner-up mix are both known.
+      const restAll = universe
+        .filter(c => !protectedEasy.some(x => x.rep.id === c.rep.id))
+        .sort((x, y) => comboScore(y) - comboScore(x));
+      // Compare combinations among the strongest qualified candidates,
+      // always keeping the best candidate of each position in the
+      // comparison so every mix type can win on merit.
+      const restMap = new Map(restAll.slice(0, 32).map(c => [c.rep.id, c]));
+      for (const pos of [1, 2, 3, 4]) {
+        const bestPos = restAll.find(c => c.rep.element_type === pos);
+        if (bestPos) restMap.set(bestPos.rep.id, bestPos);
+      }
+      const rest = [...restMap.values()]
+        .sort((x, y) => comboScore(y) - comboScore(x));
+      let comboByPattern = new Map();
+      let combosEvaluated = 0;
+      const patternsSeen = new Set();
+      for (let target = Math.min(SHORTLIST_MAX, universe.length);
+           target >= protectedEasy.length && !comboByPattern.size; target--) {
+        const need = target - protectedEasy.length;
+        const clubUse = {};
+        for (const c of protectedEasy) clubUse[c.rep.team] = (clubUse[c.rep.team] || 0) + 1;
+        const picked = [];
+        const search = (idx, qualitySoFar) => {
+          if (picked.length === need) {
+            combosEvaluated++;
+            const result = evaluateCombo([...protectedEasy, ...picked]);
+            patternsSeen.add(result.key);
+            const prev = comboByPattern.get(result.key);
+            if (!prev || result.totalQuality > prev.totalQuality
+              || (result.totalQuality === prev.totalQuality
+                && result.totalPredicted > prev.totalPredicted))
+              comboByPattern.set(result.key, result);
+            return;
+          }
+          if (idx >= rest.length || rest.length - idx < need - picked.length) return;
+          const cand = rest[idx];
+          if ((clubUse[cand.rep.team] || 0) < 2) {
+            clubUse[cand.rep.team] = (clubUse[cand.rep.team] || 0) + 1;
+            picked.push(cand);
+            search(idx + 1, qualitySoFar + comboScore(cand));
+            picked.pop();
+            clubUse[cand.rep.team]--;
+          }
+          search(idx + 1, qualitySoFar);
+        };
+        search(0, protectedEasy.reduce((sum, c) => sum + comboScore(c), 0));
+      }
+      if (comboByPattern.size) {
+        const rankedCombos = [...comboByPattern.values()].sort((x, y) =>
+          (y.totalQuality - x.totalQuality)
+          || (y.totalPredicted - x.totalPredicted));
+        const summarise = r => r ? { key: r.key, label: r.label, counts: r.counts,
+          totalQuality: Math.round(r.totalQuality * 100) / 100,
+          totalPredicted: Math.round(r.totalPredicted * 100) / 100,
+          players: r.players } : null;
+        differentialCombo = { winner: summarise(rankedCombos[0]),
+          runnerUp: summarise(rankedCombos[1] || null),
+          bestWithDefender: summarise(
+            rankedCombos.find(r => r.counts[2] > 0) || null),
+          patternsCompared: patternsSeen.size,
+          combinationsEvaluated: combosEvaluated };
+        chosen.length = 0;
+        chosen.push(...rankedCombos[0].set);
       }
       // Display order: strong-team first, then go down.
       chosen.sort((x, y) => y.diffScore - x.diffScore);
@@ -1349,19 +1534,24 @@ const MTA = (() => {
               : 'quiet form';
         const strongTeam = c.teamStrength >= 3.5;
         differentials.push({
-          outP, rep, diffScore: c.diffScore, baseDiffScore: c.baseDiffScore,
+          outP, rep, position: rep.element_type, cleanSheet: c.cleanSheet || null,
+          cleanSheetPick: !!(bestCleanSheetDef && rep.id === bestCleanSheetDef.rep.id),
+          diffScore: c.diffScore, baseDiffScore: c.baseDiffScore,
           easyFloorException: !!(c.easyRun && c.rep.element_type >= 3
             && c.baseDiffScore < 7.5),
           easyRun: !!c.easyRun,
           label: c.easyRun ? '🌟 Be different — easy games coming'
-            : strongTeam ? '🌟 Be different — strong team'
-            : '🌟 Be different — our differential pick',
+            : (bestCleanSheetDef && rep.id === bestCleanSheetDef.rep.id)
+              ? '🌟 Be different — clean-sheet chance'
+              : strongTeam ? '🌟 Be different — strong team'
+              : '🌟 Be different — our differential pick',
           thirdFromClub: c.thirdFromClub, doubleDefence: c.doubleDefence,
           doubleDefenceWarning: c.doubleDefenceWarning, clubWarning: c.clubWarning,
           teamStrength: c.teamStrength, teamStrengthBonus: c.teamStrengthBonus,
           ownership: ownPct(rep), ownershipText: ownText(rep),
           fixtures: fxListText(rep),
           reason: (c.easyRun ? 'Easy games coming: ' : 'Good run: ') + easyFxText(rep)
+            + (c.cleanSheet ? ' · ' + cleanSheetText(c) : '')
             + ' · ' + ownText(rep)
             + ' of managers own him' + (strongTeam ? ' · plays for a strong team' : '')
             + ' · ' + predText + '.',
@@ -1369,6 +1559,7 @@ const MTA = (() => {
             + ', predicted ' + predicted(outP).toFixed(1) + ' pts. '
             + 'Buy ' + rep.web_name + ' — next games ' + fxListText(rep)
             + '; form ' + rep.form + '; ' + underlyingText(rep)
+            + (c.cleanSheet ? '; clean-sheet check — ' + cleanSheetText(c) : '')
             + '; ' + ownText(rep) + ' of managers own him'
             + (strongTeam ? '; he plays for a strong team, so his returns can come even in harder games' : '')
             + (consensus ? '; he is not in our experts\' team this week, so this is a true difference from the consensus' : '')
@@ -1409,7 +1600,7 @@ const MTA = (() => {
       elements: bootstrap.elements, teams: bootstrap.teams,
       squad, xi: bestXI.xi, bench, forcedStart, closeCalls, attackCeiling,
       captainChoices, captain, vice,
-      plan, hitMove, differentials, live,
+      plan, hitMove, differentials, differentialCombo, live,
       liveMode: isLiveNow, liveGW,
       predicted, score, fxText, teamOf, sellPrice, unavailable,
       expertScore, expertLabel, hasConsensus: !!consensus,
@@ -1692,7 +1883,8 @@ const MTA = (() => {
           ? 'Choose one instead of a main road above — it uses a free transfer, so do not do every road.'
           : 'You have no free transfers left, so this would be a −4 hit — only if you really want the gamble.';
       html += `<div class="card"><h2>🌟 Be different</h2>
-        <p class="hint">Several options, not one answer — pick at most one, they are choices, not a shopping list. Not the safest moves — deliberate differences from the consensus. If they return in their easy games you jump ranks. If they blank, you lose a little ground. ${esc(costLine)}</p>
+        <p class="hint">Several options, not one answer — we compared the mixes (attackers + a defender, attacker + midfield, midfielders + defenders) and kept the best combination; any defender here passed the clean-sheet check on his card. Pick at most one, they are choices, not a shopping list. Not the safest moves — deliberate differences from the consensus. If they return in their easy games you jump ranks. If they blank, you lose a little ground. ${esc(costLine)}</p>
+        ${model.differentialCombo && model.differentialCombo.winner ? `<p class="hint">Best mix compared: ${esc(model.differentialCombo.winner.label)} — predicted ${model.differentialCombo.winner.totalPredicted.toFixed(1)} pts together${model.differentialCombo.runnerUp ? ', ahead of ' + esc(model.differentialCombo.runnerUp.label) + ' (' + model.differentialCombo.runnerUp.totalPredicted.toFixed(1) + ' pts)' : ''}.</p>` : ''}
         ${model.differentials.map((d, i) => roadCard(
           `<span class="chip${i === 0 ? ' gold' : ''}">${esc(d.label || '🌟 Be different — our differential pick')}</span>`,
           d.outP, d.rep, i === 0 ? 'pick' : '', d.clubWarning,

@@ -174,7 +174,12 @@ footer{color:var(--muted);font-size:12.5px;line-height:1.6;margin-top:22px;text-
    deadline) applied to the squad before all planning, saved per Team ID in
    localStorage, auto-cleared once public data catches up.
    Later stages layer on here: smart chat, notifications, suspension rules,
-   Free Hit / Wildcard squads, triple-captain, transfer-timing labels. */
+   Free Hit / Wildcard squads, triple-captain, transfer-timing labels.
+   Owner's rule (2026-12-12): while the current gameweek is live (deadline
+   passed, fixtures not all finished) show ONLY live points — his actual
+   XI/bench and captain — and hide every next-gameweek suggestion (best
+   setup, captain options, transfer roads, manual-transfer card). Planning
+   returns by itself once every fixture of the gameweek has finished. */
 const MTA = (() => {
   const shirtOf = p => `https://fantasy.premierleague.com/dist/img/shirts/shirt_${p.team_code}${p.element_type === 1 ? '_1' : ''}-66.png`;
   // Rogers: official photo still shows his old club kit — shirt only (owner's choice).
@@ -845,7 +850,11 @@ const MTA = (() => {
     // entry.current_event is still last week — its finished points must be
     // labelled honestly as last gameweek, never with a red Live dot. ----
     let live = null;
-    const liveGW = entry.current_event;
+    // Current gameweek = the latest one whose deadline has passed (bootstrap
+    // events), falling back to the entry's current_event. This stays right
+    // even if entry.current_event lags just after a deadline.
+    const passedEvs = bootstrap.events.filter(e => now > new Date(e.deadline_time).getTime());
+    const liveGW = passedEvs.length ? passedEvs[passedEvs.length - 1].id : entry.current_event;
     const liveEv = bootstrap.events.find(e => e.id === liveGW);
     const liveFx = all.filter(f => f.event === liveGW);
     const liveDeadlinePassed = !!(liveEv && now > new Date(liveEv.deadline_time).getTime());
@@ -865,7 +874,7 @@ const MTA = (() => {
           const v = (pts[pk.element] || 0) * (pk.multiplier || 0);
           total += v;
           rows.push({ p, pts: pts[pk.element] || 0, mult: pk.multiplier || 0, counted: v,
-            isCaptain: !!pk.is_captain, position: pk.position });
+            isCaptain: !!pk.is_captain, isVice: !!pk.is_vice_captain, position: pk.position });
         }
         rows.sort((x, y) => x.position - y.position);
         live = { gw: liveGW, total, rows, isLive: isLiveNow };
@@ -901,6 +910,7 @@ const MTA = (() => {
       squad, xi: bestXI.xi, bench, forcedStart, closeCalls, attackCeiling,
       captainChoices, captain, vice,
       plan, hitMove, live,
+      liveMode: isLiveNow, liveGW,
       predicted, score, fxText, teamOf, sellPrice, unavailable,
       expertScore, expertLabel, hasConsensus: !!consensus,
       newsOf, newsStatus, newsHeadline, newsWarning, newsRisky, squadNews, coachNotes,
@@ -917,6 +927,45 @@ const MTA = (() => {
     const face = (p, cls) => `<img class="${cls || 'face'}" src="${photoOf(p)}" onerror="this.onerror=null;this.src='${shirtOf(p)}'" alt="">`;
     const club = p => esc(model.teamOf(p).short_name || '');
     const pred = p => model.predicted(p).toFixed(1);
+
+    // ---- LIVE MODE (owner's rule): current gameweek in progress -> live
+    // points only. No next-gameweek setup, captain options, transfer roads
+    // or manual-transfer card until every fixture has finished. ----
+    if (model.liveMode) {
+      const gw = model.liveGW;
+      const nextLine = gw < 38
+        ? 'Gameweek ' + gw + ' is live — suggestions for Gameweek ' + (gw + 1)
+          + ' open when this gameweek finishes.'
+        : 'Gameweek ' + gw + ' is live.';
+      let h = `<div class="card">
+        <div class="teamname">${esc(model.teamName)}</div>
+        <div class="sumline">🔴 <b>Gameweek ${gw} is live</b></div>
+      </div>`;
+      if (model.live && model.live.rows && model.live.rows.length) {
+        const liveCell = r => `<div class="player">${face(r.p)}
+          ${r.isCaptain ? '<span class="badge">C</span>' : r.isVice ? '<span class="badge vice">V</span>' : ''}
+          <div class="nm">${esc(r.p.web_name)}</div>
+          <span class="fx">${club(r.p)}</span>
+          <span class="pt">${r.mult > 0 ? r.counted : r.pts} pts</span></div>`;
+        const xiRows = model.live.rows.filter(r => r.mult > 0);
+        const benchRows = model.live.rows.filter(r => r.mult === 0);
+        const byPos = { 1: [], 2: [], 3: [], 4: [] };
+        for (const r of xiRows) byPos[r.p.element_type].push(r);
+        const livePitch = [1, 2, 3, 4].map(k => byPos[k].length
+          ? `<div class="prow">${byPos[k].map(liveCell).join('')}</div>` : '').join('');
+        h += `<div class="card"><h2>🔴 Live — Gameweek ${gw}</h2>
+          <div class="livepts">${model.live.total} pts</div>
+          <p class="hint">Captain counted double. Before auto-subs and final bonus. Updates by itself every minute.</p>
+          <div class="pitch">${livePitch}</div>
+          ${benchRows.length ? `<div class="benchbox"><h3>Bench</h3><div class="prow">${benchRows.map(liveCell).join('')}</div></div>` : ''}
+        </div>`;
+      } else {
+        h += `<div class="card"><h2>🔴 Live — Gameweek ${gw}</h2>
+          <p class="hint">Live points are loading — this page refreshes by itself every minute.</p></div>`;
+      }
+      h += `<div class="card"><div class="note" style="font-size:16px;text-align:center">${esc(nextLine)}</div></div>`;
+      return h;
+    }
 
     // One short plain reason for a captain card.
     const capShort = p => {
@@ -1148,9 +1197,18 @@ if (typeof document !== 'undefined' && document.querySelector('#teamGo')) {
   };
   const escHtml = s => String(s == null ? '' : s).replace(/[&<>"']/g,
     c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const run = async id => {
+  let liveTimer = null;
+  let lastLiveMode = false;
+  const scheduleLiveRefresh = (id, isLive) => {
+    if (liveTimer) { clearTimeout(liveTimer); liveTimer = null; }
+    // While the gameweek is live, refresh quietly every minute; the first
+    // refresh after the last fixture finishes flips the page back to
+    // planning mode by itself (no manual reload needed).
+    if (isLive) liveTimer = setTimeout(() => run(id, true), 60000);
+  };
+  const run = async (id, silent) => {
     const scrollY = window.scrollY;
-    out.innerHTML = '<div class="card"><div class="note">Reading your team…</div></div>';
+    if (!silent) out.innerHTML = '<div class="card"><div class="note">Reading your team…</div></div>';
     try {
       const model = await MTA.analyse(id, p => fetch(p), Date.now(), loadManual(id));
       // Persist only the moves still in force — auto-cleared ones (public
@@ -1160,19 +1218,24 @@ if (typeof document !== 'undefined' && document.querySelector('#teamGo')) {
         ...model.manualWarnings.map(w => ({ gw: model.planGW, out: w.outP.id, in: w.inP.id })),
       ];
       saveManual(id, kept);
+      lastLiveMode = !!model.liveMode;
       out.innerHTML = MTA.render(model)
-        + '<div style="text-align:center;margin-top:14px"><button class="linkbtn" id="refreshBtn" type="button">↻ Refresh my plan</button></div>';
+        + '<div style="text-align:center;margin-top:14px"><button class="linkbtn" id="refreshBtn" type="button">'
+        + (model.liveMode ? '↻ Refresh live points' : '↻ Refresh my plan') + '</button></div>';
+      scheduleLiveRefresh(id, model.liveMode);
       if (scrollY) window.scrollTo(0, scrollY);
       try { localStorage.setItem('klfp-myteam-id', String(id)); } catch (e) { /* private mode */ }
       savedNote.innerHTML = 'Saved on this phone — your plan loads by itself next time. '
         + '<button class="linkbtn" id="forgetBtn" type="button">Use a different team</button>';
       document.querySelector('#refreshBtn').onclick = () => run(id);
       document.querySelector('#forgetBtn').onclick = () => {
+        scheduleLiveRefresh(id, false); lastLiveMode = false;
         try { localStorage.removeItem('klfp-myteam-id'); } catch (e) { /* private mode */ }
         input.value = ''; out.innerHTML = ''; savedNote.textContent = ''; input.focus();
       };
       wireManual(id, model);
     } catch (e) {
+      if (silent && lastLiveMode) { scheduleLiveRefresh(id, true); return; }
       out.innerHTML = '<div class="err">Could not load that team — check the Team ID and try again. '
         + 'Your ID is the number in your FPL team page link, after /entry/.</div>';
     }

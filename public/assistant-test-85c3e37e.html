@@ -199,7 +199,17 @@ footer{color:var(--muted);font-size:12.5px;line-height:1.6;margin-top:22px;text-
    chosen instead; differentials exclude third-from-club buys entirely
    unless no other qualified differential exists. If a third-from-club
    buy is genuinely far better and still shown, its card warns plainly.
-   Selling a player from that same club (count stays 2) is fine. */
+   Selling a player from that same club (count stays 2) is fine.
+   Owner's double-defence rule (2026-12-12): he already held Muharemović
+   (Leeds DEF) and a differential suggested Elvedi (Leeds DEF) — two
+   DEFENDERS from one club means one conceded goal hurts both clean
+   sheets. Every buy suggestion is heavily penalised for creating that
+   DEF+DEF stack, so another club wins; differentials exclude it while
+   any other qualified option exists. A far-better double-defence buy
+   that is still shown carries a plain warning. Selling the existing
+   defender in the same move is a straight swap and is fine. Goalkeeper
+   combinations are NO problem (owner: "Goalkeeper np"): GK+DEF, DEF+GK
+   and GK+GK from one club are all fine and never penalised. */
 const MTA = (() => {
   const shirtOf = p => `https://fantasy.premierleague.com/dist/img/shirts/shirt_${p.team_code}${p.element_type === 1 ? '_1' : ''}-66.png`;
   // Rogers: official photo still shows his old club kit — shirt only (owner's choice).
@@ -567,8 +577,43 @@ const MTA = (() => {
       : '';
     const clubRiskPenalty = (counts, outP, rep) =>
       thirdFromClub(counts, outP, rep) ? CLUB_RISK_PENALTY : 0;
-    const transferGain = (outP, rep, counts) => score(rep) - score(outP)
+    // Double-defence risk (owner's catch, 2026-12-12): buying a DEFENDER
+    // from a club where he already owns a DEFENDER ties two clean sheets
+    // to the same match — one conceded goal hurts both. DEF+DEF only:
+    // goalkeeper combinations are no problem ("Goalkeeper np") — GK+DEF,
+    // DEF+GK and GK+GK are never penalised. The seller is excluded, so
+    // swapping the existing defender for another from the same club is
+    // fine; if yet another defender from that club remains, it is still
+    // a stack. `current` may be player objects or element ids (the
+    // sequential plan state).
+    const DOUBLE_DEFENCE_PENALTY = 2.5;
+    const isDefensive = p => p && p.element_type === 2;
+    const doubleDefencePartner = (current, outP, rep) => {
+      if (!current || !isDefensive(rep)) return null;
+      for (const item of current) {
+        const p = item && typeof item === 'object' ? item : el(item);
+        if (p && p.id !== outP.id && p.id !== rep.id && p.team === rep.team && isDefensive(p))
+          return p;
+      }
+      return null;
+    };
+    const doubleDefenceWarning = (current, outP, rep) => {
+      const partner = doubleDefencePartner(current, outP, rep);
+      return partner
+        ? '⚠️ Double defence — you already have ' + partner.web_name + ' from '
+          + (teamOf(rep).name || teamOf(rep).short_name || '')
+          + '; one goal conceded hurts both.'
+        : '';
+    };
+    const doubleDefencePenalty = (current, outP, rep) =>
+      doubleDefencePartner(current, outP, rep) ? DOUBLE_DEFENCE_PENALTY : 0;
+    // Both club-stack warnings travel together on the card.
+    const buyWarning = (counts, current, outP, rep) =>
+      [clubRiskWarning(counts, outP, rep), doubleDefenceWarning(current, outP, rep)]
+        .filter(Boolean).join(' ');
+    const transferGain = (outP, rep, counts, current) => score(rep) - score(outP)
       - clubRiskPenalty(counts, outP, rep)
+      - doubleDefencePenalty(current, outP, rep)
       // Human sources in transfers: buying a player our experts pick counts
       // extra, and selling one needs a clearly bigger gain (like the
       // easy-run protection) — never casually sell who the experts are buying.
@@ -767,16 +812,18 @@ const MTA = (() => {
           && !manualSoldIds.has(e.id)
           && !unavailable(e) && e.now_cost <= budget
           && ((planState.clubs[e.team] || 0) - (e.team === outP.team ? 1 : 0)) < 3)
-        // Third-from-club buys sink below comparable players from other
-        // clubs (see club-concentration rule above).
-        .sort((x, y) => (score(y) - clubRiskPenalty(planState.clubs, outP, y))
-          - (score(x) - clubRiskPenalty(planState.clubs, outP, x)));
+        // Third-from-club and double-defence buys sink below comparable
+        // players from other clubs (see club-stack rules above).
+        .sort((x, y) => (score(y) - clubRiskPenalty(planState.clubs, outP, y)
+            - doubleDefencePenalty(planState.ids, outP, y))
+          - (score(x) - clubRiskPenalty(planState.clubs, outP, x)
+            - doubleDefencePenalty(planState.ids, outP, x)));
     };
     // A move must be a real upgrade, not noise: solid score gain AND at least
     // ~0.8 predicted points. Otherwise the squad is good enough — keep the
     // free transfer (owner's rule: suggest fewer moves than the FTs if so).
     const qualifies = (outP, rep) => {
-      const gain = transferGain(outP, rep, planState.clubs);
+      const gain = transferGain(outP, rep, planState.clubs, planState.ids);
       const predGain = predicted(rep) - predicted(outP);
       if (unavailable(outP)) return predGain > -0.5;
       // Bench news on the seller: a clean replacement is worth it even for
@@ -799,12 +846,14 @@ const MTA = (() => {
         if (manualBoughtIds.has(outId) && !unavailable(outP)) continue;
         const rep = replacementsFor(outP)[0];
         if (!rep || !qualifies(outP, rep)) continue;
-        const gain = transferGain(outP, rep, planState.clubs);
+        const gain = transferGain(outP, rep, planState.clubs, planState.ids);
         const mustSell = unavailable(outP);
         const priority = mustSell ? 2 : newsStatus(outP) === 'bench' ? 1 : 0;
         if (!best || priority > best.priority || (priority === best.priority && gain > best.gain))
           best = { outP, rep, gain, mustSell, priority,
-            clubWarning: clubRiskWarning(planState.clubs, outP, rep) };
+            doubleDefence: !!doubleDefencePartner(planState.ids, outP, rep),
+            doubleDefenceWarning: doubleDefenceWarning(planState.ids, outP, rep),
+            clubWarning: buyWarning(planState.clubs, planState.ids, outP, rep) };
       }
       return best;
     };
@@ -821,7 +870,8 @@ const MTA = (() => {
       // for the same seller — all checked against money and the 3-per-club cap.
       if (step === 0) {
         const chosenGain = tScore(mv.rep) - tScore(mv.outP)
-          - clubRiskPenalty(planState.clubs, mv.outP, mv.rep);
+          - clubRiskPenalty(planState.clubs, mv.outP, mv.rep)
+          - doubleDefencePenalty(planState.ids, mv.outP, mv.rep);
         mv.altSellers = squad
           .filter(o => o.element_type === mv.outP.element_type && o.id !== mv.outP.id && !manualBoughtIds.has(o.id)
             && !capRank[o.web_name] && !expertCore.has(o.web_name) && !easyRunKeeper(o)
@@ -830,14 +880,19 @@ const MTA = (() => {
             && sellPrice(o) + planState.bank >= mv.rep.now_cost
             && ((planState.clubs[mv.rep.team] || 0) - (mv.rep.team === o.team ? 1 : 0)) < 3)
           .map(o => ({ outP: o,
-            gain: tScore(mv.rep) - tScore(o) - clubRiskPenalty(planState.clubs, o, mv.rep),
-            clubWarning: clubRiskWarning(planState.clubs, o, mv.rep) }))
+            gain: tScore(mv.rep) - tScore(o) - clubRiskPenalty(planState.clubs, o, mv.rep)
+              - doubleDefencePenalty(planState.ids, o, mv.rep),
+            doubleDefence: !!doubleDefencePartner(planState.ids, o, mv.rep),
+            doubleDefenceWarning: doubleDefenceWarning(planState.ids, o, mv.rep),
+            clubWarning: buyWarning(planState.clubs, planState.ids, o, mv.rep) }))
           .filter(a => a.gain >= 1.0 && a.gain >= chosenGain - 1.5)
           .sort((x, y) => y.gain - x.gain).slice(0, 2);
         mv.altBuys = replacementsFor(mv.outP).slice(1)
           .filter(r => !newsRisky(r))
-          .map(r => ({ rep: r, gain: transferGain(mv.outP, r, planState.clubs),
-            clubWarning: clubRiskWarning(planState.clubs, mv.outP, r) }))
+          .map(r => ({ rep: r, gain: transferGain(mv.outP, r, planState.clubs, planState.ids),
+            doubleDefence: !!doubleDefencePartner(planState.ids, mv.outP, r),
+            doubleDefenceWarning: doubleDefenceWarning(planState.ids, mv.outP, r),
+            clubWarning: buyWarning(planState.clubs, planState.ids, mv.outP, r) }))
           .filter(a => a.gain >= 2.0 && a.gain >= mv.gain - 3.0
             && predicted(a.rep) - predicted(mv.outP) >= 0.8)
           .slice(0, 2);
@@ -846,17 +901,21 @@ const MTA = (() => {
       applyMove(mv);
     }
     // Close-alternative sellers for later moves (3-week horizon). Club
-    // counts are replayed to just before each move, so the
-    // third-from-club penalty/warning uses the squad as it then stands.
+    // counts and squad ids are replayed to just before each move, so the
+    // third-from-club / double-defence penalties and warnings use the
+    // squad as it then stands.
     plan.slice(1).forEach((mv, idx) => {
       const countsBefore = {};
+      const idsBefore = new Set(squadIds);
       for (const p of squad) countsBefore[p.team] = (countsBefore[p.team] || 0) + 1;
       for (const prev of plan.slice(0, idx + 1)) {
         countsBefore[prev.outP.team]--;
         countsBefore[prev.rep.team] = (countsBefore[prev.rep.team] || 0) + 1;
+        idsBefore.delete(prev.outP.id); idsBefore.add(prev.rep.id);
       }
       const chosenGain = tScore(mv.rep) - tScore(mv.outP)
-        - clubRiskPenalty(countsBefore, mv.outP, mv.rep);
+        - clubRiskPenalty(countsBefore, mv.outP, mv.rep)
+        - doubleDefencePenalty(idsBefore, mv.outP, mv.rep);
       mv.altSellers = squad
         .filter(o => o.element_type === mv.outP.element_type && o.id !== mv.outP.id && !manualBoughtIds.has(o.id)
           && !capRank[o.web_name] && !expertCore.has(o.web_name) && !easyRunKeeper(o)
@@ -865,8 +924,11 @@ const MTA = (() => {
           && ((countsBefore[mv.rep.team] || 0) - (mv.rep.team === o.team ? 1 : 0)) < 3
           && !plan.some(m2 => m2 !== mv && m2.outP.id === o.id))
         .map(o => ({ outP: o,
-          gain: tScore(mv.rep) - tScore(o) - clubRiskPenalty(countsBefore, o, mv.rep),
-          clubWarning: clubRiskWarning(countsBefore, o, mv.rep) }))
+          gain: tScore(mv.rep) - tScore(o) - clubRiskPenalty(countsBefore, o, mv.rep)
+            - doubleDefencePenalty(idsBefore, o, mv.rep),
+          doubleDefence: !!doubleDefencePartner(idsBefore, o, mv.rep),
+          doubleDefenceWarning: doubleDefenceWarning(idsBefore, o, mv.rep),
+          clubWarning: buyWarning(countsBefore, idsBefore, o, mv.rep) }))
         .filter(a => a.gain >= 1.0 && a.gain >= chosenGain - 1.0)
         .sort((x, y) => y.gain - x.gain).slice(0, 1);
     });
@@ -1033,12 +1095,16 @@ const MTA = (() => {
             - score(o) * 0.12;
           return { outP: o, sellerScore: s,
             thirdFromClub: thirdFromClub(clubCounts, o, rep),
-            clubWarning: clubRiskWarning(clubCounts, o, rep) };
+            doubleDefence: !!doubleDefencePartner(squad, o, rep),
+            doubleDefenceWarning: doubleDefenceWarning(squad, o, rep),
+            clubWarning: buyWarning(clubCounts, squad, o, rep) };
         })
-        // A seller from the buy's own club (count stays 2) or any seller
-        // who does not create a third-from-club stack always beats one
-        // who does, whatever the seller scores say.
-        .sort((x, y) => (x.thirdFromClub - y.thirdFromClub)
+        // A seller who creates neither a third-from-club stack nor a
+        // double defence always beats one who does, whatever the seller
+        // scores say. Selling the existing defender from the buy's club
+        // is a straight swap and creates neither.
+        .sort((x, y) => ((x.thirdFromClub + x.doubleDefence)
+            - (y.thirdFromClub + y.doubleDefence))
           || (y.sellerScore - x.sellerScore))[0] || null;
       const candidates = bootstrap.elements
         .filter(p => !squadIds.has(p.id) && !mainBuyIds.has(p.id) && !manualSoldIds.has(p.id)
@@ -1066,7 +1132,10 @@ const MTA = (() => {
           const easyRun = (fx3.length >= 2 && fx3[0].diff <= 2 && fx3[1].diff <= 2)
             || teamFx[p.team].next3 <= 2.3;
           return { rep: p, outP: seller.outP, baseDiffScore, easyRun,
-            thirdFromClub: seller.thirdFromClub, clubWarning: seller.clubWarning,
+            thirdFromClub: seller.thirdFromClub,
+            doubleDefence: seller.doubleDefence,
+            doubleDefenceWarning: seller.doubleDefenceWarning,
+            clubWarning: seller.clubWarning,
             teamStrength: teamStrength(p), teamStrengthBonus: bonus,
             diffScore: baseDiffScore + bonus };
         })
@@ -1075,12 +1144,17 @@ const MTA = (() => {
         // qualified candidates, it never qualifies anyone by itself.
         .filter(c => c.baseDiffScore >= 7.5)
         .sort((x, y) => y.diffScore - x.diffScore);
-      // Club-concentration rule: third-from-club differentials are
-      // excluded entirely while any other qualified differential exists.
-      // Only when nobody else qualifies may one be shown, and then its
-      // card carries the plain risk warning.
-      const nonThird = candidates.filter(c => !c.thirdFromClub);
-      const pool = nonThird.length ? nonThird : candidates;
+      // Club-stack rules: third-from-club and double-defence
+      // differentials are excluded entirely while any other qualified
+      // differential exists. Only when nobody cleaner qualifies may one
+      // be shown — preferring candidates with just one of the two risks
+      // over both — and then its card carries the plain risk warning.
+      const stackRisks = c => (c.thirdFromClub ? 1 : 0) + (c.doubleDefence ? 1 : 0);
+      const cleanPool = candidates.filter(c => stackRisks(c) === 0);
+      const minRisks = candidates.length
+        ? Math.min(...candidates.map(stackRisks)) : 0;
+      const pool = cleanPool.length ? cleanPool
+        : candidates.filter(c => stackRisks(c) === minRisks);
       // A shortlist of up to five options side by side (owner: "suggest
       // more than one player"), club-diverse: no two options from the same
       // club. Order stays strong-team first, then go down (diffScore).
@@ -1149,7 +1223,8 @@ const MTA = (() => {
           label: c.easyRun ? '🌟 Be different — easy games coming'
             : strongTeam ? '🌟 Be different — strong-team differential'
             : '🌟 Be different — our differential pick',
-          thirdFromClub: c.thirdFromClub, clubWarning: c.clubWarning,
+          thirdFromClub: c.thirdFromClub, doubleDefence: c.doubleDefence,
+          doubleDefenceWarning: c.doubleDefenceWarning, clubWarning: c.clubWarning,
           teamStrength: c.teamStrength, teamStrengthBonus: c.teamStrengthBonus,
           ownership: ownPct(rep), ownershipText: ownText(rep),
           fixtures: fxListText(rep),

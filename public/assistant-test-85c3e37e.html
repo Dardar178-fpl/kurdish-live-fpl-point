@@ -903,6 +903,15 @@ const MTA = (() => {
     // risk / higher reward — never the safest move, and never forced: if
     // nobody genuinely qualifies, the section simply does not appear.
     // Hidden in live mode, like every other suggestion.
+    // Owner's ranking order (2026-12-12): "first go with strong team
+    // players after go down" — among qualified differentials, players from
+    // strong teams rank first, weaker-team picks follow. Team strength is
+    // the official feed's strength_overall_home/away average (2..4.5),
+    // normalised to a 0..2.0 ranking bonus. It is a preference among
+    // qualified candidates only: the 7.5 quality floor is applied to the
+    // base score BEFORE the bonus, so team strength can never qualify a
+    // player who did not earn his place, nor lift a clearly poor pick over
+    // a much better differential (max swing 2.0, about 1.6 predicted pts).
     const differentials = [];
     if (!isLiveNow) {
       const mainBuyIds = new Set([
@@ -915,6 +924,15 @@ const MTA = (() => {
       const benchIds = new Set(bench.map(p => p.id));
       const capChoiceIds = new Set(captainChoices.map(p => p.id));
       const ownPct = p => parseFloat(p.selected_by_percent) || 0;
+      // Strong-team-first ranking bonus (see header note): official feed
+      // team strength, home/away average 2..4.5 -> bonus 0..2.0.
+      const teamStrength = p => {
+        const t = teamOf(p);
+        const h = +t.strength_overall_home, a = +t.strength_overall_away;
+        return (h > 0 && a > 0) ? (h + a) / 2 : 3;
+      };
+      const teamStrengthBonus = p =>
+        Math.max(0, Math.min(1, (teamStrength(p) - 2) / 2.5)) * 2.0;
       const ownText = p => (Math.round(ownPct(p) * 10) / 10).toString().replace(/\.0$/, '') + '%';
       const xgi90 = p => (+p.expected_goal_involvements || 0) / Math.max(1, (p.minutes || 0) / 90);
       const csRate = p => (p.clean_sheets || 0) / Math.max(1, p.starts || 0);
@@ -976,17 +994,22 @@ const MTA = (() => {
         .map(p => {
           const seller = sellerFor(p);
           if (!seller) return null;
-          const diffScore = predicted(p) * 1.25 + (+p.form || 0) * 0.3
+          const baseDiffScore = predicted(p) * 1.25 + (+p.form || 0) * 0.3
             + underlyingScore(p) * 3
             + (3 - teamFx[p.team].next) * 0.55
             + (3 - teamFx[p.team].next2) * 0.75
             + (3 - teamFx[p.team].next3) * 0.55
             + (10 - ownPct(p)) * 0.07
             + seller.sellerScore;
-          return { rep: p, outP: seller.outP, diffScore };
+          const bonus = teamStrengthBonus(p);
+          return { rep: p, outP: seller.outP, baseDiffScore,
+            teamStrength: teamStrength(p), teamStrengthBonus: bonus,
+            diffScore: baseDiffScore + bonus };
         })
         .filter(Boolean)
-        .filter(c => c.diffScore >= 7.5)
+        // Quality floor on the BASE score: strong-team bonus ranks the
+        // qualified candidates, it never qualifies anyone by itself.
+        .filter(c => c.baseDiffScore >= 7.5)
         .sort((x, y) => y.diffScore - x.diffScore);
       // One or two picks, varied: different club and position first, then
       // fill only if that leaves a single pick. Never the same seller twice.
@@ -1022,17 +1045,21 @@ const MTA = (() => {
             ? 'a hard run of games (next three average difficulty '
               + teamFx[outP.team].next3.toFixed(1) + ')'
             : 'quiet form';
+        const strongTeam = c.teamStrength >= 3.5;
         differentials.push({
           outP, rep, diffScore: c.diffScore,
+          teamStrength: c.teamStrength, teamStrengthBonus: c.teamStrengthBonus,
           ownership: ownPct(rep), ownershipText: ownText(rep),
           fixtures: fxListText(rep),
           reason: 'Good run: ' + easyFxText(rep) + ' · only ' + ownText(rep)
-            + ' own him · ' + predText + '.',
+            + ' own him' + (strongTeam ? ' · plays for a strong team, few own him' : '')
+            + ' · ' + predText + '.',
           fullReason: 'Sell ' + outP.web_name + ' — ' + sellerWhy + ', form ' + outP.form
             + ', predicted ' + predicted(outP).toFixed(1) + ' pts. '
             + 'Buy ' + rep.web_name + ' — next games ' + fxListText(rep)
             + '; form ' + rep.form + '; ' + underlyingText(rep)
             + '; only ' + ownText(rep) + ' of managers own him'
+            + (strongTeam ? '; he plays for a strong team, so his returns can come even in harder games' : '')
             + (consensus ? '; he is not in our experts\' team this week, so this is a true difference from the consensus' : '')
             + '. Higher risk, higher reward: if he blanks you lose a little ground, '
             + 'if he returns almost nobody else gains those points.',

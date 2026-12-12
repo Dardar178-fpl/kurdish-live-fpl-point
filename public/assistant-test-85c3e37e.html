@@ -183,9 +183,14 @@ footer{color:var(--muted);font-size:12.5px;line-height:1.6;margin-top:22px;text-
    setup, captain options, transfer roads, manual-transfer card). Planning
    returns by itself once every fixture of the gameweek has finished.
    Owner's "be different" idea (2026-12-12): planning mode also surfaces
-   one or two differential roads — low-owned, easy-run players with real
-   underlying numbers who are NOT in our experts' team — clearly framed as
-   higher risk / higher reward, never as the safest move.
+   a shortlist of up to five differential options side by side — low-owned,
+   easy-run players with real underlying numbers who are NOT in our
+   experts' team, no two from the same club — clearly framed as higher
+   risk / higher reward, never as the safest move. Strong-team players
+   rank first, then go down; but the best easy-games candidate (next two
+   fixtures both difficulty 2 or lower, or next-three average 2.3 or
+   lower — his Everton example) is guaranteed a place in the shortlist
+   even if his team is only mid-strength, labelled "easy games coming".
    Owner's club-concentration rule (2026-12-12): never stack a third
    player from a club he already holds two from — if that club blanks,
    three of his players fail together. Every buy suggestion (main roads,
@@ -1055,7 +1060,12 @@ const MTA = (() => {
             + (10 - ownPct(p)) * 0.07
             + seller.sellerScore;
           const bonus = teamStrengthBonus(p);
-          return { rep: p, outP: seller.outP, baseDiffScore,
+          // Easy-games run (owner's Everton example): next two fixtures
+          // both difficulty 2 or lower, or next-three average 2.3 or lower.
+          const fx3 = teamFx[p.team].list;
+          const easyRun = (fx3.length >= 2 && fx3[0].diff <= 2 && fx3[1].diff <= 2)
+            || teamFx[p.team].next3 <= 2.3;
+          return { rep: p, outP: seller.outP, baseDiffScore, easyRun,
             thirdFromClub: seller.thirdFromClub, clubWarning: seller.clubWarning,
             teamStrength: teamStrength(p), teamStrengthBonus: bonus,
             diffScore: baseDiffScore + bonus };
@@ -1071,22 +1081,50 @@ const MTA = (() => {
       // card carries the plain risk warning.
       const nonThird = candidates.filter(c => !c.thirdFromClub);
       const pool = nonThird.length ? nonThird : candidates;
-      // One or two picks, varied: different club and position first, then
-      // fill only if that leaves a single pick. Never the same seller twice.
+      // A shortlist of up to five options side by side (owner: "suggest
+      // more than one player"), club-diverse: no two options from the same
+      // club. Order stays strong-team first, then go down (diffScore).
+      // Reserved place: the best easy-games candidate (easyRun) must appear
+      // even if his mid-strength team ranks him below the top five — that
+      // is how an Everton-type pick surfaces. Sellers are kept distinct
+      // where possible so the options are genuinely different roads.
+      const SHORTLIST_MAX = 5;
       const chosen = [];
+      const clubUsed = c => chosen.some(x => x.rep.team === c.rep.team);
+      const sellerUsed = c => chosen.some(x => x.outP.id === c.outP.id);
       for (const c of pool) {
-        if (chosen.length >= 2) break;
-        if (chosen.some(x => x.outP.id === c.outP.id || x.rep.team === c.rep.team
-          || x.rep.element_type === c.rep.element_type)) continue;
+        if (chosen.length >= SHORTLIST_MAX) break;
+        if (clubUsed(c) || sellerUsed(c)) continue;
         chosen.push(c);
       }
-      if (chosen.length < 2) {
+      if (chosen.length < SHORTLIST_MAX) {
         for (const c of pool) {
-          if (chosen.length >= 2) break;
-          if (chosen.some(x => x.rep.id === c.rep.id || x.outP.id === c.outP.id)) continue;
+          if (chosen.length >= SHORTLIST_MAX) break;
+          if (chosen.some(x => x.rep.id === c.rep.id) || clubUsed(c)) continue;
           chosen.push(c);
         }
       }
+      const bestEasy = pool.find(c => c.easyRun);
+      if (bestEasy && !chosen.some(x => x.rep.id === bestEasy.rep.id)) {
+        if (chosen.length < SHORTLIST_MAX && !clubUsed(bestEasy)) {
+          chosen.push(bestEasy);
+        } else {
+          // Swap him in for the lowest-ranked non-easy option — preferring
+          // one from his own club, so club diversity still holds.
+          let swapIdx = -1;
+          for (let i = chosen.length - 1; i >= 0; i--) {
+            if (!chosen[i].easyRun && chosen[i].rep.team === bestEasy.rep.team) { swapIdx = i; break; }
+          }
+          if (swapIdx < 0) {
+            for (let i = chosen.length - 1; i >= 0; i--) {
+              if (!chosen[i].easyRun) { swapIdx = i; break; }
+            }
+          }
+          if (swapIdx >= 0) chosen[swapIdx] = bestEasy;
+        }
+      }
+      // Display order: strong-team first, then go down.
+      chosen.sort((x, y) => y.diffScore - x.diffScore);
       for (const c of chosen) {
         const { outP, rep } = c;
         const predGap = predicted(rep) - predicted(outP);
@@ -1107,12 +1145,16 @@ const MTA = (() => {
             : 'quiet form';
         const strongTeam = c.teamStrength >= 3.5;
         differentials.push({
-          outP, rep, diffScore: c.diffScore,
+          outP, rep, diffScore: c.diffScore, easyRun: !!c.easyRun,
+          label: c.easyRun ? '🌟 Be different — easy games coming'
+            : strongTeam ? '🌟 Be different — strong-team differential'
+            : '🌟 Be different — our differential pick',
           thirdFromClub: c.thirdFromClub, clubWarning: c.clubWarning,
           teamStrength: c.teamStrength, teamStrengthBonus: c.teamStrengthBonus,
           ownership: ownPct(rep), ownershipText: ownText(rep),
           fixtures: fxListText(rep),
-          reason: 'Good run: ' + easyFxText(rep) + ' · only ' + ownText(rep)
+          reason: (c.easyRun ? 'Easy games coming: ' : 'Good run: ') + easyFxText(rep)
+            + ' · only ' + ownText(rep)
             + ' own him' + (strongTeam ? ' · plays for a strong team, few own him' : '')
             + ' · ' + predText + '.',
           fullReason: 'Sell ' + outP.web_name + ' — ' + sellerWhy + ', form ' + outP.form
@@ -1432,9 +1474,9 @@ const MTA = (() => {
           ? 'Choose one instead of a main road above — it uses a free transfer, so do not do every road.'
           : 'You have no free transfers left, so this would be a −4 hit — only if you really want the gamble.';
       html += `<div class="card"><h2>🌟 Be different</h2>
-        <p class="hint">Not the safest move — a deliberate difference. Few managers own these players, their games are easy, and if they return you jump ranks. If they blank, you lose a little ground. ${esc(costLine)}</p>
+        <p class="hint">Several options, not one answer — pick at most one, they are choices, not a shopping list. Not the safest moves — deliberate differences. Few managers own these players, and if they return you jump ranks. If they blank, you lose a little ground. ${esc(costLine)}</p>
         ${model.differentials.map(d => `<div class="roadcard diff">
-          <span class="chip purple">🌟 Be different — our differential pick</span>
+          <span class="chip purple">${esc(d.label || '🌟 Be different — our differential pick')}</span>
           <div class="swap">
             <div class="side"><div class="tag out">Sell</div>${face(d.outP)}
               <div class="nm">${esc(d.outP.web_name)}</div>
@@ -1445,6 +1487,7 @@ const MTA = (() => {
               <div class="meta">${club(d.rep)} · costs ${money(d.rep.now_cost)}<br>only ${esc(d.ownershipText)} own him · ${pred(d.rep)} predicted pts</div></div>
           </div>
           <div class="reason">${esc(d.reason)}</div>
+          <div class="meta">Next games: ${esc(d.fixtures)}</div>
           ${d.clubWarning ? `<div class="warnline">${esc(d.clubWarning)}</div>` : ''}
           <details class="why"><summary>Why?</summary><div class="full">${esc(d.fullReason)}</div></details>
         </div>`).join('')}

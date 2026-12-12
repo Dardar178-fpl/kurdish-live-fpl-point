@@ -180,6 +180,14 @@ footer{text-align:center;color:var(--muted);padding:24px;font-size:13px}
 .titem img.ttrophy{width:auto;height:28px;object-fit:contain;background:none;border-radius:0}
 .trophyicon{height:27px;vertical-align:-6px;margin-right:6px}
 .tsep{color:var(--green);font-size:9px}
+.cdwrap{margin:14px auto 2px;max-width:520px}
+.cdtitle{display:flex;align-items:center;justify-content:center;gap:8px;font-weight:800;font-size:15px;letter-spacing:.4px;color:#fff;margin-bottom:8px}
+.cdtitle img{width:24px;height:24px;border-radius:50%;background:#fff;padding:1.5px}
+.cdboxes{display:flex;gap:8px;justify-content:center}
+.cdbox{flex:1 1 0;min-width:0;max-width:118px;background:rgba(55,0,60,.62);border:1px solid rgba(0,255,135,.5);border-radius:14px;padding:10px 4px 8px;box-shadow:0 6px 16px rgba(0,0,0,.35)}
+.cdnum{display:block;font-size:clamp(26px,7vw,42px);font-weight:900;line-height:1;color:var(--green);font-variant-numeric:tabular-nums}
+.cdlab{display:block;margin-top:5px;font-size:11px;font-weight:700;letter-spacing:1.6px;text-transform:uppercase;color:#e6d9ff}
+@media (max-width:640px){.cdwrap{max-width:100%}.cdboxes{gap:6px}.cdbox{border-radius:12px;padding:8px 2px 7px}.cdlab{font-size:10px;letter-spacing:1px}}
 @media (prefers-reduced-motion: reduce){#tickerTrack{animation:none}}
 @keyframes klfpPulse{0%{opacity:1}50%{opacity:.2}100%{opacity:1}}
 </style>
@@ -192,6 +200,15 @@ footer{text-align:center;color:var(--muted);padding:24px;font-size:13px}
   <h1 dir="ltr"><img src="/header-lion.png" alt="Fantasy Premier League Kurdish logo" style="width:40px;height:40px;vertical-align:-9px;margin-right:8px">Fantasy Premier League Kurdish</h1>
   <p data-i18n="tagline">Live Fantasy Premier League points, bonus &amp; stats — for everyone, free</p>
   <div class="livebar"><span class="dot"></span><span class="pill" id="status">Loading live data…</span><span class="pill" id="updated">—</span><span class="pill" id="deadlinePill">⏰ …</span><button class="pill pilllink" id="fhPill" data-i18n="pill.fh" title="Go to this week's best Free Hit team">🎯 Free Hit</button><button class="pill pilllink" id="wcPill" data-i18n="pill.wc" title="Go to this week's best Wildcard team">🃏 Wildcard</button><button id="langBtn" class="pill pilllink">🌐 کوردی</button><button id="shareBtn" dir="ltr" class="pill pilllink"><img src="/header-lion.png" alt="" style="width:22px;height:22px;border-radius:50%;vertical-align:-6px;margin-right:6px">Share</button><button id="installBtn" class="pill pilllink" hidden data-i18n="pill.install"><img src="/header-lion.png" alt="" style="width:22px;height:22px;border-radius:50%;vertical-align:-6px;margin-right:6px">Application</button></div>
+  <div class="cdwrap" dir="ltr">
+    <div class="cdtitle"><img src="/header-lion.png" alt=""><span id="cdTitle">⏰ Deadline countdown</span></div>
+    <div class="cdboxes">
+      <div class="cdbox"><span class="cdnum" id="cdDays">–</span><span class="cdlab" data-i18n="cd.days">Days</span></div>
+      <div class="cdbox"><span class="cdnum" id="cdHours">–</span><span class="cdlab" data-i18n="cd.hours">Hours</span></div>
+      <div class="cdbox"><span class="cdnum" id="cdMinutes">–</span><span class="cdlab" data-i18n="cd.minutes">Minutes</span></div>
+      <div class="cdbox"><span class="cdnum" id="cdSeconds">–</span><span class="cdlab" data-i18n="cd.seconds">Seconds</span></div>
+    </div>
+  </div>
   <p id="inappNote" hidden style="max-width:640px;margin:10px auto 0;background:rgba(255,255,255,.12);border-radius:12px;padding:10px 14px;font-size:13.5px">📱 <b>Opening this page in Chrome for you…</b> If nothing happens, you are inside the Messenger app, which cannot install apps: tap the <b>⋯</b> menu at the top, then <b>"Open in Chrome"</b>. In Chrome, tap <b>Application</b> on this page — or the Chrome menu (⋮) → <b>"Install app"</b> — and the lion icon will sit on your home screen like a real app.</p>
   <p id="installNote" hidden style="max-width:640px;margin:10px auto 0;background:rgba(255,255,255,.12);border-radius:12px;padding:10px 14px;font-size:13.5px">📱 <b>Add to your home screen:</b> on iPhone, tap the browser's <b>Share</b> button, then <b>"Add to Home Screen"</b>. On Android/Chrome, tap the browser menu (⋮), then <b>"Install app"</b>. The site then opens full-screen like a real app, with the lion icon on your home screen.</p>
 </header>

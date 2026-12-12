@@ -41,6 +41,14 @@ header.top .sub{color:var(--muted);font-size:13px;margin-top:2px}
 .manualmove .removebtn{margin-left:auto}
 .manualmove .hit{color:var(--gold);font-weight:700;font-size:13.5px}
 .removebtn{background:none;border:1px solid #ff5c7a;color:#ff8fa3;font-size:14px;font-weight:700;border-radius:10px;padding:10px 12px;cursor:pointer;flex:none;min-height:44px}
+.newsline{display:flex;gap:12px;align-items:center;background:#1b0b2e;border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin:10px 0}
+.newsline img.face{width:52px;height:65px;object-fit:cover;object-position:top;border-radius:8px;background:#232a47;flex:none}
+.newsline .body{flex:1;min-width:0}
+.newsline .name{font-size:17px;font-weight:900;margin-top:5px}
+.newsline .headline{color:var(--muted);font-size:14px;line-height:1.45;margin-top:2px}
+.chip.amber{background:var(--gold);color:#37003c}
+.chip.blue{background:#57c7ff;color:#06283d}
+.player .warnbadge{position:absolute;top:2px;left:2px;background:var(--gold);color:#37003c;font-weight:900;font-size:11px;border-radius:50%;width:22px;height:22px;line-height:22px}
 .warnline{background:#5c4a12;border:1px solid var(--gold);border-radius:12px;padding:11px 12px;margin:10px 0;font-size:14px;line-height:1.5}
 .addform{margin-top:14px;border-top:1px solid var(--line);padding-top:6px}
 .addform label{display:block;font-size:14px;color:var(--muted);margin:14px 0 6px;font-weight:700}
@@ -151,7 +159,7 @@ footer{color:var(--muted);font-size:12.5px;line-height:1.6;margin-top:22px;text-
 
   <div id="out"></div>
 
-  <footer>Worked out in your browser from the official FPL data and our team's expert consensus. Predicted points are estimates, not promises. Transfers are made in the official FPL app.</footer>
+  <footer>Worked out in your browser from the official FPL data, our team's expert consensus and our team news. Predicted points are estimates, not promises. Transfers are made in the official FPL app.</footer>
 </div>
 
 <script>
@@ -178,6 +186,21 @@ const MTA = (() => {
   const money = v => '£' + (v / 10).toFixed(1) + 'm';
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const POS = { 1: 'Goalkeeper', 2: 'Defender', 3: 'Midfielder', 4: 'Forward' };
+  // News headlines are shown without any source/platform attribution.
+  const cleanNewsHeadline = raw => {
+    let t = String(raw || '').trim()
+      .replace(/^(DOUBT|BACK|OUT|SUSPENDED|BENCH|START|STARTS|BENCHED)\s*[—-]\s*/i, '')
+      .replace(/\bvia\s+(Fantasy Football Scout|FFScout|OfficialFPL|FPLStatus|Ben ?Crellin|Ben ?Dinnery|SkontoRigga|FPL_Rockstar|Teamnewsandtix|FPL_Heisenberg|Fabrizio ?Romano|LiveFPLnet|Sky Sports(?:PL|News)?)\b/gi, '')
+      .replace(/\b(Fantasy Football Scout|FFScout|OfficialFPL|FPLStatus|Ben ?Crellin|Ben ?Dinnery|SkontoRigga|FPL_Rockstar|Teamnewsandtix|FPL_Heisenberg|Fabrizio ?Romano|LiveFPLnet|Sky Sports(?:PL|News)?)\b/gi, 'our team news')
+      .replace(/\s{2,}/g, ' ').trim();
+    const first = t.split(/(?<=[.!?])\s+/)[0] || t;
+    return first.length > 150 ? first.slice(0, 147).trim() + '…' : first;
+  };
+  const coachSentence = (text, name) => {
+    const sentences = String(text || '').split(/(?<=[.!?])\s+/);
+    const hit = sentences.find(x => x.includes(name));
+    return hit ? cleanNewsHeadline(hit) : '';
+  };
 
   // Free transfers entering the planning gameweek, replayed from history.
   // A Wildcard / Free Hit week resets banked free transfers to 1 for the next week.
@@ -221,13 +244,15 @@ const MTA = (() => {
     const planEv = () => bootstrap.events.find(e => e.id === planGW);
     if (planEv() && now > new Date(planEv().deadline_time).getTime() && planGW < 38) planGW++;
 
-    const [picksData, transfers, history, picksJson, europe, solio] = await Promise.all([
+    const [picksData, transfers, history, picksJson, europe, solio, newsJson, coachJson] = await Promise.all([
       api('/api/picks/' + id + '/' + lastGW),
       opt('/api/transfers/' + id).then(v => v || []),
       opt('/api/history/' + id).then(v => v || { current: [], chips: [] }),
       opt('/picks.json'),
       opt('/europe.json'),
       opt('/api/solio'),
+      opt('/news.json'),
+      opt('/coachnews.json'),
     ]);
 
     // Current squad: last gameweek's picks + transfers made for the planning
@@ -344,6 +369,48 @@ const MTA = (() => {
     const wcCore = new Set(consensus ? (consensus.wildcardCore || []) : []);
     const expertCore = new Set([...fhCore, ...wcCore, ...Object.keys(capRank)]);
 
+    // NEWS layer (third leg of the plan: data + human sources + news).
+    // Our published team news is trusted-source confirmed only, so it
+    // outweighs the model and expert backing. Only the planning
+    // gameweek's news applies; stale news is ignored completely.
+    const news = (newsJson && newsJson.gameweek === planGW && Array.isArray(newsJson.items))
+      ? newsJson : null;
+    const newsPriority = { out: 5, suspended: 5, bench: 4, doubt: 3, start: 2, back: 2 };
+    const newsByName = new Map();
+    if (news) {
+      for (const item of news.items) {
+        if (!item || !item.player || !newsPriority[item.status]) continue;
+        const prev = newsByName.get(item.player);
+        if (!prev || newsPriority[item.status] > newsPriority[prev.status])
+          newsByName.set(item.player, item);
+      }
+    }
+    const newsOf = p => newsByName.get(p.web_name) || null;
+    const newsStatus = p => { const n = newsOf(p); return n ? n.status : null; };
+    const newsHeadline = p => { const n = newsOf(p); return n ? cleanNewsHeadline(n.headline) : ''; };
+    const newsDoubtPct = p => {
+      const n = newsOf(p);
+      const m = n && String(n.headline || '').match(/(\d{1,3})\s*%/);
+      return m ? Math.min(100, +m[1]) : null;
+    };
+    const newsClearsDoubt = p => ['back', 'start'].includes(newsStatus(p));
+    const newsRisky = p => ['bench', 'doubt', 'out', 'suspended'].includes(newsStatus(p));
+    const newsWarning = p => {
+      const st = newsStatus(p);
+      if (st === 'bench') return '⚠️ Bench news: our team news says he may be benched this week'
+        + (newsHeadline(p) ? ' — ' + newsHeadline(p) : '');
+      if (st === 'doubt') return '⚠️ Doubt news: ' + (newsHeadline(p) || 'he is a doubt this week');
+      if (st === 'out') return '⚠️ Out: ' + (newsHeadline(p) || 'he is out this week');
+      if (st === 'suspended') return '⚠️ Suspended: ' + (newsHeadline(p) || 'he is banned this week');
+      if (st === 'back' || st === 'start') return '✅ Good news — expected to start'
+        + (newsHeadline(p) ? ': ' + newsHeadline(p) : '');
+      return '';
+    };
+    // Coach roundup is context only (it carries no status): show the exact
+    // sentence about his player, but never invent a bench/out call from it.
+    const coachNews = (coachJson && coachJson.gameweek === planGW && Array.isArray(coachJson.items))
+      ? coachJson : null;
+
     // Predicted points: projection feed where listed (same gameweek only),
     // blended with the official expected points; our model alone otherwise.
     const projMap = {};
@@ -352,7 +419,7 @@ const MTA = (() => {
         if (pr && pr.name && pr.team && isFinite(pr.prPoints)) projMap[pr.name + '|' + pr.team] = pr.prPoints;
       }
     }
-    const predicted = p => {
+    const basePredicted = p => {
       const ep = +p.ep_next || 0;
       const pr = projMap[p.web_name + '|' + (teamOf(p).short_name || '')];
       // Unlisted players: shrink the official expected points toward the mean
@@ -360,10 +427,31 @@ const MTA = (() => {
       // would otherwise rate a form player above Haaland).
       return pr != null ? 0.6 * pr + 0.4 * ep : 0.55 * ep + 1.2;
     };
+    // News adjusts predicted points themselves: a benched or doubtful
+    // player's real expectation is a fraction of his fit expectation.
+    const predicted = p => {
+      const base = basePredicted(p);
+      const st = newsStatus(p);
+      if (st === 'out' || st === 'suspended') return 0;
+      if (st === 'bench') return base * 0.35;
+      if (st === 'doubt') {
+        const pct = newsDoubtPct(p);
+        return base * (pct != null ? Math.max(0.25, pct / 100) : 0.6);
+      }
+      return base;
+    };
 
     const euTeams = new Set(((europe && europe.items) || []).filter(it => it.gw === planGW).map(it => it.team));
-    const unavailable = p => p.status === 'i' || p.status === 's' || p.status === 'u'
-      || (p.chance_of_playing_next_round != null && p.chance_of_playing_next_round <= 25);
+    // Out/suspended news = unavailable. Back/start news clears bootstrap
+    // doubt flags (and a lagging hard flag, since our news is confirmed);
+    // without such news, hard flags and <=25% chances stay unavailable.
+    const unavailable = p => {
+      const st = newsStatus(p);
+      if (st === 'out' || st === 'suspended') return true;
+      if (newsClearsDoubt(p)) return false;
+      return p.status === 'i' || p.status === 's' || p.status === 'u'
+        || (p.chance_of_playing_next_round != null && p.chance_of_playing_next_round <= 25);
+    };
     const nailed = p => p.minutes >= 900 && p.starts >= 10;
     // Graded expert backing, roughly 0 (experts not picking him) to ~2
     // (experts' #1 captain in both expert teams). Captain ranking is the
@@ -373,7 +461,7 @@ const MTA = (() => {
     // an unavailable player gets no backing at all, and a real doubt's
     // backing is cut down, so injured/doubt players are still benched/sold.
     const expertScore = p => {
-      if (!consensus || unavailable(p)) return 0;
+      if (!consensus || unavailable(p) || newsStatus(p) === 'bench') return 0;
       let s = 0;
       const rank = capRank[p.web_name];
       if (rank) s += Math.max(0, 9 - rank) * 0.12; // #1 = 0.96 … #8 = 0.12
@@ -381,13 +469,14 @@ const MTA = (() => {
       if (inFH) s += 0.45;
       if (inWC) s += 0.35;
       if (inFH && inWC) s += 0.25; // both expert teams = strongest backing
-      if (p.chance_of_playing_next_round === 50) s *= 0.25;
-      else if (p.chance_of_playing_next_round === 75) s *= 0.6;
+      if (newsStatus(p) === 'doubt') s *= 0.25;
+      else if (!newsClearsDoubt(p) && p.chance_of_playing_next_round === 50) s *= 0.25;
+      else if (!newsClearsDoubt(p) && p.chance_of_playing_next_round === 75) s *= 0.6;
       return s;
     };
     // Plain-word expert label, only ever from the picks data itself.
     const expertLabel = p => {
-      if (!consensus || unavailable(p)) return '';
+      if (!consensus || unavailable(p) || newsStatus(p) === 'bench') return '';
       if (capRank[p.web_name]) return 'our experts\' #' + capRank[p.web_name] + ' captain pick';
       if (fhCore.has(p.web_name) && wcCore.has(p.web_name)) return 'our experts pick him this week';
       if (expertCore.has(p.web_name)) return 'in our experts\' team this week';
@@ -398,8 +487,13 @@ const MTA = (() => {
       let s = predicted(p) + (+p.form || 0) * 0.6
         + (3.2 - teamFx[p.team].next) * 0.9 + (3.2 - teamFx[p.team].next3) * 0.4;
       if (nailed(p)) s += 0.5; else if (p.minutes >= 450) s += 0.15; else if (p.minutes < 300) s -= 0.8;
-      if (p.chance_of_playing_next_round === 50) s -= 1.5;
-      else if (p.chance_of_playing_next_round === 75) s -= 0.5;
+      if (!newsClearsDoubt(p) && p.chance_of_playing_next_round === 50) s -= 1.5;
+      else if (!newsClearsDoubt(p) && p.chance_of_playing_next_round === 75) s -= 0.5;
+      // News outweighs model + experts: bench news is a strong penalty,
+      // doubt news a scaled one, back/start news a clear boost.
+      if (newsStatus(p) === 'bench') s -= 4.0;
+      else if (newsStatus(p) === 'doubt') s -= (newsDoubtPct(p) != null && newsDoubtPct(p) <= 50) ? 2.0 : 1.2;
+      else if (newsClearsDoubt(p)) s += 0.8;
       if (euTeams.has(teamOf(p).name) && !nailed(p)) s -= 0.3;
       // Human sources: expert-backed players win close start/bench calls.
       s += expertScore(p) * 0.55;
@@ -412,6 +506,9 @@ const MTA = (() => {
       let s = predicted(p) * 0.7 + (+p.points_per_game || 0) * 0.8 + (+p.form || 0) * 0.5
         + (3.2 - teamFx[p.team].after3) * 0.9;
       if (nailed(p)) s += 0.5; else if (p.minutes >= 450) s += 0.15; else if (p.minutes < 300) s -= 0.8;
+      if (newsStatus(p) === 'bench') s -= 4.0;
+      else if (newsStatus(p) === 'doubt') s -= 1.5;
+      else if (newsClearsDoubt(p)) s += 0.5;
       s += expertScore(p) * 0.4;
       return s;
     };
@@ -419,7 +516,7 @@ const MTA = (() => {
     // decent form whose games AFTER this week are easy must not be sold just
     // because this one week is hard — that wastes the easy run. Selling him
     // needs a clearly bigger gain than selling anyone else.
-    const easyRunKeeper = p => !unavailable(p) && p.minutes >= 700
+    const easyRunKeeper = p => !unavailable(p) && !['bench', 'doubt'].includes(newsStatus(p)) && p.minutes >= 700
       && (+p.form || 0) >= 4.0 && teamFx[p.team].next >= 4 && teamFx[p.team].after3 <= 2.7;
     const transferGain = (outP, rep) => score(rep) - score(outP)
       // Human sources in transfers: buying a player our experts pick counts
@@ -447,7 +544,7 @@ const MTA = (() => {
     let forcedStart = null;
     if (consensus && consensus.captains && consensus.captains[0]) {
       const star = squad.find(p => p.web_name === consensus.captains[0]);
-      if (star && !unavailable(star) && !bestXI.xi.includes(star)) {
+      if (star && !unavailable(star) && newsStatus(star) !== 'bench' && !bestXI.xi.includes(star)) {
         const counts = { 1: 0, 2: 0, 3: 0, 4: 0 };
         for (const p of bestXI.xi) counts[p.element_type]++;
         const droppable = bestXI.xi.filter(p => p.element_type !== 1 && p !== star && (
@@ -491,7 +588,7 @@ const MTA = (() => {
       const xiIds = new Set(bestXI.xi.map(p => p.id));
       const attackers = squad
         .filter(p => !xiIds.has(p.id) && (p.element_type === 3 || p.element_type === 4)
-          && !unavailable(p) && p.minutes >= 700 && p.starts >= 8
+          && !unavailable(p) && !['bench', 'doubt'].includes(newsStatus(p)) && p.minutes >= 700 && p.starts >= 8
           && (p.chance_of_playing_next_round == null || p.chance_of_playing_next_round >= 75)
           && counts[p.element_type] < (p.element_type === 3 ? 5 : 3))
         .sort((x, y) => attackCeiling(y) - attackCeiling(x));
@@ -538,12 +635,14 @@ const MTA = (() => {
     const capScore = p => score(p) + (+p.points_per_game || 0) * 0.45 + expertScore(p) * 0.9
       + (capRank[p.web_name] ? (9 - capRank[p.web_name]) * 0.2 : 0)
       - (p.element_type === 2 ? 1.5 : 0); // captaincy is an attacking choice
-    const xiOutfield = bestXI.xi.filter(p => p.element_type !== 1 && !unavailable(p));
+    let xiOutfield = bestXI.xi.filter(p => p.element_type !== 1 && !unavailable(p));
+    const cleanCapPool = xiOutfield.filter(p => newsStatus(p) !== 'bench');
+    if (cleanCapPool.length) xiOutfield = cleanCapPool;
     const capPool = (xiOutfield.length ? xiOutfield : bestXI.xi.filter(p => !unavailable(p)))
       .slice().sort((x, y) => {
         const rx = capRank[x.web_name] || 99, ry = capRank[y.web_name] || 99;
-        if (rx === 1 && ry !== 1) return -1;
-        if (ry === 1 && rx !== 1) return 1;
+        if (rx === 1 && ry !== 1 && newsStatus(x) !== 'bench') return -1;
+        if (ry === 1 && rx !== 1 && newsStatus(y) !== 'bench') return 1;
         return capScore(y) - capScore(x) || predicted(y) - predicted(x);
       });
     const captainChoices = capPool.slice(0, 3);
@@ -553,6 +652,7 @@ const MTA = (() => {
     // ---- Reasons in plain words ----
     const starterWhy = p => {
       const bits = [];
+      if (newsWarning(p)) bits.push(newsWarning(p));
       const call = closeCallIn.get(p.id);
       if (call) bits.push('close call — picked for goal/assist upside over '
         + call.outP.web_name + '; ' + call.outP.web_name + ' is the safer pick'
@@ -569,12 +669,15 @@ const MTA = (() => {
       else if (p.chance_of_playing_next_round === 50) bits.push('a real doubt — risky start');
       if (euTeams.has(teamOf(p).name) && !nailed(p)) bits.push('European game in midweek, small rotation risk');
       if (!bits.length) bits.push('best of your options in his position this week');
-      return bits.slice(0, 3).join(' · ');
+      return bits.slice(0, newsWarning(p) ? 4 : 3).join(' · ');
     };
     const xiMinOut = Math.min(...bestXI.xi.filter(p => p.element_type !== 1).map(p => score(p)));
     const benchWhy = p => {
+      if (newsStatus(p) === 'bench') return newsWarning(p) + ' — start someone else if you can';
+      if (newsStatus(p) === 'doubt') return newsWarning(p) + ' — safer on the bench this week';
       if (p.element_type === 1) return 'reserve goalkeeper — first in if your starter does not play';
-      if (unavailable(p)) return 'injured, suspended or a strong doubt this week';
+      if (unavailable(p)) return newsWarning(p) || 'injured, suspended or a strong doubt this week';
+      if (newsClearsDoubt(p)) return newsWarning(p) + ' — benched only because the starters rate higher this week';
       const call = closeCallOut.get(p.id);
       if (call) return 'close call — the safer pick, but ' + call.inP.web_name
         + ' starts for goal/assist upside because a clean sheet vs ' + fxText(p) + ' is unlikely'
@@ -590,6 +693,7 @@ const MTA = (() => {
     };
     const captainWhy = p => {
       const bits = [];
+      if (newsRisky(p) || newsClearsDoubt(p)) bits.push(newsWarning(p));
       if (capRank[p.web_name]) bits.push('our experts\' #' + capRank[p.web_name] + ' captain this week');
       else if (expertLabel(p)) bits.push(expertLabel(p));
       const diff = teamFx[p.team].next;
@@ -622,6 +726,13 @@ const MTA = (() => {
       const gain = transferGain(outP, rep);
       const predGain = predicted(rep) - predicted(outP);
       if (unavailable(outP)) return predGain > -0.5;
+      // Bench news on the seller: a clean replacement is worth it even for
+      // a small predicted gain. Doubt news: needs a real predicted gain.
+      if (newsStatus(outP) === 'bench' && !newsRisky(rep)) return gain >= 2.0 && predGain > -1.0;
+      if (newsStatus(outP) === 'doubt' && !newsRisky(rep)) return gain >= 2.0 && predGain >= 0;
+      // Never buy bench/doubt news casually — only for an exceptional gain,
+      // and the road card carries a clear warning when it happens.
+      if (['bench', 'doubt'].includes(newsStatus(rep))) return gain >= 4.5 && predGain >= 1.5;
       // An easy-run keeper only goes for an exceptional upgrade.
       if (easyRunKeeper(outP)) return gain >= 2.5 && predGain >= 1.2;
       return gain >= 2.0 && predGain >= 0.8;
@@ -637,8 +748,9 @@ const MTA = (() => {
         if (!rep || !qualifies(outP, rep)) continue;
         const gain = transferGain(outP, rep);
         const mustSell = unavailable(outP);
-        if (!best || (mustSell && !best.mustSell) || (mustSell === best.mustSell && gain > best.gain))
-          best = { outP, rep, gain, mustSell };
+        const priority = mustSell ? 2 : newsStatus(outP) === 'bench' ? 1 : 0;
+        if (!best || priority > best.priority || (priority === best.priority && gain > best.gain))
+          best = { outP, rep, gain, mustSell, priority };
       }
       return best;
     };
@@ -666,6 +778,7 @@ const MTA = (() => {
           .filter(a => a.gain >= 1.0 && a.gain >= chosenGain - 1.5)
           .sort((x, y) => y.gain - x.gain).slice(0, 2);
         mv.altBuys = replacementsFor(mv.outP).slice(1)
+          .filter(r => !newsRisky(r))
           .map(r => ({ rep: r, gain: transferGain(mv.outP, r) }))
           .filter(a => a.gain >= 2.0 && a.gain >= mv.gain - 3.0
             && predicted(a.rep) - predicted(mv.outP) >= 0.8)
@@ -696,7 +809,9 @@ const MTA = (() => {
         && ((mv.gain >= 4.0 && predGain >= 2.0) || (mv.mustSell && predGain >= 1.5))) hitMove = mv;
     }
     const whyOut = p => {
-      if (unavailable(p)) return 'injured, suspended or a strong doubt';
+      if (newsStatus(p) === 'bench') return newsWarning(p) + ' — sell him for a starter';
+      if (newsStatus(p) === 'doubt') return newsWarning(p) + ' — a safer starter beats the risk';
+      if (unavailable(p)) return newsWarning(p) || 'injured, suspended or a strong doubt';
       if (easyRunKeeper(p)) return 'careful — one hard game this week (' + fxText(p) + '), but his next games are easy'
         + ' (average difficulty ' + teamFx[p.team].after3.toFixed(1) + '), so selling him can waste that run;'
         + ' only do it for a clearly better player';
@@ -717,8 +832,10 @@ const MTA = (() => {
       return base;
     };
     const whyIn = p => {
-      const bits = ['form ' + p.form, 'predicted ' + predicted(p).toFixed(1) + ' pts',
-        'next: ' + fxText(p) + ' (difficulty ' + teamFx[p.team].next + ')'];
+      const bits = [];
+      if (newsRisky(p) || newsClearsDoubt(p)) bits.push(newsWarning(p));
+      bits.push('form ' + p.form, 'predicted ' + predicted(p).toFixed(1) + ' pts',
+        'next: ' + fxText(p) + ' (difficulty ' + teamFx[p.team].next + ')');
       if (expertLabel(p)) bits.push(expertLabel(p));
       return bits.join(' · ');
     };
@@ -755,6 +872,24 @@ const MTA = (() => {
       }
     }
 
+    const newsLabel = st => ({ bench: '⚠️ Bench risk', doubt: '⚠️ Doubt', out: '⛔ Out',
+      suspended: '⛔ Suspended', back: '✅ Back', start: '✅ Starts' }[st] || st);
+    const squadNews = squad.filter(p => newsOf(p))
+      .map(p => ({ p, status: newsStatus(p), label: newsLabel(newsStatus(p)),
+        headline: newsHeadline(p), warning: newsWarning(p) }))
+      .sort((x, y) => newsPriority[y.status] - newsPriority[x.status]);
+    const coachNotes = [];
+    if (coachNews) {
+      for (const p of squad) {
+        if (newsOf(p)) continue; // status news already covers him
+        for (const item of coachNews.items) {
+          if (!item || !Array.isArray(item.players) || !item.players.includes(p.web_name)) continue;
+          const sentence = coachSentence(item.text, p.web_name);
+          if (sentence) { coachNotes.push({ p, text: sentence }); break; }
+        }
+      }
+    }
+
     const model = {
       id, planGW, deadline: planEv() ? planEv().deadline_time : null,
       teamName: entry.name || 'Your team',
@@ -768,6 +903,8 @@ const MTA = (() => {
       plan, hitMove, live,
       predicted, score, fxText, teamOf, sellPrice, unavailable,
       expertScore, expertLabel, hasConsensus: !!consensus,
+      newsOf, newsStatus, newsHeadline, newsWarning, newsRisky, squadNews, coachNotes,
+      hasNews: !!news,
       starterWhy, benchWhy, captainWhy, whyOut, whyIn,
       hasProjections: Object.keys(projMap).length > 0,
     };
@@ -785,6 +922,9 @@ const MTA = (() => {
     const capShort = p => {
       const full = model.captainWhy(p);
       const bits = [];
+      if (model.newsStatus(p) === 'bench') bits.push('⚠️ Bench news — risky captain');
+      else if (model.newsStatus(p) === 'doubt') bits.push('⚠️ Doubt news — risky captain');
+      else if (model.newsStatus(p) === 'back' || model.newsStatus(p) === 'start') bits.push('✅ Good news — expected to start');
       const rank = full.match(/experts' #(\d+)/);
       if (rank) bits.push(rank[1] === '1' ? 'Experts\' #1 pick' : 'Experts\' #' + rank[1] + ' pick');
       else if ((+p.form || 0) >= 6) bits.push('Great form');
@@ -794,6 +934,12 @@ const MTA = (() => {
     };
     // One short plain reason for a transfer road.
     const moveShort = (outP, rep) => {
+      if (model.newsStatus(rep) === 'bench' || model.newsStatus(rep) === 'doubt')
+        return '⚠️ Careful — ' + rep.web_name + ' has ' + model.newsStatus(rep) + ' news this week.';
+      if (model.newsStatus(outP) === 'bench')
+        return '⚠️ Bench news on ' + outP.web_name + ' — swap him for ' + rep.web_name + '.';
+      if (model.newsStatus(outP) === 'doubt')
+        return '⚠️ Doubt news on ' + outP.web_name + ' — ' + rep.web_name + ' is the safer start.';
       if (model.unavailable(outP)) return outP.web_name + ' is out — swap him for ' + rep.web_name + '.';
       const bits = [];
       if (model.whyIn(rep).includes('experts')) bits.push('In our experts\' team');
@@ -802,7 +948,7 @@ const MTA = (() => {
       return bits.join(' · ') + '.';
     };
 
-    const cell = p => `<div class="player">${face(p)}
+    const cell = p => `<div class="player">${model.newsRisky(p) ? '<span class="warnbadge">!</span>' : ''}${face(p)}
       ${captain && p.id === captain.id ? '<span class="badge">C</span>' : vice && p.id === vice.id ? '<span class="badge vice">V</span>' : ''}
       <div class="nm">${esc(p.web_name)}</div>
       <span class="fx">${esc(model.fxText(p))}</span>
@@ -828,6 +974,23 @@ const MTA = (() => {
       <b>${model.ftLeft} free transfer${model.ftLeft === 1 ? '' : 's'} left</b></div>
       ${dlText ? `<div class="deadline">Deadline ${esc(dlText)} (your time)${made ? ' · you already made ' + made + ' transfer' + (made === 1 ? '' : 's') + ' this week' + (model.manualHits ? ' (' + model.manualHits + ' as a −4 hit)' : '') : ''}</div>` : ''}
     </div>`;
+
+    // News about his players (status news first, coach context second).
+    if ((model.squadNews && model.squadNews.length) || (model.coachNotes && model.coachNotes.length)) {
+      const chipCls = st => st === 'bench' || st === 'doubt' ? 'amber'
+        : st === 'out' || st === 'suspended' ? 'red' : 'green';
+      html += `<div class="card"><h2>📰 News about your players</h2>
+        <p class="hint">Checked from our team news — your plan below already includes it.</p>
+        ${(model.squadNews || []).map(n => `<div class="newsline">${face(n.p)}
+          <div class="body"><span class="chip ${chipCls(n.status)}">${esc(n.label)}</span>
+          <div class="name">${esc(n.p.web_name)} <span class="meta" style="color:var(--muted);font-size:13px">${club(n.p)}</span></div>
+          <div class="headline">${esc(n.headline)}</div></div></div>`).join('')}
+        ${(model.coachNotes || []).map(n => `<div class="newsline">${face(n.p)}
+          <div class="body"><span class="chip blue">Coach said</span>
+          <div class="name">${esc(n.p.web_name)} <span class="meta" style="color:var(--muted);font-size:13px">${club(n.p)}</span></div>
+          <div class="headline">${esc(n.text)}</div></div></div>`).join('')}
+      </div>`;
+    }
 
     // Transfers the user already made (hidden by FPL until the deadline).
     const posLabel = { 1: 'Goalkeepers', 2: 'Defenders', 3: 'Midfielders', 4: 'Forwards' };
@@ -912,6 +1075,8 @@ const MTA = (() => {
           <div class="meta">${club(rep)} · costs ${money(rep.now_cost)}</div></div>
       </div>
       <div class="reason">${esc(moveShort(outP, rep))}</div>
+      ${model.newsRisky(rep) ? `<div class="warnline">${esc(model.newsWarning(rep))} — only buy him if you accept that risk.</div>` : ''}
+      ${model.newsStatus(rep) === 'back' || model.newsStatus(rep) === 'start' ? `<div class="warnline" style="background:#123d24;border-color:var(--green)">${esc(model.newsWarning(rep))}</div>` : ''}
       <details class="why"><summary>Why?</summary><div class="full">
         Sell ${esc(outP.web_name)} — ${esc(model.whyOut(outP))}.<br>
         Buy ${esc(rep.web_name)} — ${esc(model.whyIn(rep))}.

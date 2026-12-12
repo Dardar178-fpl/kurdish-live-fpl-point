@@ -65,15 +65,25 @@ function fmtRem(diff) {
 function tickCountdown() {
   tickStage();
   const pill = $('#deadlinePill');
-  if (!pill || !deadlineAt) return;
+  if (!deadlineAt) return;
   const d = new Date(deadlineAt);
   const baseKu = '⏰ کۆتا ڕۆژی ' + iso('GW' + deadlineGW) + ': ';
   const baseEn = '⏰ GW' + deadlineGW + ' deadline: ' + iso(d.toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' }) + ' · ' + d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
   let diff = Math.floor((d - new Date()) / 1000);
-  if (diff <= 0) { pill.textContent = siteLang === 'ku' ? baseKu + 'تێپەڕی' : baseEn + ' — passed'; return; }
+  const passed = diff <= 0;
+  if (passed) diff = 0;
   const days = Math.floor(diff / 86400); diff -= days * 86400;
   const hrs = Math.floor(diff / 3600); diff -= hrs * 3600;
   const min = Math.floor(diff / 60); const sec = diff - min * 60;
+  // Big countdown boxes in the header — same target deadline as the pill.
+  const cdTitle = $('#cdTitle');
+  if (cdTitle) cdTitle.textContent = passed
+    ? tt('cd.passed').replace('{gw}', deadlineGW)
+    : tt('cd.title').replace('{gw}', deadlineGW);
+  const setNum = (id, v) => { const el = $(id); if (el) el.textContent = String(v).padStart(2, '0'); };
+  setNum('#cdDays', days); setNum('#cdHours', hrs); setNum('#cdMinutes', min); setNum('#cdSeconds', sec);
+  if (!pill) return;
+  if (passed) { pill.textContent = siteLang === 'ku' ? baseKu + 'تێپەڕی' : baseEn + ' — passed'; return; }
   const rem = iso(days > 0 ? days + 'd ' + hrs + 'h ' + min + 'm' : hrs + 'h ' + String(min).padStart(2, '0') + 'm ' + String(sec).padStart(2, '0') + 's');
   pill.textContent = siteLang === 'ku' ? baseKu + rem + ' ماوە' : baseEn + ' — ' + rem + ' left';
 }
@@ -1356,6 +1366,8 @@ const STR = {
   'lg.team': ['Team', 'تیم'], 'lg.manager': ['Manager', 'بەڕێوەبەر'], 'lg.thisweek': ['This week', 'ئەم هەفتەیە'], 'lg.total': ['Total', 'کۆ'],
   'err.league': ['Could not load that league. Check the ID — it must be a public classic league.', 'ئەو لیگە نەتوانرا باربکرێت. ژمارەکە بپشکنە — دەبێت لیگێکی کلاسیکی گشتی بێت.'],
   'err.picks': ['Picks could not load right now.', 'هەڵبژاردەکان نەتوانران باربکرێن.'],
+  'cd.title': ['⏰ GW{gw} deadline countdown', '⏰ ژمێرەری کۆتا ڕۆژی GW{gw}'],
+  'cd.passed': ['⏰ GW{gw} deadline — passed', '⏰ کۆتا ڕۆژی GW{gw} تێپەڕی'],
   'tk.deadline': ['⏰ GW{gw} deadline: ', '⏰ کۆتا ڕۆژی GW{gw}: '],
   'tk.cap': ['👑 GW{gw} captain pick: <b>{n}</b>', '👑 هەڵبژاردەی کاپتن بۆ GW{gw}: <b>{n}</b>'],
   'tk.picks': ['⭐ GW{gw} Free Hit &amp; Wildcard picks are live — see Weekly Picks', '⭐ هەڵبژاردەکانی فری هیت و وایلدکارد بۆ GW{gw} زیندوون — سەیری هەڵبژاردنەکانی هەفتە بکە'],
@@ -1387,6 +1399,7 @@ const KU = {
   "nav.totw": "تیمی هەفتە",
   "nav.statistico": "ئاماری FPL",
   "nav.leagues": "لیگەکان",
+  "cd.days": "ڕۆژ", "cd.hours": "کاتژمێر", "cd.minutes": "خولەک", "cd.seconds": "چرکە",
   "pill.fh": "🎯 فری هیت",
   "pill.wc": "🃏 وایلدکارد",
   "pill.install": "📱 دابەزاندنی بەرنامە",

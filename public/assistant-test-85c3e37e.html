@@ -258,7 +258,18 @@ footer{color:var(--muted);font-size:12.5px;line-height:1.6;margin-top:22px;text-
    bonus is capped smaller, and predicted points are shrunk toward
    ep_next / points-per-game reality. Strong teams still rank first
    among comparable candidates — the name just cannot lift a
-   poor-returns rotation player over a clearly better-returning one. */
+   poor-returns rotation player over a clearly better-returning one.
+   Owner's sideways-swap rule (2026-12-12): "Why suggest de cuyper to
+   vukovic same team player!" De Cuyper (Brighton DEF, 6.4 points per
+   game) to Vuskovic (Brighton DEF, 6.1) is the same club, same position
+   and same clean-sheet chance, with the seller's actual returns better —
+   a pointless sideways swap wasting a transfer. No suggestion anywhere
+   (main roads, alternative buys/sellers, -4 hit, Be different) may buy
+   from the seller's club in the seller's position unless it is a clear
+   upgrade: the seller is unavailable or has bench/doubt news, the seller
+   is a rotation risk while the buy is nailed, or the buy is predicted at
+   least 1.0 points higher with better actual returns. Same-club moves in
+   a different position remain allowed under the stacking rules above. */
 const MTA = (() => {
   const shirtOf = p => `https://fantasy.premierleague.com/dist/img/shirts/shirt_${p.team_code}${p.element_type === 1 ? '_1' : ''}-66.png`;
   // Rogers: official photo still shows his old club kit — shirt only (owner's choice).
@@ -709,6 +720,27 @@ const MTA = (() => {
     };
     const doubleDefencePenalty = (current, outP, rep) =>
       doubleDefencePartner(current, outP, rep) ? DOUBLE_DEFENCE_PENALTY : 0;
+    // Pointless same-club sideways swap (owner's catch, 2026-12-12):
+    // buying from the seller's club in the seller's position gives the
+    // same fixtures and, for a defender, the same clean-sheet chance.
+    // It is allowed only as a clear upgrade (see header note); otherwise
+    // every suggestion path excludes it entirely rather than merely
+    // penalising it, because no ranking bonus should resurrect it.
+    const rotationRisk = p => !nailed(p) && ((p.starts || 0) < 8
+      || (p.minutes || 0) < 700
+      || (p.minutes || 0) / Math.max(1, p.starts || 0) < 65
+      || p.chance_of_playing_next_round === 50
+      || p.chance_of_playing_next_round === 75);
+    const pointlessSidewaysSwap = (outP, rep) => {
+      if (!outP || !rep || outP.team !== rep.team
+        || outP.element_type !== rep.element_type) return false;
+      if (unavailable(outP) || newsRisky(outP)) return false;
+      if (rotationRisk(outP) && nailed(rep)) return false;
+      const betterActualReturns = (+rep.points_per_game || 0) > (+outP.points_per_game || 0)
+        && (rep.total_points || 0) >= (outP.total_points || 0);
+      if (predicted(rep) - predicted(outP) >= 1.0 && betterActualReturns) return false;
+      return true;
+    };
     // Both club-stack warnings travel together on the card.
     const buyWarning = (counts, current, outP, rep) =>
       [clubRiskWarning(counts, outP, rep), doubleDefenceWarning(current, outP, rep)]
@@ -921,7 +953,7 @@ const MTA = (() => {
       const budget = sellPrice(outP) + planState.bank;
       return bootstrap.elements
         .filter(e => e.element_type === outP.element_type && !planState.ids.has(e.id)
-          && !manualSoldIds.has(e.id)
+          && !manualSoldIds.has(e.id) && !pointlessSidewaysSwap(outP, e)
           && !unavailable(e) && e.now_cost <= budget
           && ((planState.clubs[e.team] || 0) - (e.team === outP.team ? 1 : 0)) < 3)
         // Third-from-club and double-defence buys sink below comparable
@@ -986,6 +1018,7 @@ const MTA = (() => {
           - doubleDefencePenalty(planState.ids, mv.outP, mv.rep);
         mv.altSellers = squad
           .filter(o => o.element_type === mv.outP.element_type && o.id !== mv.outP.id && !manualBoughtIds.has(o.id)
+            && !pointlessSidewaysSwap(o, mv.rep)
             && !capRank[o.web_name] && !expertCore.has(o.web_name) && !easyRunKeeper(o)
             && tScore(o) <= tScore(mv.outP) + 1.5
             && predicted(o) <= predicted(mv.outP) + 0.5
@@ -1030,6 +1063,7 @@ const MTA = (() => {
         - doubleDefencePenalty(idsBefore, mv.outP, mv.rep);
       mv.altSellers = squad
         .filter(o => o.element_type === mv.outP.element_type && o.id !== mv.outP.id && !manualBoughtIds.has(o.id)
+          && !pointlessSidewaysSwap(o, mv.rep)
           && !capRank[o.web_name] && !expertCore.has(o.web_name) && !easyRunKeeper(o)
           && tScore(o) <= tScore(mv.outP) + 1.5
           && predicted(o) <= predicted(mv.outP) + 0.5
@@ -1255,6 +1289,7 @@ const MTA = (() => {
       const sellerFor = rep => squad
         .filter(o => o.element_type === rep.element_type
           && !manualBoughtIds.has(o.id) && !unavailable(o)
+          && !pointlessSidewaysSwap(o, rep)
           && o.id !== (captain && captain.id) && o.id !== (forcedStart && forcedStart.id)
           && !expertCore.has(o.web_name) && !easyRunKeeper(o)
           && (teamFx[o.team].next >= 4 || teamFx[o.team].next3 >= 3.3 || hardRunOf(o) || (+o.form || 0) < 4.0)
@@ -1657,6 +1692,7 @@ const MTA = (() => {
       hasNews: !!news,
       starterWhy, benchWhy, captainWhy, whyOut, whyIn,
       hardRuns, hardRunOf, hardWarning, hardSellPressure,
+      pointlessSidewaysSwap,
       hasProjections: Object.keys(projMap).length > 0,
     };
     return model;

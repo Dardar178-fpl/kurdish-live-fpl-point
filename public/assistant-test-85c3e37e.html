@@ -8,72 +8,116 @@
 <title>My Team Assistant — Test</title>
 <link rel="icon" href="/favicon.png">
 <style>
-:root{--purple:#37003c;--green:#00ff85;--bg:#1b0b2e;--card:#2a1445;--line:#ffffff26;--muted:#c9b8e8;--text:#fff}
+:root{--purple:#37003c;--green:#00ff85;--bg:#1b0b2e;--card:#2a1445;--line:#ffffff26;--muted:#c9b8e8;--text:#fff;--gold:#ffcf3f}
 *{box-sizing:border-box}
+html,body{overflow-x:hidden}
 body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:linear-gradient(180deg,var(--purple),var(--bg) 320px);color:var(--text);min-height:100vh}
-.wrap{max-width:760px;margin:0 auto;padding:16px 14px 48px}
+.wrap{max-width:600px;margin:0 auto;padding:16px 14px 48px}
 header.top{display:flex;align-items:center;gap:12px;margin:6px 0 4px}
 header.top img{width:52px;height:52px;border-radius:50%}
 header.top h1{font-size:22px;margin:0;line-height:1.15}
 header.top .sub{color:var(--muted);font-size:13px;margin-top:2px}
-.testbadge{display:inline-block;background:#ffcf3f;color:#37003c;font-weight:800;font-size:11px;border-radius:999px;padding:2px 9px;margin-left:8px;vertical-align:2px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin:12px 0}
-.card h2{margin:0 0 8px;font-size:18px}
-.note{color:var(--muted);font-size:13.5px;line-height:1.5}
-.idrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
-.idrow input{flex:1;min-width:170px;font-size:17px;padding:11px 12px;border-radius:10px;border:1px solid var(--line);background:#1b0b2e;color:#fff}
-.idrow button{font-size:16px;font-weight:800;padding:11px 18px;border-radius:10px;border:0;background:var(--green);color:#06351c;cursor:pointer}
-.linkbtn{background:none;border:0;color:var(--green);font-size:13.5px;cursor:pointer;padding:0;text-decoration:underline}
-.err{background:#5c1220;border:1px solid #ff5c7a;border-radius:12px;padding:12px;margin:12px 0}
-.headline{font-size:19px;font-weight:800}
-.src{color:var(--muted);font-size:13px;margin-top:3px;line-height:1.55}
-.pitch{position:relative;border:2px solid #ffffff33;border-radius:14px;padding:14px 6px 8px;overflow:hidden;background:radial-gradient(120% 90% at 50% 0%,rgba(255,255,255,.20),rgba(255,255,255,0) 55%),repeating-linear-gradient(180deg,#207f3e 0 44px,#196b33 44px 88px);box-shadow:inset 0 0 60px rgba(0,0,0,.35);margin:12px 0}
-.prow{display:flex;justify-content:space-evenly;gap:4px;margin:9px 0}
-.player{text-align:center;width:78px;max-width:21vw;min-width:0;background:rgba(4,20,10,.78);border-radius:10px;padding:6px 3px 5px;box-shadow:0 6px 14px rgba(0,0,0,.35)}
-.player img{width:44px;height:44px;object-fit:contain}
-.player .nm{background:#fff;color:#1c1c28;font-size:11px;font-weight:700;border-radius:5px;padding:1px 5px;margin:2px auto 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:82px}
-.player .fx{display:block;background:#37003c;color:#fff;border-radius:5px;padding:1px 5px;font-size:10.5px;font-weight:700;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.player .pt{display:inline-block;background:#04060f;color:#fff;border-radius:7px;padding:1px 8px;font-weight:800;margin-top:2px;font-size:11.5px}
-.benchstrip{background:#0d2f1c;border:2px solid #ffffff22;border-radius:14px;padding:10px 6px 4px;margin:0 0 12px}
-.benchstrip h3{margin:2px 0 4px;text-align:center;color:#dfffe9;font-size:15px}
-.prowline{display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
-.prowline:last-child{border-bottom:0}
-.prowline img.face{width:44px;height:55px;object-fit:cover;object-position:top;border-radius:8px;background:#232a47;flex:none}
-.prowline .who{flex:1;min-width:0}
-.prowline .who b{font-size:15px}
-.prowline .why{color:var(--muted);font-size:13px;line-height:1.45;margin-top:1px}
-.prowline .pred{text-align:right;flex:none}
-.prowline .pred .n{font-size:17px;font-weight:800;color:var(--green)}
-.prowline .pred .l{font-size:10.5px;color:var(--muted)}
-.capcard{display:flex;gap:12px;align-items:flex-start;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin:0 0 10px}
-.capcard.pick{border-color:var(--green);box-shadow:0 0 0 1px var(--green)}
-.capcard img.face{width:58px;height:73px;object-fit:cover;object-position:top;border-radius:8px;background:#232a47;flex:none}
-.capcard .why{color:var(--muted);font-size:13.5px;line-height:1.5;margin-top:2px}
-.road{border-left:3px solid var(--green);padding:2px 0 2px 10px;margin:10px 0}
-.road.alt{border-left-color:#ffcf3f}
-.road .rl{font-weight:800;font-size:13px;letter-spacing:.02em}
-.move{font-size:14.5px;line-height:1.6;margin-top:3px}
-.livepts{font-size:30px;font-weight:900;color:var(--green)}
-.manualmove{display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
-.manualmove:last-of-type{border-bottom:0}
-.manualmove img.face{width:40px;height:50px;object-fit:cover;object-position:top;border-radius:8px;background:#232a47;flex:none}
-.manualmove .who{flex:1;min-width:0;font-size:14.5px;line-height:1.45}
-.manualmove .hit{color:#ffcf3f;font-weight:700}
-.removebtn{background:none;border:1px solid #ff5c7a;color:#ff8fa3;font-size:13px;font-weight:700;border-radius:8px;padding:6px 10px;cursor:pointer;flex:none}
-.warnline{background:#5c4a12;border:1px solid #ffcf3f;border-radius:10px;padding:9px 11px;margin:8px 0;font-size:13.5px;line-height:1.5}
-.addform{margin-top:12px;border-top:1px solid var(--line);padding-top:12px}
-.addform label{display:block;font-size:13px;color:var(--muted);margin:10px 0 5px;font-weight:700}
-.addform select,.addform input[type=text]{width:100%;font-size:16px;padding:11px 12px;border-radius:10px;border:1px solid var(--line);background:#1b0b2e;color:#fff}
+.testbadge{display:inline-block;background:var(--gold);color:#37003c;font-weight:800;font-size:11px;border-radius:999px;padding:2px 9px;margin-left:8px;vertical-align:2px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px 16px;margin:14px 0}
+.card h2{margin:0 0 4px;font-size:21px}
+.card .hint{color:var(--muted);font-size:14px;margin:0 0 12px;line-height:1.45}
+.note{color:var(--muted);font-size:14px;line-height:1.5}
+.idrow{display:flex;flex-direction:column;gap:10px;margin-top:12px}
+.idrow input{width:100%;font-size:18px;padding:15px 14px;border-radius:12px;border:1px solid var(--line);background:#1b0b2e;color:#fff}
+.idrow button{width:100%;font-size:18px;font-weight:800;padding:15px 18px;border-radius:12px;border:0;background:var(--green);color:#06351c;cursor:pointer;min-height:54px}
+.linkbtn{background:none;border:0;color:var(--green);font-size:14px;cursor:pointer;padding:6px;text-decoration:underline}
+.err{background:#5c1220;border:1px solid #ff5c7a;border-radius:12px;padding:14px;margin:12px 0;font-size:15px;line-height:1.5}
+.teamname{font-size:24px;font-weight:900;line-height:1.2}
+.sumline{font-size:16.5px;margin-top:8px;line-height:1.55}
+.sumline b{color:var(--green)}
+.deadline{color:var(--muted);font-size:13.5px;margin-top:4px}
+.livepts{font-size:44px;font-weight:900;color:var(--green);line-height:1.1}
+.bigbtn{width:100%;font-size:17px;font-weight:800;padding:15px 16px;border-radius:14px;border:2px dashed #00ff8588;background:#00ff8514;color:#fff;cursor:pointer;min-height:56px;margin-top:6px}
+.manualmove{display:flex;gap:8px;align-items:center;background:#1b0b2e;border:1px solid var(--line);border-radius:14px;padding:10px;margin:10px 0}
+.manualmove img.face{width:46px;height:58px;object-fit:cover;object-position:top;border-radius:8px;background:#232a47;flex:none}
+.manualmove .arrow{font-size:20px;color:var(--green);font-weight:900;flex:none}
+.manualmove .who{flex:1;min-width:0;font-size:15.5px;line-height:1.4}
+.manualmove .hit{color:var(--gold);font-weight:700;font-size:13.5px}
+.removebtn{background:none;border:1px solid #ff5c7a;color:#ff8fa3;font-size:14px;font-weight:700;border-radius:10px;padding:10px 12px;cursor:pointer;flex:none;min-height:44px}
+.warnline{background:#5c4a12;border:1px solid var(--gold);border-radius:12px;padding:11px 12px;margin:10px 0;font-size:14px;line-height:1.5}
+.addform{margin-top:14px;border-top:1px solid var(--line);padding-top:6px}
+.addform label{display:block;font-size:14px;color:var(--muted);margin:14px 0 6px;font-weight:700}
+.addform select,.addform input[type=text]{width:100%;font-size:17px;padding:14px 12px;border-radius:12px;border:1px solid var(--line);background:#1b0b2e;color:#fff;min-height:54px}
 .addform input[type=text]:disabled{opacity:.45}
 .searchres{margin-top:6px}
-.searchres button{display:flex;gap:10px;align-items:center;width:100%;text-align:left;background:#1b0b2e;border:1px solid var(--line);color:#fff;border-radius:10px;padding:7px 10px;margin:5px 0;cursor:pointer;font-size:14.5px}
-.searchres button img{width:32px;height:40px;object-fit:cover;object-position:top;border-radius:6px;background:#232a47;flex:none}
-.searchres .meta{color:var(--muted);font-size:12.5px}
-.chosenbuy{margin-top:8px;font-size:14.5px}
-.addbtn{margin-top:12px;font-size:16px;font-weight:800;padding:11px 18px;border-radius:10px;border:0;background:var(--green);color:#06351c;cursor:pointer;width:100%}
-.adderr{color:#ff8fa3;font-size:13.5px;margin-top:8px;line-height:1.5}
-footer{color:var(--muted);font-size:12.5px;line-height:1.6;margin-top:22px}
-@media(max-width:640px){.player{width:63px;max-width:19.5vw;padding:5px 2px}.player img{width:36px;height:36px}.player .nm{font-size:9px;max-width:61px;padding:1px 2px;letter-spacing:-.2px}.player .fx{font-size:9.5px}.player .pt{font-size:9.5px}}
+.searchres button{display:flex;gap:10px;align-items:center;width:100%;text-align:left;background:#1b0b2e;border:1px solid var(--line);color:#fff;border-radius:12px;padding:8px 10px;margin:6px 0;cursor:pointer;font-size:16px;min-height:56px}
+.searchres button img{width:36px;height:45px;object-fit:cover;object-position:top;border-radius:6px;background:#232a47;flex:none}
+.searchres .meta{color:var(--muted);font-size:13px}
+.chosenbuy{margin-top:10px;font-size:16px}
+.addbtn{margin-top:14px;font-size:17px;font-weight:800;padding:15px 18px;border-radius:12px;border:0;background:var(--green);color:#06351c;cursor:pointer;width:100%;min-height:56px}
+.adderr{color:#ff8fa3;font-size:14px;margin-top:8px;line-height:1.5}
+.pitch{position:relative;border:2px solid #ffffff33;border-radius:16px;padding:12px 4px 6px;overflow:hidden;background:radial-gradient(120% 90% at 50% 0%,rgba(255,255,255,.20),rgba(255,255,255,0) 55%),repeating-linear-gradient(180deg,#207f3e 0 48px,#196b33 48px 96px);box-shadow:inset 0 0 60px rgba(0,0,0,.35)}
+.prow{display:flex;justify-content:space-evenly;gap:3px;margin:8px 0}
+.player{position:relative;text-align:center;flex:1 1 0;min-width:0;max-width:96px;background:rgba(4,20,10,.82);border-radius:12px;padding:6px 2px 6px;box-shadow:0 6px 14px rgba(0,0,0,.35)}
+.player img.face{width:52px;height:65px;max-width:100%;object-fit:cover;object-position:top;border-radius:8px;background:#232a47}
+.player .badge{position:absolute;top:2px;right:2px;background:var(--gold);color:#37003c;font-weight:900;font-size:12px;border-radius:50%;width:22px;height:22px;line-height:22px}
+.player .badge.vice{background:#fff}
+.player .nm{background:#fff;color:#1c1c28;font-size:11.5px;font-weight:700;border-radius:5px;padding:2px 3px;margin:3px auto 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.player .fx{display:block;color:#dfffe9;font-size:10.5px;font-weight:600;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.player .pt{display:inline-block;background:#04060f;color:var(--green);border-radius:7px;padding:1px 8px;font-weight:800;margin-top:2px;font-size:12px}
+.benchbox{background:#0d2f1c;border:2px solid #ffffff22;border-radius:16px;padding:10px 4px 4px;margin-top:10px}
+.benchbox h3{margin:2px 0 2px;text-align:center;color:#dfffe9;font-size:16px}
+details.why{margin-top:14px}
+details.why summary{cursor:pointer;font-size:16px;font-weight:800;color:var(--green);padding:12px 4px;list-style:none}
+details.why summary::-webkit-details-marker{display:none}
+details.why summary::after{content:" ▾"}
+details.why[open] summary::after{content:" ▴"}
+.prowline{display:flex;gap:11px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line)}
+.prowline:last-child{border-bottom:0}
+.prowline img.face{width:46px;height:58px;object-fit:cover;object-position:top;border-radius:8px;background:#232a47;flex:none}
+.prowline .who{flex:1;min-width:0}
+.prowline .who b{font-size:15.5px}
+.prowline .meta{color:var(--muted);font-size:12.5px}
+.prowline .why{color:var(--muted);font-size:13.5px;line-height:1.45;margin-top:1px}
+.prowline .pred{text-align:right;flex:none}
+.prowline .pred .n{font-size:18px;font-weight:800;color:var(--green)}
+.prowline .pred .l{font-size:10.5px;color:var(--muted)}
+.capcard{display:flex;gap:14px;align-items:center;background:#1b0b2e;border:1px solid var(--line);border-radius:16px;padding:14px;margin:0 0 12px}
+.capcard.pick{border:2px solid var(--green);background:linear-gradient(180deg,#123d24,#1b0b2e)}
+.capcard img.face{width:88px;height:110px;object-fit:cover;object-position:top;border-radius:12px;background:#232a47;flex:none}
+.capcard .body{flex:1;min-width:0}
+.chip{display:inline-block;font-size:12px;font-weight:900;letter-spacing:.04em;border-radius:999px;padding:3px 10px;background:#ffffff22;color:#fff;text-transform:uppercase}
+.chip.gold{background:var(--gold);color:#37003c}
+.chip.green{background:var(--green);color:#06351c}
+.chip.red{background:#ff5c7a;color:#37003c}
+.capcard .name{font-size:23px;font-weight:900;margin-top:6px;line-height:1.15}
+.capcard .meta{color:var(--muted);font-size:14px;margin-top:2px}
+.capcard .reason{font-size:15px;margin-top:6px;line-height:1.45}
+.capcard .pts{font-size:15px;margin-top:6px;color:var(--muted)}
+.capcard .pts b{font-size:24px;color:var(--green)}
+.roadcard{background:#1b0b2e;border:1px solid var(--line);border-radius:16px;padding:14px;margin:0 0 12px}
+.roadcard.pick{border:2px solid var(--green)}
+.roadcard.hit{border-color:#ff5c7a88}
+.swap{display:flex;align-items:flex-start;gap:6px;margin-top:12px}
+.swap .side{flex:1 1 0;min-width:0;text-align:center}
+.swap .side img.face{width:80px;height:100px;max-width:100%;object-fit:cover;object-position:top;border-radius:12px;background:#232a47}
+.swap .side .nm{font-size:17px;font-weight:800;margin-top:6px;line-height:1.2;overflow-wrap:break-word}
+.swap .side .meta{color:var(--muted);font-size:13px;margin-top:2px;line-height:1.4}
+.swap .side .tag{font-size:11.5px;font-weight:900;letter-spacing:.05em;text-transform:uppercase}
+.swap .side .tag.out{color:#ff8fa3}
+.swap .side .tag.in{color:var(--green)}
+.swap .arrow{flex:none;font-size:34px;font-weight:900;color:var(--green);padding-top:34px}
+.roadcard .reason{font-size:15.5px;line-height:1.5;margin-top:12px;text-align:center}
+.roadcard details.why{margin-top:4px;text-align:center}
+.roadcard details.why .full{text-align:left;color:var(--muted);font-size:14px;line-height:1.6;padding:4px 2px 8px}
+.keepcard{text-align:center;padding:10px 4px 4px}
+.keepcard .big{font-size:40px}
+.keepcard .msg{font-size:18px;font-weight:800;margin-top:6px;line-height:1.45}
+.keepcard .sub{color:var(--muted);font-size:15px;margin-top:6px;line-height:1.5}
+footer{color:var(--muted);font-size:12.5px;line-height:1.6;margin-top:22px;text-align:center}
+@media(max-width:420px){
+ .player img.face{width:44px;height:55px}
+ .player .nm{font-size:10px}
+ .capcard img.face{width:76px;height:95px}
+ .capcard .name{font-size:20px}
+ .swap .side img.face{width:68px;height:85px}
+ .swap .arrow{font-size:28px;padding-top:28px}
+}
 </style>
 </head>
 <body>
@@ -82,23 +126,23 @@ footer{color:var(--muted);font-size:12.5px;line-height:1.6;margin-top:22px}
     <img src="/header-lion.png" alt="">
     <div>
       <h1>My Team Assistant<span class="testbadge">TEST</span></h1>
-      <div class="sub">Fantasy Premier League Kurdish — your team, your best plan</div>
+      <div class="sub">Fantasy Premier League Kurdish</div>
     </div>
   </header>
 
   <div class="card" id="idCard">
     <h2>Your team</h2>
-    <div class="note">Enter your FPL <b>Team ID</b> once — it is saved on this phone and your plan loads by itself next time. No password, ever. Your ID is the number in your FPL team page link, after <b>/entry/</b>.</div>
+    <div class="note">Your ID is the number in your FPL team link, after <b>/entry/</b>. Saved on this phone — no password, ever.</div>
     <div class="idrow">
       <input id="teamIdInput" inputmode="numeric" autocomplete="off" placeholder="Your Team ID, e.g. 1234567">
-      <button id="teamGo" type="button">Analyse my team</button>
+      <button id="teamGo" type="button">Show my plan</button>
     </div>
     <div class="note" id="savedNote" style="margin-top:8px"></div>
   </div>
 
   <div id="out"></div>
 
-  <footer>Advice is worked out in your browser from the official FPL data — form, expected points, fixtures, minutes and availability — combined with our team's expert consensus. It suggests the plan; the transfers themselves are made in the official FPL app. Predicted points are estimates, not promises.</footer>
+  <footer>Worked out in your browser from the official FPL data and our team's expert consensus. Predicted points are estimates, not promises. Transfers are made in the official FPL app.</footer>
 </div>
 
 <script>
@@ -556,53 +600,79 @@ const MTA = (() => {
     return model;
   }
 
-  // ---------- Rendering ----------
+  // ---------- Rendering (simple, big photo cards) ----------
   function render(model) {
     const { xi, bench, captain, vice } = model;
-    const cell = p => `<div class="player"><img src="${shirtOf(p)}" alt="">
-      <div class="nm">${esc(p.web_name)}${captain && p.id === captain.id ? ' (C)' : vice && p.id === vice.id ? ' (V)' : ''}</div>
+    const face = (p, cls) => `<img class="${cls || 'face'}" src="${photoOf(p)}" onerror="this.onerror=null;this.src='${shirtOf(p)}'" alt="">`;
+    const club = p => esc(model.teamOf(p).short_name || '');
+    const pred = p => model.predicted(p).toFixed(1);
+
+    // One short plain reason for a captain card.
+    const capShort = p => {
+      const full = model.captainWhy(p);
+      const bits = [];
+      const rank = full.match(/experts' #(\d+)/);
+      if (rank) bits.push(rank[1] === '1' ? 'Experts\' #1 pick' : 'Experts\' #' + rank[1] + ' pick');
+      else if ((+p.form || 0) >= 6) bits.push('Great form');
+      else if ((+p.form || 0) >= 4.5) bits.push('Good form');
+      bits.push('vs ' + model.fxText(p));
+      return bits.join(' · ');
+    };
+    // One short plain reason for a transfer road.
+    const moveShort = (outP, rep) => {
+      if (model.unavailable(outP)) return outP.web_name + ' is out — swap him for ' + rep.web_name + '.';
+      const bits = [];
+      if (model.whyIn(rep).includes('experts')) bits.push('In our experts\' team');
+      else if ((+rep.form || 0) > (+outP.form || 0)) bits.push('Better form');
+      bits.push('predicted ' + pred(rep) + ' pts vs ' + model.fxText(rep));
+      return bits.join(' · ') + '.';
+    };
+
+    const cell = p => `<div class="player">${face(p)}
+      ${captain && p.id === captain.id ? '<span class="badge">C</span>' : vice && p.id === vice.id ? '<span class="badge vice">V</span>' : ''}
+      <div class="nm">${esc(p.web_name)}</div>
       <span class="fx">${esc(model.fxText(p))}</span>
-      <span class="pt">${model.predicted(p).toFixed(1)} pts</span></div>`;
+      <span class="pt">${pred(p)} pts</span></div>`;
     const rows = { 1: [], 2: [], 3: [], 4: [] };
     for (const p of xi) rows[p.element_type].push(p);
     const pitch = [1, 2, 3, 4].map(k => rows[k].length
       ? `<div class="prow">${rows[k].map(cell).join('')}</div>` : '').join('');
     const benchHtml = bench.length
-      ? `<div class="benchstrip"><h3>Bench — in this order</h3><div class="prow">${bench.map(cell).join('')}</div></div>` : '';
-    const face = p => `<img class="face" src="${photoOf(p)}" onerror="this.onerror=null;this.src='${shirtOf(p)}'" alt="">`;
-    const playerLine = (p, why) => `<div class="prowline">${face(p)}
-      <div class="who"><b>${esc(p.web_name)}</b> <span class="src">${esc(model.teamOf(p).short_name || '')} · ${POS[p.element_type]} · ${money(p.now_cost)} · next ${esc(model.fxText(p))}</span>
+      ? `<div class="benchbox"><h3>Bench — in this order</h3><div class="prow">${bench.map(cell).join('')}</div></div>` : '';
+    const whyLine = (p, why) => `<div class="prowline">${face(p)}
+      <div class="who"><b>${esc(p.web_name)}</b> <span class="meta">${club(p)} · ${POS[p.element_type]} · ${money(p.now_cost)} · next ${esc(model.fxText(p))}</span>
       <div class="why">${esc(why)}</div></div>
-      <div class="pred"><div class="n">${model.predicted(p).toFixed(1)}</div><div class="l">predicted pts</div></div></div>`;
+      <div class="pred"><div class="n">${pred(p)}</div><div class="l">predicted pts</div></div></div>`;
 
     const dl = model.deadline ? new Date(model.deadline) : null;
     const dlText = dl ? dl.toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' })
       + ' · ' + dl.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '';
+    const made = model.madeThisWeek + model.manualApplied.length;
     let html = `<div class="card">
-      <div class="headline">${esc(model.teamName)}${model.manager ? ' — ' + esc(model.manager) : ''}</div>
-      <div class="src">Gameweek ${model.planGW} plan${dlText ? ' · deadline ' + esc(dlText) + ' (your time)' : ''}
-      · Bank ${money(model.bank)} · Squad value ${money(model.squadValue)}
-      · <b>${model.ftLeft} free transfer${model.ftLeft === 1 ? '' : 's'} left</b>${(model.madeThisWeek + model.manualApplied.length) ? ' (you already made ' + (model.madeThisWeek + model.manualApplied.length) + ' this week' + (model.manualHits ? ', ' + model.manualHits + ' as a −4 hit' : '') + ')' : ''}</div>
+      <div class="teamname">${esc(model.teamName)}</div>
+      <div class="sumline">Gameweek ${model.planGW} · Bank <b>${money(model.bank)}</b> ·
+      <b>${model.ftLeft} free transfer${model.ftLeft === 1 ? '' : 's'} left</b></div>
+      ${dlText ? `<div class="deadline">Deadline ${esc(dlText)} (your time)${made ? ' · you already made ' + made + ' transfer' + (made === 1 ? '' : 's') + ' this week' + (model.manualHits ? ' (' + model.manualHits + ' as a −4 hit)' : '') : ''}</div>` : ''}
     </div>`;
 
     // Transfers the user already made (hidden by FPL until the deadline).
     const posLabel = { 1: 'Goalkeepers', 2: 'Defenders', 3: 'Midfielders', 4: 'Forwards' };
     const soldOptions = [1, 2, 3, 4].map(k => {
       const opts = model.squad.filter(p => p.element_type === k)
-        .map(p => `<option value="${p.id}">${esc(p.web_name)} (${esc(model.teamOf(p).short_name || '')}) · sells for ${money(model.sellPrice(p))}</option>`).join('');
+        .map(p => `<option value="${p.id}">${esc(p.web_name)} (${club(p)}) · sells for ${money(model.sellPrice(p))}</option>`).join('');
       return opts ? `<optgroup label="${posLabel[k]}">${opts}</optgroup>` : '';
     }).join('');
-    html += `<div class="card" id="manualCard"><h2>📝 Transfers you already made</h2>
-      <div class="note">FPL hides this week's transfers until the deadline, so a move you already made does not show in your team yet. Add it here and your whole plan — team, captain, bank and free transfers — will include it.</div>
-      ${model.manualCleared.length ? `<div class="note" style="margin-top:8px">✅ Your added transfer${model.manualCleared.length > 1 ? 's now show' : ' now shows'} in the official data, so the manual cop${model.manualCleared.length > 1 ? 'ies were' : 'y was'} removed — nothing is counted twice.</div>` : ''}
-      ${model.manualApplied.map((mv, i) => `<div class="manualmove">${face(mv.inP)}
-        <div class="who">You already did: <b>${esc(mv.outP.web_name)} → ${esc(mv.inP.web_name)}</b>
-        <span class="src">(${esc(model.teamOf(mv.inP).short_name || '')}) · sold for ${money(model.sellPrice(mv.outP))}, bought for ${money(mv.inP.now_cost)}</span>${mv.isHit ? ' <span class="hit">−4 hit — no free transfers left</span>' : ''}</div>
+    html += `<div class="card" id="manualCard">
+      ${model.manualApplied.map((mv, i) => `<div class="manualmove">${face(mv.outP)}<span class="arrow">→</span>${face(mv.inP)}
+        <div class="who">You already did:<br><b>${esc(mv.outP.web_name)} → ${esc(mv.inP.web_name)}</b>${mv.isHit ? '<br><span class="hit">−4 hit — no free transfers left</span>' : ''}</div>
         <button class="removebtn" type="button" data-remove-manual="${i}">Remove</button></div>`).join('')}
+      ${model.manualCleared.length ? `<div class="note">✅ Your added transfer${model.manualCleared.length > 1 ? 's now show' : ' now shows'} in the official data, so the manual cop${model.manualCleared.length > 1 ? 'ies were' : 'y was'} removed — nothing is counted twice.</div>` : ''}
       ${model.bank < 0 && model.manualApplied.length ? `<div class="warnline">⚠️ Your bank is below zero (${money(model.bank)}) — check the moves you added; prices may have moved since you made them.</div>` : ''}
       ${model.manualWarnings.map((w, i) => `<div class="warnline">⚠️ <b>${esc(w.outP.web_name)} → ${esc(w.inP.web_name)}</b> — ${esc(w.reason)}
         <button class="removebtn" type="button" data-remove-warning="${i}" style="margin-left:8px">Remove</button></div>`).join('')}
-      <div class="addform">
+      <button class="bigbtn" id="toggleAdd" type="button">＋ I already made a transfer</button>
+      <div class="addform" id="addFormWrap" hidden>
+        <div class="note">FPL hides this week's transfers until the deadline. Add yours here and your whole plan will include it.</div>
         <label for="soldSel">1 · Who did you sell?</label>
         <select id="soldSel"><option value="">Pick from your squad…</option>${soldOptions}</select>
         <label for="buySearch">2 · Who did you buy?</label>
@@ -617,66 +687,95 @@ const MTA = (() => {
     if (model.live) {
       html += `<div class="card"><h2>🔴 Live — Gameweek ${model.live.gw}</h2>
         <div class="livepts">${model.live.total} pts</div>
-        <div class="src">Captain counted. Before auto-subs and final bonus — refresh for the newest score.</div>
+        <p class="hint">Captain counted. Before auto-subs and final bonus.</p>
+        <details class="why"><summary>Player by player</summary>
         ${model.live.rows.filter(r => r.mult > 0).map(r =>
           `<div class="prowline">${face(r.p)}<div class="who"><b>${esc(r.p.web_name)}${r.isCaptain ? ' (C)' : ''}</b>
            <div class="why">${r.pts} pts${r.mult > 1 ? ' × ' + r.mult : ''}</div></div>
            <div class="pred"><div class="n">${r.counted}</div><div class="l">counted</div></div></div>`).join('')}
-      </div>`;
+        </details></div>`;
     }
 
-    html += `<div class="card"><h2>✅ Your best setup — Gameweek ${model.planGW}</h2>
-      <div class="note">One best team from your own squad. The number under each player is his predicted points.</div>
+    html += `<div class="card"><h2>✅ Your best setup</h2>
+      <p class="hint">Gameweek ${model.planGW} — the number under each player is his predicted points.</p>
       <div class="pitch">${pitch}</div>${benchHtml}
-      <h2 style="margin-top:14px">Why these starters</h2>
-      ${[1, 2, 3, 4].flatMap(k => rows[k]).map(p => playerLine(p, model.starterWhy(p))).join('')}
-      <h2 style="margin-top:14px">Why this bench order</h2>
-      ${bench.map(p => playerLine(p, model.benchWhy(p))).join('')}
+      <details class="why"><summary>Why this setup?</summary>
+        ${[1, 2, 3, 4].flatMap(k => rows[k]).map(p => whyLine(p, model.starterWhy(p))).join('')}
+        <h3 style="margin:16px 0 4px">Bench order</h3>
+        ${bench.map(p => whyLine(p, model.benchWhy(p))).join('')}
+      </details>
     </div>`;
 
-    html += `<div class="card"><h2>👑 Captain — three choices from your team</h2>
+    html += `<div class="card"><h2>👑 Captain</h2>
+      <p class="hint">Our pick, plus two good options from your team.</p>
       ${model.captainChoices.map((p, i) => `<div class="capcard${i === 0 ? ' pick' : ''}">${face(p)}
-        <div><b>${i === 0 ? '⭐ Our pick: ' : 'Option ' + (i + 1) + ': '}${esc(p.web_name)}</b>
-        <span class="src">(${esc(model.teamOf(p).short_name || '')}) vs ${esc(model.fxText(p))}${i === 1 ? ' · also your vice-captain' : ''}</span>
-        <div class="why">${esc(model.captainWhy(p))}</div></div></div>`).join('')}
+        <div class="body">
+          <span class="chip ${i === 0 ? 'gold' : ''}">${i === 0 ? '👑 Our pick' : i === 1 ? 'Vice-captain' : 'Option 3'}</span>
+          <div class="name">${esc(p.web_name)}</div>
+          <div class="meta">${club(p)} · ${POS[p.element_type]} · ${money(p.now_cost)}</div>
+          <div class="reason">${esc(capShort(p))}</div>
+          <div class="pts"><b>${pred(p)}</b> predicted pts</div>
+        </div></div>`).join('')}
+      <details class="why"><summary>Why these three?</summary>
+        ${model.captainChoices.map(p => whyLine(p, model.captainWhy(p))).join('')}
+      </details>
     </div>`;
 
-    const moveHtml = (outP, rep) => `<div class="move">❌ <b>SELL ${esc(outP.web_name)}</b>
-      (${esc(model.teamOf(outP).short_name || '')}) — ${esc(model.whyOut(outP))} · sells for ${money(model.sellPrice(outP))}<br>
-      ✅ <b>BUY ${esc(rep.web_name)}</b> (${esc(model.teamOf(rep).short_name || '')}) — ${esc(model.whyIn(rep))} · costs ${money(rep.now_cost)}</div>`;
-    html += `<div class="card"><h2>🔁 Transfers</h2>`;
+    const roadCard = (chipHtml, outP, rep, cls) => `<div class="roadcard ${cls || ''}">${chipHtml}
+      <div class="swap">
+        <div class="side"><div class="tag out">Sell</div>${face(outP)}
+          <div class="nm">${esc(outP.web_name)}</div>
+          <div class="meta">${club(outP)} · sells ${money(model.sellPrice(outP))}</div></div>
+        <div class="arrow">→</div>
+        <div class="side"><div class="tag in">Buy</div>${face(rep)}
+          <div class="nm">${esc(rep.web_name)}</div>
+          <div class="meta">${club(rep)} · costs ${money(rep.now_cost)}</div></div>
+      </div>
+      <div class="reason">${esc(moveShort(outP, rep))}</div>
+      <details class="why"><summary>Why?</summary><div class="full">
+        Sell ${esc(outP.web_name)} — ${esc(model.whyOut(outP))}.<br>
+        Buy ${esc(rep.web_name)} — ${esc(model.whyIn(rep))}.
+      </div></details></div>`;
+
+    html += `<div class="card"><h2>🔁 Transfer suggestions</h2>`;
     if (!model.plan.length && !model.hitMove) {
       html += model.ftLeft > 0
-        ? `<div class="move">✅ <b>No transfer needed this week.</b> Nobody you can afford clearly beats what you already own — keep your free transfer${model.ftLeft > 1 ? 's' : ''} and let ${model.ftLeft > 1 ? 'them' : 'it'} roll to next week.</div>`
-        : `<div class="move">✅ <b>No move is worth a −4 hit this week.</b> Your team is fine as it is.</div>`;
+        ? `<div class="keepcard"><div class="big">✅</div>
+           <div class="msg">Keep your team — no transfer needed.</div>
+           <div class="sub">Nobody you can afford clearly beats what you own. Let your free transfer${model.ftLeft > 1 ? 's' : ''} roll to next week.</div></div>`
+        : `<div class="keepcard"><div class="big">✅</div>
+           <div class="msg">Keep your team — no move is worth a −4 hit.</div>
+           <div class="sub">Your team is fine as it is this week.</div></div>`;
     }
     model.plan.forEach((mv, i) => {
-      html += `<div class="move" style="margin-top:12px"><b>${model.ftLeft === 1 && model.plan.length === 1
-        ? '⭐ Your free transfer this week:' : '⭐ Free transfer ' + (i + 1) + ' of ' + model.ftLeft + ':'}</b></div>`;
+      const freeChip = model.plan.length > 1
+        ? `<span class="chip green">Free transfer ${i + 1} of ${model.ftLeft}</span>`
+        : '<span class="chip green">Free transfer</span>';
       if (i === 0 && ((mv.altSellers && mv.altSellers.length) || (mv.altBuys && mv.altBuys.length))) {
-        html += `<div class="note">More than one good road here — pick one:${model.plan.length > 1 ? ' (the next transfer below follows Road 1)' : ''}</div>
-          <div class="road"><span class="rl">Road 1 — our pick</span>${moveHtml(mv.outP, mv.rep)}</div>`;
+        html += `<p class="hint">More than one good road — pick one.${model.plan.length > 1 ? ' The next transfer follows Road 1.' : ''}</p>`;
+        html += roadCard(freeChip + ' <span class="chip gold">Road 1 — our pick</span>', mv.outP, mv.rep, 'pick');
         let road = 2;
         for (const alt of (mv.altSellers || [])) {
-          html += `<div class="road alt"><span class="rl">Road ${road++} — sell someone else for the same player</span>${moveHtml(alt.outP, mv.rep)}
-            <div class="note">Over the next 3 weeks he rates almost as high to sell. Your call.</div></div>`;
+          html += roadCard(`<span class="chip">Road ${road++} — or sell him instead</span>`, alt.outP, mv.rep);
         }
         for (const alt of (mv.altBuys || [])) {
-          html += `<div class="road alt"><span class="rl">Road ${road++} — same sale, different buy</span>${moveHtml(mv.outP, alt.rep)}</div>`;
+          html += roadCard(`<span class="chip">Road ${road++} — or buy him instead</span>`, mv.outP, alt.rep);
         }
       } else {
-        html += moveHtml(mv.outP, mv.rep);
+        html += roadCard(freeChip, mv.outP, mv.rep, i === 0 ? 'pick' : '');
         for (const alt of (mv.altSellers || [])) {
-          html += `<div class="note" style="margin-top:4px">🔀 Close alternative: SELL <b>${esc(alt.outP.web_name)}</b> instead — over the next 3 weeks he rates almost as high to sell. Your call.</div>`;
+          html += roadCard('<span class="chip">Or sell him instead</span>', alt.outP, mv.rep);
         }
       }
     });
     if (model.plan.length && model.plan.length < model.ftLeft) {
-      html += `<div class="note" style="margin-top:10px">That is all your team needs — keep your other free transfer${model.ftLeft - model.plan.length > 1 ? 's' : ''} and let ${model.ftLeft - model.plan.length > 1 ? 'them' : 'it'} roll. More moves would not make the team better.</div>`;
+      const left = model.ftLeft - model.plan.length;
+      html += `<div class="keepcard"><div class="msg">That is all your team needs.</div>
+        <div class="sub">Keep your other ${left} free transfer${left > 1 ? 's' : ''} — let ${left > 1 ? 'them' : 'it'} roll to next week.</div></div>`;
     }
     if (model.hitMove) {
-      html += `<div class="move" style="margin-top:14px">⚠️ <b>Only if you want a −4 hit:</b> one more upgrade big enough to be worth it —</div>`
-        + moveHtml(model.hitMove.outP, model.hitMove.rep);
+      html += roadCard('<span class="chip red">−4 hit — only if you want</span>',
+        model.hitMove.outP, model.hitMove.rep, 'hit');
     }
     html += `</div>`;
     return html;
@@ -736,6 +835,12 @@ if (typeof document !== 'undefined' && document.querySelector('#teamGo')) {
   const wireManual = (id, model) => {
     const soldSel = document.querySelector('#soldSel');
     if (!soldSel) return;
+    const toggleAdd = document.querySelector('#toggleAdd');
+    const addFormWrap = document.querySelector('#addFormWrap');
+    if (toggleAdd && addFormWrap) toggleAdd.onclick = () => {
+      addFormWrap.hidden = !addFormWrap.hidden;
+      toggleAdd.textContent = addFormWrap.hidden ? '＋ I already made a transfer' : 'Close';
+    };
     const buySearch = document.querySelector('#buySearch');
     const buyResults = document.querySelector('#buyResults');
     const buyChosen = document.querySelector('#buyChosen');

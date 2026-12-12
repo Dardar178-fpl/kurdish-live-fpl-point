@@ -332,12 +332,17 @@ const MTA = (() => {
       return (opp ? opp.short_name : '?') + (home ? ' (H)' : ' (A)');
     };
 
-    // Expert consensus for the planning gameweek (our team's weekly picks).
+    // Expert consensus for the planning gameweek (our team's weekly picks,
+    // collected from our human expert sources Early/Final each week). The
+    // assistant must genuinely check it in every decision — setup, captain,
+    // transfers — not just the model. Stale picks (wrong gameweek) are
+    // ignored completely so old expert opinion never steers a new week.
     const consensus = (picksJson && picksJson.gameweek === planGW) ? picksJson : null;
     const capRank = {}; // web_name -> 1-based captain rank
     if (consensus) (consensus.captains || []).forEach((n, i) => { capRank[n] = i + 1; });
-    const expertCore = new Set(consensus
-      ? [...(consensus.freeHitCore || []), ...(consensus.wildcardCore || []), ...(consensus.captains || [])] : []);
+    const fhCore = new Set(consensus ? (consensus.freeHitCore || []) : []);
+    const wcCore = new Set(consensus ? (consensus.wildcardCore || []) : []);
+    const expertCore = new Set([...fhCore, ...wcCore, ...Object.keys(capRank)]);
 
     // Predicted points: projection feed where listed (same gameweek only),
     // blended with the official expected points; our model alone otherwise.
@@ -360,6 +365,34 @@ const MTA = (() => {
     const unavailable = p => p.status === 'i' || p.status === 's' || p.status === 'u'
       || (p.chance_of_playing_next_round != null && p.chance_of_playing_next_round <= 25);
     const nailed = p => p.minutes >= 900 && p.starts >= 10;
+    // Graded expert backing, roughly 0 (experts not picking him) to ~2
+    // (experts' #1 captain in both expert teams). Captain ranking is the
+    // strongest signal, then the Free Hit core (this week's team), then
+    // the Wildcard core; a player in BOTH cores has the strongest backing.
+    // Balance: consensus wins close calls, it never overrides clear data —
+    // an unavailable player gets no backing at all, and a real doubt's
+    // backing is cut down, so injured/doubt players are still benched/sold.
+    const expertScore = p => {
+      if (!consensus || unavailable(p)) return 0;
+      let s = 0;
+      const rank = capRank[p.web_name];
+      if (rank) s += Math.max(0, 9 - rank) * 0.12; // #1 = 0.96 … #8 = 0.12
+      const inFH = fhCore.has(p.web_name), inWC = wcCore.has(p.web_name);
+      if (inFH) s += 0.45;
+      if (inWC) s += 0.35;
+      if (inFH && inWC) s += 0.25; // both expert teams = strongest backing
+      if (p.chance_of_playing_next_round === 50) s *= 0.25;
+      else if (p.chance_of_playing_next_round === 75) s *= 0.6;
+      return s;
+    };
+    // Plain-word expert label, only ever from the picks data itself.
+    const expertLabel = p => {
+      if (!consensus || unavailable(p)) return '';
+      if (capRank[p.web_name]) return 'our experts\' #' + capRank[p.web_name] + ' captain pick';
+      if (fhCore.has(p.web_name) && wcCore.has(p.web_name)) return 'our experts pick him this week';
+      if (expertCore.has(p.web_name)) return 'in our experts\' team this week';
+      return '';
+    };
     const score = p => {
       if (unavailable(p)) return -50;
       let s = predicted(p) + (+p.form || 0) * 0.6
@@ -368,15 +401,18 @@ const MTA = (() => {
       if (p.chance_of_playing_next_round === 50) s -= 1.5;
       else if (p.chance_of_playing_next_round === 75) s -= 0.5;
       if (euTeams.has(teamOf(p).name) && !nailed(p)) s -= 0.3;
-      if (expertCore.has(p.web_name)) s += 0.4;
+      // Human sources: expert-backed players win close start/bench calls.
+      s += expertScore(p) * 0.55;
       return s;
     };
-    // 3-week horizon score, for judging who is best to sell.
+    // 3-week horizon score, for judging who is best to sell. Expert backing
+    // counts here too — a player the experts hold for the run is harder to sell.
     const tScore = p => {
       if (unavailable(p)) return -50;
       let s = predicted(p) * 0.7 + (+p.points_per_game || 0) * 0.8 + (+p.form || 0) * 0.5
         + (3.2 - teamFx[p.team].after3) * 0.9;
       if (nailed(p)) s += 0.5; else if (p.minutes >= 450) s += 0.15; else if (p.minutes < 300) s -= 0.8;
+      s += expertScore(p) * 0.4;
       return s;
     };
     // Easy-run protection (owner's catch, 2026-12-12): a regular starter in
@@ -386,6 +422,10 @@ const MTA = (() => {
     const easyRunKeeper = p => !unavailable(p) && p.minutes >= 700
       && (+p.form || 0) >= 4.0 && teamFx[p.team].next >= 4 && teamFx[p.team].after3 <= 2.7;
     const transferGain = (outP, rep) => score(rep) - score(outP)
+      // Human sources in transfers: buying a player our experts pick counts
+      // extra, and selling one needs a clearly bigger gain (like the
+      // easy-run protection) — never casually sell who the experts are buying.
+      + expertScore(rep) * 0.35 - expertScore(outP) * 0.75
       - (easyRunKeeper(outP) ? 4.5 : 0)
       // A goalkeeper swap is rarely the best use of a transfer (it often only
       // upgrades the bench) — it must be exceptional to beat an outfield move.
@@ -457,17 +497,24 @@ const MTA = (() => {
         .sort((x, y) => attackCeiling(y) - attackCeiling(x));
       let swapped = false;
       for (const att of attackers) {
+        // Human sources count in the close call too: if our experts back
+        // the attacker more than the defender, the effective predicted gap
+        // shrinks and the ceiling bar lowers; if they back the defender,
+        // the attacker must win by more. Consensus tips close calls only.
+        const expertAdv = p => expertScore(att) - expertScore(p);
         const defender = bestXI.xi
           .filter(p => p.element_type === 2 && p !== forcedStart
             && teamFx[p.team].next >= 4
-            && predicted(p) - predicted(att) <= 1.0
-            && attackCeiling(att) - attackCeiling(p) >= 1.5)
+            && predicted(p) - predicted(att) - 0.5 * expertAdv(p) <= 1.0
+            && attackCeiling(att) - attackCeiling(p)
+              >= Math.max(0.8, 1.5 - 0.5 * Math.max(0, expertAdv(p))))
           .sort((x, y) => predicted(x) - predicted(y))[0];
         if (!defender) continue;
         bestXI.xi[bestXI.xi.indexOf(defender)] = att;
         const call = { inP: att, outP: defender,
           predGap: predicted(defender) - predicted(att),
-          ceilingAdv: attackCeiling(att) - attackCeiling(defender) };
+          ceilingAdv: attackCeiling(att) - attackCeiling(defender),
+          expertAdv: expertAdv(defender) };
         closeCalls.push(call);
         closeCallIn.set(att.id, call);
         closeCallOut.set(defender.id, call);
@@ -483,12 +530,20 @@ const MTA = (() => {
     ];
 
     // ---- Captain: one pick + two options, all from the XI ----
-    const capScore = p => score(p) + (+p.points_per_game || 0) * 0.45;
+    // Our experts' #1 captain is the pick if he is in the XI. The other
+    // options are ordered by model score PLUS graded expert backing
+    // (captain rank + expert teams), so the human sources genuinely shape
+    // the order — but a clearly stronger data case can still outrank a
+    // low-ranked expert name.
+    const capScore = p => score(p) + (+p.points_per_game || 0) * 0.45 + expertScore(p) * 0.9
+      + (capRank[p.web_name] ? (9 - capRank[p.web_name]) * 0.2 : 0)
+      - (p.element_type === 2 ? 1.5 : 0); // captaincy is an attacking choice
     const xiOutfield = bestXI.xi.filter(p => p.element_type !== 1 && !unavailable(p));
     const capPool = (xiOutfield.length ? xiOutfield : bestXI.xi.filter(p => !unavailable(p)))
       .slice().sort((x, y) => {
         const rx = capRank[x.web_name] || 99, ry = capRank[y.web_name] || 99;
-        if (rx !== ry && (rx < 99 || ry < 99)) return rx - ry;
+        if (rx === 1 && ry !== 1) return -1;
+        if (ry === 1 && rx !== 1) return 1;
         return capScore(y) - capScore(x) || predicted(y) - predicted(x);
       });
     const captainChoices = capPool.slice(0, 3);
@@ -500,9 +555,9 @@ const MTA = (() => {
       const bits = [];
       const call = closeCallIn.get(p.id);
       if (call) bits.push('close call — picked for goal/assist upside over '
-        + call.outP.web_name + '; ' + call.outP.web_name + ' is the safer pick');
-      if (capRank[p.web_name]) bits.push('our experts\' #' + capRank[p.web_name] + ' captain pick');
-      else if (expertCore.has(p.web_name)) bits.push('in our experts\' team this week');
+        + call.outP.web_name + '; ' + call.outP.web_name + ' is the safer pick'
+        + (call.expertAdv >= 0.5 ? ', and our experts back ' + p.web_name + ' more this week' : ''));
+      if (expertLabel(p)) bits.push(expertLabel(p));
       const diff = teamFx[p.team].next;
       if (diff <= 2) bits.push('easy game vs ' + fxText(p));
       else if (diff >= 4 && call) bits.push('hard game vs ' + fxText(p) + ' — a ceiling pick, not the safe pick');
@@ -522,7 +577,10 @@ const MTA = (() => {
       if (unavailable(p)) return 'injured, suspended or a strong doubt this week';
       const call = closeCallOut.get(p.id);
       if (call) return 'close call — the safer pick, but ' + call.inP.web_name
-        + ' starts for goal/assist upside because a clean sheet vs ' + fxText(p) + ' is unlikely';
+        + ' starts for goal/assist upside because a clean sheet vs ' + fxText(p) + ' is unlikely'
+        + (call.expertAdv >= 0.5 ? ', and our experts back ' + call.inP.web_name + ' more this week' : '');
+      if (expertScore(p) >= 0.8) return expertLabel(p)
+        + ' — benched only because the starters rate higher this week; first in if anyone misses out';
       if ((+p.ep_next || 0) < 2.5 && teamFx[p.team].next <= 3)
         return 'good fixture (' + fxText(p) + '), but expected points are low (' + p.ep_next + ') after quiet games — a close call, your choice';
       if (teamFx[p.team].next >= 4) return 'hard fixture this week (' + fxText(p) + ', difficulty ' + teamFx[p.team].next + ')';
@@ -533,6 +591,7 @@ const MTA = (() => {
     const captainWhy = p => {
       const bits = [];
       if (capRank[p.web_name]) bits.push('our experts\' #' + capRank[p.web_name] + ' captain this week');
+      else if (expertLabel(p)) bits.push(expertLabel(p));
       const diff = teamFx[p.team].next;
       if (diff <= 2) bits.push('easy game vs ' + fxText(p));
       else if (diff === 3) bits.push('fair game vs ' + fxText(p));
@@ -608,7 +667,7 @@ const MTA = (() => {
           .sort((x, y) => y.gain - x.gain).slice(0, 2);
         mv.altBuys = replacementsFor(mv.outP).slice(1)
           .map(r => ({ rep: r, gain: transferGain(mv.outP, r) }))
-          .filter(a => a.gain >= 2.0 && a.gain >= mv.gain - 1.5
+          .filter(a => a.gain >= 2.0 && a.gain >= mv.gain - 3.0
             && predicted(a.rep) - predicted(mv.outP) >= 0.8)
           .slice(0, 2);
       }
@@ -636,20 +695,31 @@ const MTA = (() => {
       if (mv && mv.outP.element_type !== 1
         && ((mv.gain >= 4.0 && predGain >= 2.0) || (mv.mustSell && predGain >= 1.5))) hitMove = mv;
     }
-    const whyOut = p => unavailable(p)
-      ? 'injured, suspended or a strong doubt'
-      : (easyRunKeeper(p)
-        ? 'careful — one hard game this week (' + fxText(p) + '), but his next games are easy'
-          + ' (average difficulty ' + teamFx[p.team].after3.toFixed(1) + '), so selling him can waste that run;'
-          + ' only do it for a clearly better player'
-      : (p.minutes < 300 ? 'barely plays — just ' + p.minutes + ' minutes all season'
-        : (teamFx[p.team].next >= 4
-          ? 'form ' + p.form + ' and a hard fixture (' + fxText(p) + ', difficulty ' + teamFx[p.team].next + ')'
-          : 'a quiet run of form (' + p.form + ') — the money works harder elsewhere')));
+    const whyOut = p => {
+      if (unavailable(p)) return 'injured, suspended or a strong doubt';
+      if (easyRunKeeper(p)) return 'careful — one hard game this week (' + fxText(p) + '), but his next games are easy'
+        + ' (average difficulty ' + teamFx[p.team].after3.toFixed(1) + '), so selling him can waste that run;'
+        + ' only do it for a clearly better player';
+      // Selling a player our experts pick needs a plain warning.
+      if (expertScore(p) >= 0.8) return 'careful — ' + expertLabel(p)
+        + ', so only sell him for a clearly better player';
+      let base;
+      if (p.minutes < 300) base = 'barely plays — just ' + p.minutes + ' minutes all season';
+      else if (teamFx[p.team].next >= 4)
+        base = 'form ' + p.form + ' and a hard fixture (' + fxText(p) + ', difficulty ' + teamFx[p.team].next + ')';
+      else if ((+p.form || 0) >= 4.5)
+        base = 'decent form (' + p.form + '), but the upgrade is clearly bigger this week';
+      else base = 'a quiet run of form (' + p.form + ') — the money works harder elsewhere';
+      // Only say the experts are not on him when he is truly absent from
+      // every expert team AND his predicted points are low.
+      if (consensus && expertScore(p) === 0 && predicted(p) < 3.5)
+        base += ' · not in our experts\' team this week';
+      return base;
+    };
     const whyIn = p => {
       const bits = ['form ' + p.form, 'predicted ' + predicted(p).toFixed(1) + ' pts',
         'next: ' + fxText(p) + ' (difficulty ' + teamFx[p.team].next + ')'];
-      if (expertCore.has(p.web_name)) bits.push('in our experts\' team this week');
+      if (expertLabel(p)) bits.push(expertLabel(p));
       return bits.join(' · ');
     };
 
@@ -697,6 +767,7 @@ const MTA = (() => {
       captainChoices, captain, vice,
       plan, hitMove, live,
       predicted, score, fxText, teamOf, sellPrice, unavailable,
+      expertScore, expertLabel, hasConsensus: !!consensus,
       starterWhy, benchWhy, captainWhy, whyOut, whyIn,
       hasProjections: Object.keys(projMap).length > 0,
     };

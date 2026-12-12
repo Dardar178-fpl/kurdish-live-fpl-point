@@ -50,6 +50,9 @@ header.top .sub{color:var(--muted);font-size:13px;margin-top:2px}
 .chip.blue{background:#57c7ff;color:#06283d}
 .player .warnbadge{position:absolute;top:2px;left:2px;background:var(--gold);color:#37003c;font-weight:900;font-size:11px;border-radius:50%;width:22px;height:22px;line-height:22px}
 .warnline{background:#5c4a12;border:1px solid var(--gold);border-radius:12px;padding:11px 12px;margin:10px 0;font-size:14px;line-height:1.5}
+.warnline.withphoto{display:flex;gap:12px;align-items:center}
+.warnline.withphoto img.face{width:52px;height:65px;object-fit:cover;object-position:top;border-radius:8px;background:#232a47;flex:none}
+.warnline .warntext{flex:1;min-width:0}
 .addform{margin-top:14px;border-top:1px solid var(--line);padding-top:6px}
 .addform label{display:block;font-size:14px;color:var(--muted);margin:14px 0 6px;font-weight:700}
 .addform select,.addform input[type=text]{width:100%;font-size:17px;padding:14px 12px;border-radius:12px;border:1px solid var(--line);background:#1b0b2e;color:#fff;min-height:54px}
@@ -183,7 +186,11 @@ footer{color:var(--muted);font-size:12.5px;line-height:1.6;margin-top:22px;text-
    Owner's "be different" idea (2026-12-12): planning mode also surfaces
    a shortlist of up to five differential options side by side — easy-run
    players with real underlying numbers who are NOT in our
-   experts' team, no two from the same club — clearly framed as higher
+   experts' team, at most two from the same club (owner, 2026-12-12:
+   "suggest two good player same team like u did Barry and where is
+   dewsbery hall!" — an easy-games pair from one club, e.g. Barry AND
+   Dewsbury-Hall of Everton, must both be suggested, never three) —
+   clearly framed as higher
    risk / higher reward, never as the safest move. Strong-team players
    rank first, then go down; but the best easy-games candidate (next two
    fixtures both difficulty 2 or lower, or next-three average 2.3 or
@@ -1243,8 +1250,10 @@ const MTA = (() => {
       const pool = cleanPool.length ? cleanPool
         : candidates.filter(c => stackRisks(c) === minRisks);
       // A shortlist of up to five options side by side (owner: "suggest
-      // more than one player"), club-diverse: no two options from the same
-      // club. Order stays strong-team first, then go down (diffScore).
+      // more than one player"), at most TWO options from the same club,
+      // never three (owner, 2026-12-12: "suggest two good player same
+      // team like u did Barry and where is dewsbery hall!"). Order stays
+      // strong-team first, then go down (diffScore).
       // Reserved place: the best easy-games candidate (easyRun) must appear
       // even if his mid-strength team ranks him below the top five — that
       // is how an Everton-type pick surfaces, attacking players first.
@@ -1252,17 +1261,18 @@ const MTA = (() => {
       // where possible so the options are genuinely different roads.
       const SHORTLIST_MAX = 5;
       const chosen = [];
-      const clubUsed = c => chosen.some(x => x.rep.team === c.rep.team);
+      const clubCount = c => chosen.filter(x => x.rep.team === c.rep.team).length;
+      const clubFull = c => clubCount(c) >= 2;
       const sellerUsed = c => chosen.some(x => x.outP.id === c.outP.id);
       for (const c of pool) {
         if (chosen.length >= SHORTLIST_MAX) break;
-        if (clubUsed(c) || sellerUsed(c)) continue;
+        if (clubFull(c) || sellerUsed(c)) continue;
         chosen.push(c);
       }
       if (chosen.length < SHORTLIST_MAX) {
         for (const c of pool) {
           if (chosen.length >= SHORTLIST_MAX) break;
-          if (chosen.some(x => x.rep.id === c.rep.id) || clubUsed(c)) continue;
+          if (chosen.some(x => x.rep.id === c.rep.id) || clubFull(c)) continue;
           chosen.push(c);
         }
       }
@@ -1279,27 +1289,42 @@ const MTA = (() => {
           && c.rep.element_type >= 3 && c.baseDiffScore >= 6.5
           && stackRisks(c) === 0)
         || pool.find(c => c.easyRun);
-      if (bestEasy && !chosen.some(x => x.rep.id === bestEasy.rep.id)) {
-        if (chosen.length < SHORTLIST_MAX && !clubUsed(bestEasy)) {
-          chosen.push(bestEasy);
-        } else {
-          // Swap him in, keeping club diversity: if his club is already in
-          // the shortlist (e.g. an easy-games defender from the same club),
-          // he takes that place — the attacking easy-games pick replaces
-          // the defender, never sits beside him as a second option from
-          // one club. Otherwise he replaces the lowest-ranked non-easy
-          // option.
-          let swapIdx = -1;
-          for (let i = chosen.length - 1; i >= 0; i--) {
-            if (chosen[i].rep.team === bestEasy.rep.team) { swapIdx = i; break; }
-          }
-          if (swapIdx < 0) {
-            for (let i = chosen.length - 1; i >= 0; i--) {
-              if (!chosen[i].easyRun) { swapIdx = i; break; }
-            }
-          }
-          if (swapIdx >= 0) chosen[swapIdx] = bestEasy;
+      // Insert a reserved easy-games candidate, keeping at most two
+      // options from one club: if his club already has two places he
+      // takes the lowest same-club place; otherwise he replaces the
+      // lowest-ranked non-easy option.
+      const insertEasy = cand => {
+        if (!cand || chosen.some(x => x.rep.id === cand.rep.id)) return;
+        if (chosen.length < SHORTLIST_MAX && !clubFull(cand)) {
+          chosen.push(cand);
+          return;
         }
+        let swapIdx = -1;
+        if (clubFull(cand)) {
+          for (let i = chosen.length - 1; i >= 0; i--) {
+            if (chosen[i].rep.team === cand.rep.team) { swapIdx = i; break; }
+          }
+        }
+        if (swapIdx < 0) {
+          for (let i = chosen.length - 1; i >= 0; i--) {
+            if (!chosen[i].easyRun) { swapIdx = i; break; }
+          }
+        }
+        if (swapIdx >= 0) chosen[swapIdx] = cand;
+      };
+      insertEasy(bestEasy);
+      // Easy-games PAIR (owner, 2026-12-12): two good players from the
+      // same team with easy games — Barry AND Dewsbury-Hall — must BOTH
+      // be suggested. So the second-best attacking easy-games candidate
+      // from the best easy pick's club gets the same reserved-place
+      // treatment (base >= 6.5, zero club-stack risk, all hard criteria),
+      // up to the two-per-club limit, never three.
+      if (bestEasy) {
+        const pairEasy = allCandidates.find(c => c.rep.id !== bestEasy.rep.id
+          && c.rep.team === bestEasy.rep.team && c.easyRun
+          && c.rep.element_type >= 3 && c.baseDiffScore >= 6.5
+          && stackRisks(c) === 0);
+        insertEasy(pairEasy);
       }
       // Display order: strong-team first, then go down.
       chosen.sort((x, y) => y.diffScore - x.diffScore);
@@ -1533,8 +1558,8 @@ const MTA = (() => {
         <button class="removebtn" type="button" data-remove-manual="${i}">Remove</button></div>`).join('')}
       ${model.manualCleared.length ? `<div class="note">✅ Your added transfer${model.manualCleared.length > 1 ? 's now show' : ' now shows'} in the official data, so the manual cop${model.manualCleared.length > 1 ? 'ies were' : 'y was'} removed — nothing is counted twice.</div>` : ''}
       ${model.bank < 0 && model.manualApplied.length ? `<div class="warnline">⚠️ Your bank is below zero (${money(model.bank)}) — check the moves you added; prices may have moved since you made them.</div>` : ''}
-      ${model.manualWarnings.map((w, i) => `<div class="warnline">⚠️ <b>${esc(w.outP.web_name)} → ${esc(w.inP.web_name)}</b> — ${esc(w.reason)}
-        <button class="removebtn" type="button" data-remove-warning="${i}" style="margin-left:8px">Remove</button></div>`).join('')}
+      ${model.manualWarnings.map((w, i) => `<div class="warnline withphoto">${face(w.outP)}${face(w.inP)}<div class="warntext">⚠️ <b>${esc(w.outP.web_name)} → ${esc(w.inP.web_name)}</b> — ${esc(w.reason)}
+        <button class="removebtn" type="button" data-remove-warning="${i}" style="margin-left:8px">Remove</button></div></div>`).join('')}
       <button class="bigbtn" id="toggleAdd" type="button">＋ I already made a transfer</button>
       <div class="addform" id="addFormWrap" hidden>
         <div class="note">FPL hides this week's transfers until the deadline. Add yours here and your whole plan will include it.</div>
@@ -1568,7 +1593,7 @@ const MTA = (() => {
     html += `<div class="card"><h2>✅ Your best setup</h2>
       <p class="hint">Gameweek ${model.planGW} — the number under each player is his predicted points.</p>
       <div class="pitch">${pitch}</div>${benchHtml}
-      ${(model.hardRuns || []).filter(h => xi.some(p => p.id === h.p.id)).map(h => `<div class="warnline"><b>${esc(h.p.web_name)}</b> — ${esc(h.warning)}</div>`).join('')}
+      ${(model.hardRuns || []).filter(h => xi.some(p => p.id === h.p.id)).map(h => `<div class="warnline withphoto">${face(h.p)}<div class="warntext"><b>${esc(h.p.web_name)}</b> — ${esc(h.warning)}</div></div>`).join('')}
       <details class="why"><summary>Why this setup?</summary>
         ${[1, 2, 3, 4].flatMap(k => rows[k]).map(p => whyLine(p, model.starterWhy(p))).join('')}
         <h3 style="margin:16px 0 4px">Bench order</h3>
@@ -1606,9 +1631,9 @@ const MTA = (() => {
           <div class="meta">${club(rep)} · costs ${money(rep.now_cost)}</div></div>
       </div>
       <div class="reason">${esc(opts.reason || moveShort(outP, rep))}</div>
-      ${clubWarning ? `<div class="warnline">${esc(clubWarning)}</div>` : ''}
-      ${model.newsRisky(rep) ? `<div class="warnline">${esc(model.newsWarning(rep))} — only buy him if you accept that risk.</div>` : ''}
-      ${model.newsStatus(rep) === 'back' || model.newsStatus(rep) === 'start' ? `<div class="warnline" style="background:#123d24;border-color:var(--green)">${esc(model.newsWarning(rep))}</div>` : ''}
+      ${clubWarning ? `<div class="warnline withphoto">${face(rep)}<div class="warntext">${esc(clubWarning)}</div></div>` : ''}
+      ${model.newsRisky(rep) ? `<div class="warnline withphoto">${face(rep)}<div class="warntext">${esc(model.newsWarning(rep))} — only buy him if you accept that risk.</div></div>` : ''}
+      ${model.newsStatus(rep) === 'back' || model.newsStatus(rep) === 'start' ? `<div class="warnline withphoto" style="background:#123d24;border-color:var(--green)">${face(rep)}<div class="warntext">${esc(model.newsWarning(rep))}</div></div>` : ''}
       <details class="why"><summary>Why?</summary><div class="full">${opts.whyText
         ? esc(opts.whyText)
         : `Sell ${esc(outP.web_name)} — ${esc(model.whyOut(outP))}.<br>

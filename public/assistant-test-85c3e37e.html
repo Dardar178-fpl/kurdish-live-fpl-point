@@ -185,7 +185,16 @@ footer{color:var(--muted);font-size:12.5px;line-height:1.6;margin-top:22px;text-
    Owner's "be different" idea (2026-12-12): planning mode also surfaces
    one or two differential roads — low-owned, easy-run players with real
    underlying numbers who are NOT in our experts' team — clearly framed as
-   higher risk / higher reward, never as the safest move. */
+   higher risk / higher reward, never as the safest move.
+   Owner's club-concentration rule (2026-12-12): never stack a third
+   player from a club he already holds two from — if that club blanks,
+   three of his players fail together. Every buy suggestion (main roads,
+   alternative buys, -4 hit, differentials) is heavily penalised for
+   taking a club count to 3, so a comparable player from another club is
+   chosen instead; differentials exclude third-from-club buys entirely
+   unless no other qualified differential exists. If a third-from-club
+   buy is genuinely far better and still shown, its card warns plainly.
+   Selling a player from that same club (count stays 2) is fine. */
 const MTA = (() => {
   const shirtOf = p => `https://fantasy.premierleague.com/dist/img/shirts/shirt_${p.team_code}${p.element_type === 1 ? '_1' : ''}-66.png`;
   // Rogers: official photo still shows his old club kit — shirt only (owner's choice).
@@ -536,7 +545,25 @@ const MTA = (() => {
     // needs a clearly bigger gain than selling anyone else.
     const easyRunKeeper = p => !unavailable(p) && !['bench', 'doubt'].includes(newsStatus(p)) && p.minutes >= 700
       && (+p.form || 0) >= 4.0 && teamFx[p.team].next >= 4 && teamFx[p.team].after3 <= 2.7;
-    const transferGain = (outP, rep) => score(rep) - score(outP)
+    // Club-concentration risk (owner's catch, 2026-12-12): he already held
+    // two Bournemouth players and a differential suggested a third — "3
+    // players it's risky". A buy that takes a club count from 2 to 3 (the
+    // seller is from a different club; selling from the same club keeps
+    // the count at 2 and is fine) is heavily penalised in every buy
+    // suggestion, so a comparable player from another club wins instead.
+    // Only a genuinely far better player survives the penalty, and then
+    // his card carries the plain risk warning below.
+    const CLUB_RISK_PENALTY = 2.5;
+    const thirdFromClub = (counts, outP, rep) =>
+      !!counts && (counts[rep.team] || 0) === 2 && rep.team !== outP.team;
+    const clubRiskWarning = (counts, outP, rep) => thirdFromClub(counts, outP, rep)
+      ? '⚠️ You already have 2 ' + (teamOf(rep).name || teamOf(rep).short_name || '')
+        + ' players — 3 from one team is risky.'
+      : '';
+    const clubRiskPenalty = (counts, outP, rep) =>
+      thirdFromClub(counts, outP, rep) ? CLUB_RISK_PENALTY : 0;
+    const transferGain = (outP, rep, counts) => score(rep) - score(outP)
+      - clubRiskPenalty(counts, outP, rep)
       // Human sources in transfers: buying a player our experts pick counts
       // extra, and selling one needs a clearly bigger gain (like the
       // easy-run protection) — never casually sell who the experts are buying.
@@ -735,13 +762,16 @@ const MTA = (() => {
           && !manualSoldIds.has(e.id)
           && !unavailable(e) && e.now_cost <= budget
           && ((planState.clubs[e.team] || 0) - (e.team === outP.team ? 1 : 0)) < 3)
-        .sort((x, y) => score(y) - score(x));
+        // Third-from-club buys sink below comparable players from other
+        // clubs (see club-concentration rule above).
+        .sort((x, y) => (score(y) - clubRiskPenalty(planState.clubs, outP, y))
+          - (score(x) - clubRiskPenalty(planState.clubs, outP, x)));
     };
     // A move must be a real upgrade, not noise: solid score gain AND at least
     // ~0.8 predicted points. Otherwise the squad is good enough — keep the
     // free transfer (owner's rule: suggest fewer moves than the FTs if so).
     const qualifies = (outP, rep) => {
-      const gain = transferGain(outP, rep);
+      const gain = transferGain(outP, rep, planState.clubs);
       const predGain = predicted(rep) - predicted(outP);
       if (unavailable(outP)) return predGain > -0.5;
       // Bench news on the seller: a clean replacement is worth it even for
@@ -764,11 +794,12 @@ const MTA = (() => {
         if (manualBoughtIds.has(outId) && !unavailable(outP)) continue;
         const rep = replacementsFor(outP)[0];
         if (!rep || !qualifies(outP, rep)) continue;
-        const gain = transferGain(outP, rep);
+        const gain = transferGain(outP, rep, planState.clubs);
         const mustSell = unavailable(outP);
         const priority = mustSell ? 2 : newsStatus(outP) === 'bench' ? 1 : 0;
         if (!best || priority > best.priority || (priority === best.priority && gain > best.gain))
-          best = { outP, rep, gain, mustSell, priority };
+          best = { outP, rep, gain, mustSell, priority,
+            clubWarning: clubRiskWarning(planState.clubs, outP, rep) };
       }
       return best;
     };
@@ -784,7 +815,8 @@ const MTA = (() => {
       // Roads for the first move: other sellers for the same buy, other buys
       // for the same seller — all checked against money and the 3-per-club cap.
       if (step === 0) {
-        const chosenGain = tScore(mv.rep) - tScore(mv.outP);
+        const chosenGain = tScore(mv.rep) - tScore(mv.outP)
+          - clubRiskPenalty(planState.clubs, mv.outP, mv.rep);
         mv.altSellers = squad
           .filter(o => o.element_type === mv.outP.element_type && o.id !== mv.outP.id && !manualBoughtIds.has(o.id)
             && !capRank[o.web_name] && !expertCore.has(o.web_name) && !easyRunKeeper(o)
@@ -792,12 +824,15 @@ const MTA = (() => {
             && predicted(o) <= predicted(mv.outP) + 0.5
             && sellPrice(o) + planState.bank >= mv.rep.now_cost
             && ((planState.clubs[mv.rep.team] || 0) - (mv.rep.team === o.team ? 1 : 0)) < 3)
-          .map(o => ({ outP: o, gain: tScore(mv.rep) - tScore(o) }))
+          .map(o => ({ outP: o,
+            gain: tScore(mv.rep) - tScore(o) - clubRiskPenalty(planState.clubs, o, mv.rep),
+            clubWarning: clubRiskWarning(planState.clubs, o, mv.rep) }))
           .filter(a => a.gain >= 1.0 && a.gain >= chosenGain - 1.5)
           .sort((x, y) => y.gain - x.gain).slice(0, 2);
         mv.altBuys = replacementsFor(mv.outP).slice(1)
           .filter(r => !newsRisky(r))
-          .map(r => ({ rep: r, gain: transferGain(mv.outP, r) }))
+          .map(r => ({ rep: r, gain: transferGain(mv.outP, r, planState.clubs),
+            clubWarning: clubRiskWarning(planState.clubs, mv.outP, r) }))
           .filter(a => a.gain >= 2.0 && a.gain >= mv.gain - 3.0
             && predicted(a.rep) - predicted(mv.outP) >= 0.8)
           .slice(0, 2);
@@ -805,19 +840,31 @@ const MTA = (() => {
       plan.push(mv);
       applyMove(mv);
     }
-    // Close-alternative sellers for later moves (3-week horizon).
-    for (const mv of plan.slice(1)) {
-      const chosenGain = tScore(mv.rep) - tScore(mv.outP);
+    // Close-alternative sellers for later moves (3-week horizon). Club
+    // counts are replayed to just before each move, so the
+    // third-from-club penalty/warning uses the squad as it then stands.
+    plan.slice(1).forEach((mv, idx) => {
+      const countsBefore = {};
+      for (const p of squad) countsBefore[p.team] = (countsBefore[p.team] || 0) + 1;
+      for (const prev of plan.slice(0, idx + 1)) {
+        countsBefore[prev.outP.team]--;
+        countsBefore[prev.rep.team] = (countsBefore[prev.rep.team] || 0) + 1;
+      }
+      const chosenGain = tScore(mv.rep) - tScore(mv.outP)
+        - clubRiskPenalty(countsBefore, mv.outP, mv.rep);
       mv.altSellers = squad
         .filter(o => o.element_type === mv.outP.element_type && o.id !== mv.outP.id && !manualBoughtIds.has(o.id)
           && !capRank[o.web_name] && !expertCore.has(o.web_name) && !easyRunKeeper(o)
           && tScore(o) <= tScore(mv.outP) + 1.5
           && predicted(o) <= predicted(mv.outP) + 0.5
+          && ((countsBefore[mv.rep.team] || 0) - (mv.rep.team === o.team ? 1 : 0)) < 3
           && !plan.some(m2 => m2 !== mv && m2.outP.id === o.id))
-        .map(o => ({ outP: o, gain: tScore(mv.rep) - tScore(o) }))
+        .map(o => ({ outP: o,
+          gain: tScore(mv.rep) - tScore(o) - clubRiskPenalty(countsBefore, o, mv.rep),
+          clubWarning: clubRiskWarning(countsBefore, o, mv.rep) }))
         .filter(a => a.gain >= 1.0 && a.gain >= chosenGain - 1.0)
         .sort((x, y) => y.gain - x.gain).slice(0, 1);
-    }
+    });
     // One extra move as a -4 hit, only if it is genuinely worth it.
     let hitMove = null;
     {
@@ -979,9 +1026,15 @@ const MTA = (() => {
             - (teamFx[o.team].after3 <= 2.7 && o.minutes >= 700 ? 0.35 : 0)
             - Math.max(0, predicted(o) - predicted(rep)) * 0.5
             - score(o) * 0.12;
-          return { outP: o, sellerScore: s };
+          return { outP: o, sellerScore: s,
+            thirdFromClub: thirdFromClub(clubCounts, o, rep),
+            clubWarning: clubRiskWarning(clubCounts, o, rep) };
         })
-        .sort((x, y) => y.sellerScore - x.sellerScore)[0] || null;
+        // A seller from the buy's own club (count stays 2) or any seller
+        // who does not create a third-from-club stack always beats one
+        // who does, whatever the seller scores say.
+        .sort((x, y) => (x.thirdFromClub - y.thirdFromClub)
+          || (y.sellerScore - x.sellerScore))[0] || null;
       const candidates = bootstrap.elements
         .filter(p => !squadIds.has(p.id) && !mainBuyIds.has(p.id) && !manualSoldIds.has(p.id)
           && ownPct(p) < 10
@@ -1003,6 +1056,7 @@ const MTA = (() => {
             + seller.sellerScore;
           const bonus = teamStrengthBonus(p);
           return { rep: p, outP: seller.outP, baseDiffScore,
+            thirdFromClub: seller.thirdFromClub, clubWarning: seller.clubWarning,
             teamStrength: teamStrength(p), teamStrengthBonus: bonus,
             diffScore: baseDiffScore + bonus };
         })
@@ -1011,17 +1065,23 @@ const MTA = (() => {
         // qualified candidates, it never qualifies anyone by itself.
         .filter(c => c.baseDiffScore >= 7.5)
         .sort((x, y) => y.diffScore - x.diffScore);
+      // Club-concentration rule: third-from-club differentials are
+      // excluded entirely while any other qualified differential exists.
+      // Only when nobody else qualifies may one be shown, and then its
+      // card carries the plain risk warning.
+      const nonThird = candidates.filter(c => !c.thirdFromClub);
+      const pool = nonThird.length ? nonThird : candidates;
       // One or two picks, varied: different club and position first, then
       // fill only if that leaves a single pick. Never the same seller twice.
       const chosen = [];
-      for (const c of candidates) {
+      for (const c of pool) {
         if (chosen.length >= 2) break;
         if (chosen.some(x => x.outP.id === c.outP.id || x.rep.team === c.rep.team
           || x.rep.element_type === c.rep.element_type)) continue;
         chosen.push(c);
       }
       if (chosen.length < 2) {
-        for (const c of candidates) {
+        for (const c of pool) {
           if (chosen.length >= 2) break;
           if (chosen.some(x => x.rep.id === c.rep.id || x.outP.id === c.outP.id)) continue;
           chosen.push(c);
@@ -1048,6 +1108,7 @@ const MTA = (() => {
         const strongTeam = c.teamStrength >= 3.5;
         differentials.push({
           outP, rep, diffScore: c.diffScore,
+          thirdFromClub: c.thirdFromClub, clubWarning: c.clubWarning,
           teamStrength: c.teamStrength, teamStrengthBonus: c.teamStrengthBonus,
           ownership: ownPct(rep), ownershipText: ownText(rep),
           fixtures: fxListText(rep),
@@ -1062,7 +1123,8 @@ const MTA = (() => {
             + (strongTeam ? '; he plays for a strong team, so his returns can come even in harder games' : '')
             + (consensus ? '; he is not in our experts\' team this week, so this is a true difference from the consensus' : '')
             + '. Higher risk, higher reward: if he blanks you lose a little ground, '
-            + 'if he returns almost nobody else gains those points.',
+            + 'if he returns almost nobody else gains those points.'
+            + (c.clubWarning ? ' ' + c.clubWarning : ''),
         });
       }
     }
@@ -1299,7 +1361,7 @@ const MTA = (() => {
       </details>
     </div>`;
 
-    const roadCard = (chipHtml, outP, rep, cls) => `<div class="roadcard ${cls || ''}">${chipHtml}
+    const roadCard = (chipHtml, outP, rep, cls, clubWarning) => `<div class="roadcard ${cls || ''}">${chipHtml}
       <div class="swap">
         <div class="side"><div class="tag out">Sell</div>${face(outP)}
           <div class="nm">${esc(outP.web_name)}</div>
@@ -1310,6 +1372,7 @@ const MTA = (() => {
           <div class="meta">${club(rep)} · costs ${money(rep.now_cost)}</div></div>
       </div>
       <div class="reason">${esc(moveShort(outP, rep))}</div>
+      ${clubWarning ? `<div class="warnline">${esc(clubWarning)}</div>` : ''}
       ${model.newsRisky(rep) ? `<div class="warnline">${esc(model.newsWarning(rep))} — only buy him if you accept that risk.</div>` : ''}
       ${model.newsStatus(rep) === 'back' || model.newsStatus(rep) === 'start' ? `<div class="warnline" style="background:#123d24;border-color:var(--green)">${esc(model.newsWarning(rep))}</div>` : ''}
       <details class="why"><summary>Why?</summary><div class="full">
@@ -1333,18 +1396,18 @@ const MTA = (() => {
         : '<span class="chip green">Free transfer</span>';
       if (i === 0 && ((mv.altSellers && mv.altSellers.length) || (mv.altBuys && mv.altBuys.length))) {
         html += `<p class="hint">More than one good road — pick one.${model.plan.length > 1 ? ' The next transfer follows Road 1.' : ''}</p>`;
-        html += roadCard(freeChip + ' <span class="chip gold">Road 1 — our pick</span>', mv.outP, mv.rep, 'pick');
+        html += roadCard(freeChip + ' <span class="chip gold">Road 1 — our pick</span>', mv.outP, mv.rep, 'pick', mv.clubWarning);
         let road = 2;
         for (const alt of (mv.altSellers || [])) {
-          html += roadCard(`<span class="chip">Road ${road++} — or sell him instead</span>`, alt.outP, mv.rep);
+          html += roadCard(`<span class="chip">Road ${road++} — or sell him instead</span>`, alt.outP, mv.rep, '', alt.clubWarning);
         }
         for (const alt of (mv.altBuys || [])) {
-          html += roadCard(`<span class="chip">Road ${road++} — or buy him instead</span>`, mv.outP, alt.rep);
+          html += roadCard(`<span class="chip">Road ${road++} — or buy him instead</span>`, mv.outP, alt.rep, '', alt.clubWarning);
         }
       } else {
-        html += roadCard(freeChip, mv.outP, mv.rep, i === 0 ? 'pick' : '');
+        html += roadCard(freeChip, mv.outP, mv.rep, i === 0 ? 'pick' : '', mv.clubWarning);
         for (const alt of (mv.altSellers || [])) {
-          html += roadCard('<span class="chip">Or sell him instead</span>', alt.outP, mv.rep);
+          html += roadCard('<span class="chip">Or sell him instead</span>', alt.outP, mv.rep, '', alt.clubWarning);
         }
       }
     });
@@ -1355,7 +1418,7 @@ const MTA = (() => {
     }
     if (model.hitMove) {
       html += roadCard('<span class="chip red">−4 hit — only if you want</span>',
-        model.hitMove.outP, model.hitMove.rep, 'hit');
+        model.hitMove.outP, model.hitMove.rep, 'hit', model.hitMove.clubWarning);
     }
     html += `</div>`;
 
@@ -1382,6 +1445,7 @@ const MTA = (() => {
               <div class="meta">${club(d.rep)} · costs ${money(d.rep.now_cost)}<br>only ${esc(d.ownershipText)} own him · ${pred(d.rep)} predicted pts</div></div>
           </div>
           <div class="reason">${esc(d.reason)}</div>
+          ${d.clubWarning ? `<div class="warnline">${esc(d.clubWarning)}</div>` : ''}
           <details class="why"><summary>Why?</summary><div class="full">${esc(d.fullReason)}</div></details>
         </div>`).join('')}
       </div>`;

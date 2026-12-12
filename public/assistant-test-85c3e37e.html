@@ -421,6 +421,61 @@ const MTA = (() => {
         }
       }
     }
+    // Attacking-ceiling close calls (owner's catch, 2026-12-12): expected
+    // points alone favour a defender's safe floor, but when his clean sheet
+    // is unlikely (hard fixture) and a benched attacker is within ~1
+    // predicted point, the attacker's goal/assist ceiling should win.
+    // Ceiling index per 90 minutes: expected goal involvements, ICT
+    // (influence/creativity/threat) and actual goals+assists, scaled down
+    // for small minute samples so a cameo player cannot fluke it.
+    const attackCeiling = p => {
+      const nineties = Math.max(p.minutes || 0, 1) / 90;
+      const reliability = Math.min(1, (p.minutes || 0) / 700);
+      const xgi90 = (+p.expected_goal_involvements || 0) / nineties;
+      const ict90 = (+p.ict_index || 0) / nineties;
+      const returns90 = ((p.goals_scored || 0) + (p.assists || 0)) / nineties;
+      return reliability * (1.2 * xgi90 + 0.55 * ict90 + 0.25 * returns90);
+    };
+    const closeCalls = [];
+    const closeCallIn = new Map(), closeCallOut = new Map();
+    // Highest-upside benched attacker first; swap him in only for a starting
+    // defender in a hard fixture (difficulty 4-5, clean sheet unlikely)
+    // whose predicted points are within 1.0. A defender with an easy or
+    // fair fixture, or a clear predicted-points lead, always keeps his
+    // place — this only ever flips genuine close calls, and only while the
+    // formation can legally drop a defender.
+    for (;;) {
+      const counts = { 1: 0, 2: 0, 3: 0, 4: 0 };
+      for (const p of bestXI.xi) counts[p.element_type]++;
+      if (counts[2] <= 3) break;
+      const xiIds = new Set(bestXI.xi.map(p => p.id));
+      const attackers = squad
+        .filter(p => !xiIds.has(p.id) && (p.element_type === 3 || p.element_type === 4)
+          && !unavailable(p) && p.minutes >= 700 && p.starts >= 8
+          && (p.chance_of_playing_next_round == null || p.chance_of_playing_next_round >= 75)
+          && counts[p.element_type] < (p.element_type === 3 ? 5 : 3))
+        .sort((x, y) => attackCeiling(y) - attackCeiling(x));
+      let swapped = false;
+      for (const att of attackers) {
+        const defender = bestXI.xi
+          .filter(p => p.element_type === 2 && p !== forcedStart
+            && teamFx[p.team].next >= 4
+            && predicted(p) - predicted(att) <= 1.0
+            && attackCeiling(att) - attackCeiling(p) >= 1.5)
+          .sort((x, y) => predicted(x) - predicted(y))[0];
+        if (!defender) continue;
+        bestXI.xi[bestXI.xi.indexOf(defender)] = att;
+        const call = { inP: att, outP: defender,
+          predGap: predicted(defender) - predicted(att),
+          ceilingAdv: attackCeiling(att) - attackCeiling(defender) };
+        closeCalls.push(call);
+        closeCallIn.set(att.id, call);
+        closeCallOut.set(defender.id, call);
+        swapped = true;
+        break;
+      }
+      if (!swapped) break;
+    }
     const xiSet = new Set(bestXI.xi.map(p => p.id));
     const bench = [
       ...squad.filter(p => !xiSet.has(p.id) && p.element_type === 1),
@@ -443,10 +498,14 @@ const MTA = (() => {
     // ---- Reasons in plain words ----
     const starterWhy = p => {
       const bits = [];
+      const call = closeCallIn.get(p.id);
+      if (call) bits.push('close call — picked for goal/assist upside over '
+        + call.outP.web_name + '; ' + call.outP.web_name + ' is the safer pick');
       if (capRank[p.web_name]) bits.push('our experts\' #' + capRank[p.web_name] + ' captain pick');
       else if (expertCore.has(p.web_name)) bits.push('in our experts\' team this week');
       const diff = teamFx[p.team].next;
       if (diff <= 2) bits.push('easy game vs ' + fxText(p));
+      else if (diff >= 4 && call) bits.push('hard game vs ' + fxText(p) + ' — a ceiling pick, not the safe pick');
       else if (diff >= 4) bits.push('hard game vs ' + fxText(p) + ', but he still rates above your bench');
       if ((+p.form || 0) >= 6) bits.push('great form (' + p.form + ')');
       else if ((+p.form || 0) >= 4.5) bits.push('good form (' + p.form + ')');
@@ -461,6 +520,9 @@ const MTA = (() => {
     const benchWhy = p => {
       if (p.element_type === 1) return 'reserve goalkeeper — first in if your starter does not play';
       if (unavailable(p)) return 'injured, suspended or a strong doubt this week';
+      const call = closeCallOut.get(p.id);
+      if (call) return 'close call — the safer pick, but ' + call.inP.web_name
+        + ' starts for goal/assist upside because a clean sheet vs ' + fxText(p) + ' is unlikely';
       if ((+p.ep_next || 0) < 2.5 && teamFx[p.team].next <= 3)
         return 'good fixture (' + fxText(p) + '), but expected points are low (' + p.ep_next + ') after quiet games — a close call, your choice';
       if (teamFx[p.team].next >= 4) return 'hard fixture this week (' + fxText(p) + ', difficulty ' + teamFx[p.team].next + ')';
@@ -631,7 +693,7 @@ const MTA = (() => {
       ftTotal, ftLeft, madeThisWeek,
       manualApplied, manualWarnings, manualCleared, manualHits,
       elements: bootstrap.elements, teams: bootstrap.teams,
-      squad, xi: bestXI.xi, bench, forcedStart,
+      squad, xi: bestXI.xi, bench, forcedStart, closeCalls, attackCeiling,
       captainChoices, captain, vice,
       plan, hitMove, live,
       predicted, score, fxText, teamOf, sellPrice, unavailable,

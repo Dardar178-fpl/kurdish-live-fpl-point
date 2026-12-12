@@ -183,8 +183,8 @@ footer{color:var(--muted);font-size:12.5px;line-height:1.6;margin-top:22px;text-
    setup, captain options, transfer roads, manual-transfer card). Planning
    returns by itself once every fixture of the gameweek has finished.
    Owner's "be different" idea (2026-12-12): planning mode also surfaces
-   a shortlist of up to five differential options side by side — low-owned,
-   easy-run players with real underlying numbers who are NOT in our
+   a shortlist of up to five differential options side by side — easy-run
+   players with real underlying numbers who are NOT in our
    experts' team, no two from the same club — clearly framed as higher
    risk / higher reward, never as the safest move. Strong-team players
    rank first, then go down; but the best easy-games candidate (next two
@@ -196,6 +196,9 @@ footer{color:var(--muted);font-size:12.5px;line-height:1.6;margin-top:22px;text-
    also admit that one attacking easy-games candidate at a lower 6.5
    base-score floor (all hard criteria still apply) when he misses the
    general 7.5 quality floor; no other shortlist place gets the exception.
+   Ownership is NOT a criterion (owner, 2026-12-12: "just delete that part
+   under 10% owned"): no ownership filter and no rarity ranking bonus —
+   ownership % is shown on cards as information only.
    Owner's club-concentration rule (2026-12-12): never stack a third
    player from a club he already holds two from — if that club blanks,
    three of his players fail together. Every buy suggestion (main roads,
@@ -1085,8 +1088,10 @@ const MTA = (() => {
 
     // ---- "Be different" differential lens (owner's idea, 2026-12-12) ----
     // The main roads follow data + experts + news, like everyone else.
-    // This lens deliberately looks the other way: a low-owned regular
+    // This lens deliberately looks the other way: a regular
     // starter with an easy fixture run and real underlying numbers who is
+    // Ownership % neither filters nor ranks candidates (owner deleted the
+    // under-10%-owned part, 2026-12-12); it is displayed as information.
     // NOT in our experts' team, paired with a plausible seller (hard games
     // or quiet form). It is an alternative road, honestly framed as higher
     // risk / higher reward — never the safest move, and never forced: if
@@ -1190,7 +1195,6 @@ const MTA = (() => {
           || (y.sellerScore - x.sellerScore))[0] || null;
       const allCandidates = bootstrap.elements
         .filter(p => !squadIds.has(p.id) && !mainBuyIds.has(p.id) && !manualSoldIds.has(p.id)
-          && ownPct(p) < 10
           && p.minutes >= 700 && p.starts >= 8
           && !unavailable(p) && !newsRisky(p)
           && !expertCore.has(p.web_name)
@@ -1205,7 +1209,6 @@ const MTA = (() => {
             + (3 - teamFx[p.team].next) * 0.55
             + (3 - teamFx[p.team].next2) * 0.75
             + (3 - teamFx[p.team].next3) * 0.55
-            + (10 - ownPct(p)) * 0.07
             + seller.sellerScore;
           const bonus = teamStrengthBonus(p);
           // Easy-games run (owner's Everton example): next two fixtures
@@ -1311,8 +1314,7 @@ const MTA = (() => {
             ? 'predicted about the same (' + predicted(rep).toFixed(1) + ' vs '
               + predicted(outP).toFixed(1) + ' pts)'
             : 'predicted a little lower (' + predicted(rep).toFixed(1) + ' vs '
-              + predicted(outP).toFixed(1) + ' pts), but easy games and only '
-              + ownText(rep) + ' own him — if he returns, you jump ranks';
+              + predicted(outP).toFixed(1) + ' pts), but easy games coming';
         const sellerWhy = hardWarning(outP)
           ? hardWarning(outP)
           : teamFx[outP.team].next >= 4
@@ -1336,18 +1338,18 @@ const MTA = (() => {
           ownership: ownPct(rep), ownershipText: ownText(rep),
           fixtures: fxListText(rep),
           reason: (c.easyRun ? 'Easy games coming: ' : 'Good run: ') + easyFxText(rep)
-            + ' · only ' + ownText(rep)
-            + ' own him' + (strongTeam ? ' · plays for a strong team, few own him' : '')
+            + ' · ' + ownText(rep)
+            + ' of managers own him' + (strongTeam ? ' · plays for a strong team' : '')
             + ' · ' + predText + '.',
           fullReason: 'Sell ' + outP.web_name + ' — ' + sellerWhy.replace(/\.$/, '') + ', form ' + outP.form
             + ', predicted ' + predicted(outP).toFixed(1) + ' pts. '
             + 'Buy ' + rep.web_name + ' — next games ' + fxListText(rep)
             + '; form ' + rep.form + '; ' + underlyingText(rep)
-            + '; only ' + ownText(rep) + ' of managers own him'
+            + '; ' + ownText(rep) + ' of managers own him'
             + (strongTeam ? '; he plays for a strong team, so his returns can come even in harder games' : '')
             + (consensus ? '; he is not in our experts\' team this week, so this is a true difference from the consensus' : '')
             + '. Higher risk, higher reward: if he blanks you lose a little ground, '
-            + 'if he returns almost nobody else gains those points.'
+            + 'if he returns in his easy games you gain on the managers who do not own him.'
             + (c.clubWarning ? ' ' + c.clubWarning : ''),
         });
       }
@@ -1663,7 +1665,7 @@ const MTA = (() => {
           ? 'Choose one instead of a main road above — it uses a free transfer, so do not do every road.'
           : 'You have no free transfers left, so this would be a −4 hit — only if you really want the gamble.';
       html += `<div class="card"><h2>🌟 Be different</h2>
-        <p class="hint">Several options, not one answer — pick at most one, they are choices, not a shopping list. Not the safest moves — deliberate differences. Few managers own these players, and if they return you jump ranks. If they blank, you lose a little ground. ${esc(costLine)}</p>
+        <p class="hint">Several options, not one answer — pick at most one, they are choices, not a shopping list. Not the safest moves — deliberate differences from the consensus. If they return in their easy games you jump ranks. If they blank, you lose a little ground. ${esc(costLine)}</p>
         ${model.differentials.map(d => `<div class="roadcard diff">
           <span class="chip purple">${esc(d.label || '🌟 Be different — our differential pick')}</span>
           <div class="swap">
@@ -1673,7 +1675,7 @@ const MTA = (() => {
             <div class="arrow">→</div>
             <div class="side"><div class="tag in">Buy</div>${face(d.rep)}
               <div class="nm">${esc(d.rep.web_name)}</div>
-              <div class="meta">${club(d.rep)} · costs ${money(d.rep.now_cost)}<br>only ${esc(d.ownershipText)} own him · ${pred(d.rep)} predicted pts</div></div>
+              <div class="meta">${club(d.rep)} · costs ${money(d.rep.now_cost)}<br>${esc(d.ownershipText)} of managers own him · ${pred(d.rep)} predicted pts</div></div>
           </div>
           <div class="reason">${esc(d.reason)}</div>
           <div class="meta">Next games: ${esc(d.fixtures)}</div>

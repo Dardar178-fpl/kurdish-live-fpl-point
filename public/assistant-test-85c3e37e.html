@@ -191,6 +191,8 @@ footer{color:var(--muted);font-size:12.5px;line-height:1.6;margin-top:22px;text-
    fixtures both difficulty 2 or lower, or next-three average 2.3 or
    lower — his Everton example) is guaranteed a place in the shortlist
    even if his team is only mid-strength, labelled "easy games coming".
+   That reserved place prefers an attacking player (MID/FWD) over a
+   defender/goalkeeper — his Everton man was always an attacker.
    Owner's club-concentration rule (2026-12-12): never stack a third
    player from a club he already holds two from — if that club blanks,
    three of his players fail together. Every buy suggestion (main roads,
@@ -1160,7 +1162,8 @@ const MTA = (() => {
       // club. Order stays strong-team first, then go down (diffScore).
       // Reserved place: the best easy-games candidate (easyRun) must appear
       // even if his mid-strength team ranks him below the top five — that
-      // is how an Everton-type pick surfaces. Sellers are kept distinct
+      // is how an Everton-type pick surfaces, attacking players first.
+      // Sellers are kept distinct
       // where possible so the options are genuinely different roads.
       const SHORTLIST_MAX = 5;
       const chosen = [];
@@ -1178,7 +1181,14 @@ const MTA = (() => {
           chosen.push(c);
         }
       }
-      const bestEasy = pool.find(c => c.easyRun);
+      // The reserved easy-games place prefers an ATTACKING player
+      // (MID/FWD) over a defender/goalkeeper (owner, 2026-12-12: "U
+      // still didn't found Everton!" — his Everton example was always an
+      // attacker with easy games, Dewsbury-Hall, not a defender). Pool is
+      // already sorted by diffScore, so within each position group the
+      // best-scored candidate wins; DEF/GK only if no attacker qualifies.
+      const bestEasy = pool.find(c => c.easyRun && c.rep.element_type >= 3)
+        || pool.find(c => c.easyRun);
       if (bestEasy && !chosen.some(x => x.rep.id === bestEasy.rep.id)) {
         if (chosen.length < SHORTLIST_MAX && !clubUsed(bestEasy)) {
           chosen.push(bestEasy);

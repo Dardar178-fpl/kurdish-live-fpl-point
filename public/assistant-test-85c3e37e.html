@@ -110,8 +110,6 @@ details.why[open] summary::after{content:" ▴"}
 .roadcard{background:#1b0b2e;border:1px solid var(--line);border-radius:16px;padding:14px;margin:0 0 12px}
 .roadcard.pick{border:2px solid var(--green)}
 .roadcard.hit{border-color:#ff5c7a88}
-.roadcard.diff{border:2px solid var(--gold);background:linear-gradient(180deg,#3a2a08,#1b0b2e)}
-.chip.purple{background:#7b2ff7;color:#fff}
 .swap{display:flex;align-items:flex-start;gap:6px;margin-top:12px}
 .swap .side{flex:1 1 0;min-width:0;text-align:center}
 .swap .side img.face{width:80px;height:100px;max-width:100%;object-fit:cover;object-position:top;border-radius:12px;background:#232a47}
@@ -1331,7 +1329,7 @@ const MTA = (() => {
             && c.baseDiffScore < 7.5),
           easyRun: !!c.easyRun,
           label: c.easyRun ? '🌟 Be different — easy games coming'
-            : strongTeam ? '🌟 Be different — strong-team differential'
+            : strongTeam ? '🌟 Be different — strong team'
             : '🌟 Be different — our differential pick',
           thirdFromClub: c.thirdFromClub, doubleDefence: c.doubleDefence,
           doubleDefenceWarning: c.doubleDefenceWarning, clubWarning: c.clubWarning,
@@ -1593,7 +1591,11 @@ const MTA = (() => {
       </details>
     </div>`;
 
-    const roadCard = (chipHtml, outP, rep, cls, clubWarning) => `<div class="roadcard ${cls || ''}">${chipHtml}
+    // One card design for every transfer suggestion — main roads, hit road
+    // and Be different alike (owner, 2026-12-12: "should be different be
+    // same with transfer above"). Differentials pass their own chip wording,
+    // short reason and Why detail through opts; layout/spacing stay shared.
+    const roadCard = (chipHtml, outP, rep, cls, clubWarning, opts = {}) => `<div class="roadcard ${cls || ''}">${chipHtml}
       <div class="swap">
         <div class="side"><div class="tag out">Sell</div>${face(outP)}
           <div class="nm">${esc(outP.web_name)}</div>
@@ -1603,13 +1605,14 @@ const MTA = (() => {
           <div class="nm">${esc(rep.web_name)}</div>
           <div class="meta">${club(rep)} · costs ${money(rep.now_cost)}</div></div>
       </div>
-      <div class="reason">${esc(moveShort(outP, rep))}</div>
+      <div class="reason">${esc(opts.reason || moveShort(outP, rep))}</div>
       ${clubWarning ? `<div class="warnline">${esc(clubWarning)}</div>` : ''}
       ${model.newsRisky(rep) ? `<div class="warnline">${esc(model.newsWarning(rep))} — only buy him if you accept that risk.</div>` : ''}
       ${model.newsStatus(rep) === 'back' || model.newsStatus(rep) === 'start' ? `<div class="warnline" style="background:#123d24;border-color:var(--green)">${esc(model.newsWarning(rep))}</div>` : ''}
-      <details class="why"><summary>Why?</summary><div class="full">
-        Sell ${esc(outP.web_name)} — ${esc(model.whyOut(outP))}.<br>
-        Buy ${esc(rep.web_name)} — ${esc(model.whyIn(rep))}.
+      <details class="why"><summary>Why?</summary><div class="full">${opts.whyText
+        ? esc(opts.whyText)
+        : `Sell ${esc(outP.web_name)} — ${esc(model.whyOut(outP))}.<br>
+        Buy ${esc(rep.web_name)} — ${esc(model.whyIn(rep))}.`}
       </div></details></div>`;
 
     html += `<div class="card"><h2>🔁 Transfer suggestions</h2>`;
@@ -1665,22 +1668,16 @@ const MTA = (() => {
           : 'You have no free transfers left, so this would be a −4 hit — only if you really want the gamble.';
       html += `<div class="card"><h2>🌟 Be different</h2>
         <p class="hint">Several options, not one answer — pick at most one, they are choices, not a shopping list. Not the safest moves — deliberate differences from the consensus. If they return in their easy games you jump ranks. If they blank, you lose a little ground. ${esc(costLine)}</p>
-        ${model.differentials.map(d => `<div class="roadcard diff">
-          <span class="chip purple">${esc(d.label || '🌟 Be different — our differential pick')}</span>
-          <div class="swap">
-            <div class="side"><div class="tag out">Sell</div>${face(d.outP)}
-              <div class="nm">${esc(d.outP.web_name)}</div>
-              <div class="meta">${club(d.outP)} · sells ${money(model.sellPrice(d.outP))}<br>${pred(d.outP)} predicted pts</div></div>
-            <div class="arrow">→</div>
-            <div class="side"><div class="tag in">Buy</div>${face(d.rep)}
-              <div class="nm">${esc(d.rep.web_name)}</div>
-              <div class="meta">${club(d.rep)} · costs ${money(d.rep.now_cost)}<br>${esc(d.ownershipText)} of managers own him · ${pred(d.rep)} predicted pts</div></div>
-          </div>
-          <div class="reason">${esc(d.reason)}</div>
-          <div class="meta">Next games: ${esc(d.fixtures)}</div>
-          ${d.clubWarning ? `<div class="warnline">${esc(d.clubWarning)}</div>` : ''}
-          <details class="why"><summary>Why?</summary><div class="full">${esc(d.fullReason)}</div></details>
-        </div>`).join('')}
+        ${model.differentials.map((d, i) => roadCard(
+          `<span class="chip${i === 0 ? ' gold' : ''}">${esc(d.label || '🌟 Be different — our differential pick')}</span>`,
+          d.outP, d.rep, i === 0 ? 'pick' : '', d.clubWarning,
+          { reason: d.reason,
+            // Ownership % and next games live in the reason / Why detail,
+            // inside the same card structure as the transfer roads above.
+            // fullReason repeats the club warning at its end; the card
+            // already shows it as a warnline, so strip the duplicate.
+            whyText: d.clubWarning && d.fullReason.endsWith(' ' + d.clubWarning)
+              ? d.fullReason.slice(0, -(d.clubWarning.length + 1)) : d.fullReason })).join('')}
       </div>`;
     }
     return html;

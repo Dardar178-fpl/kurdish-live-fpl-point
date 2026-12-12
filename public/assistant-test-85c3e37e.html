@@ -247,7 +247,18 @@ footer{color:var(--muted);font-size:12.5px;line-height:1.6;margin-top:22px;text-
    (3-5 games), never one hard game; our experts' #1 captain is exempt,
    expert-backed and premium in-form players get only a fraction of the
    pressure, and a normal road still needs a genuinely better replacement
-   (predicted-points gain) — warned is not auto-sold. */
+   (predicted-points gain) — warned is not auto-sold.
+   Actual returns over strong-team name (owner, 2026-12-12: "But Enzo
+   points is so bad!"): Enzo (Man City, form 4.4, 3.2 points per game,
+   3 goals 0 assists, 844 minutes, 11 starts) was predicted ~4.9-5.0 and
+   beat a clean-sheet defender into the winning Be different combination
+   on strong-team bonus + an inflated projection blend. Quality now
+   weighs ACTUAL returns (points per game, goals+assists rate) and
+   minutes security (rotation players are penalised), the strong-team
+   bonus is capped smaller, and predicted points are shrunk toward
+   ep_next / points-per-game reality. Strong teams still rank first
+   among comparable candidates — the name just cannot lift a
+   poor-returns rotation player over a clearly better-returning one. */
 const MTA = (() => {
   const shirtOf = p => `https://fantasy.premierleague.com/dist/img/shirts/shirt_${p.team_code}${p.element_type === 1 ? '_1' : ''}-66.png`;
   // Rogers: official photo still shows his old club kit — shirt only (owner's choice).
@@ -507,11 +518,18 @@ const MTA = (() => {
     }
     const basePredicted = p => {
       const ep = +p.ep_next || 0;
+      const ppg = +p.points_per_game || 0;
       const pr = projMap[p.web_name + '|' + (teamOf(p).short_name || '')];
-      // Unlisted players: shrink the official expected points toward the mean
-      // so they sit on the same scale as the blended projections (raw ep_next
-      // would otherwise rate a form player above Haaland).
-      return pr != null ? 0.6 * pr + 0.4 * ep : 0.55 * ep + 1.2;
+      // Honest blend (owner's Enzo catch, 2026-12-12): the projection feed
+      // alone rated Enzo 5.41 against ep_next 4.4 and 3.2 points per game,
+      // so the old 60/40 blend showed ~5.0 for a poor-returns rotation
+      // player. Actual returns (points per game) now anchor every blend:
+      // listed players weigh projection / ep_next / ppg 45/35/20, and
+      // unlisted players shrink ep_next toward ppg reality instead of a
+      // flat lift (raw ep_next would otherwise rate a form player above
+      // Haaland, and a flat lift hid poor actual returns).
+      return pr != null ? 0.45 * pr + 0.35 * ep + 0.20 * ppg
+        : 0.45 * ep + 0.25 * ppg + 0.9;
     };
     // News adjusts predicted points themselves: a benched or doubtful
     // player's real expectation is a fraction of his fit expectation.
@@ -1121,11 +1139,13 @@ const MTA = (() => {
     // players after go down" — among qualified differentials, players from
     // strong teams rank first, weaker-team picks follow. Team strength is
     // the official feed's strength_overall_home/away average (2..4.5),
-    // normalised to a 0..2.0 ranking bonus. It is a preference among
-    // qualified candidates only: the 7.5 quality floor is applied to the
-    // base score BEFORE the bonus, so team strength can never qualify a
-    // player who did not earn his place, nor lift a clearly poor pick over
-    // a much better differential (max swing 2.0, about 1.6 predicted pts).
+    // normalised to a 0..1.4 ranking bonus (capped down from 2.0 after
+    // the owner's Enzo catch: the strong-team name must not lift a
+    // poor-returns rotation player over a clearly better-returning
+    // candidate or a genuine clean-sheet defender). It is a preference
+    // among qualified candidates only: the 7.5 quality floor is applied
+    // to the base score BEFORE the bonus, so team strength can never
+    // qualify a player who did not earn his place.
     // Sole exception: the one reserved easy-games place may admit the best
     // attacking (MID/FWD) easy-run candidate at base score >= 6.5, provided
     // he passes every hard criterion with no club-stack risk. That is how
@@ -1145,14 +1165,31 @@ const MTA = (() => {
       const capChoiceIds = new Set(captainChoices.map(p => p.id));
       const ownPct = p => parseFloat(p.selected_by_percent) || 0;
       // Strong-team-first ranking bonus (see header note): official feed
-      // team strength, home/away average 2..4.5 -> bonus 0..2.0.
+      // team strength, home/away average 2..4.5 -> bonus 0..1.4 (capped
+      // so the name alone cannot outvote actual returns).
       const teamStrength = p => {
         const t = teamOf(p);
         const h = +t.strength_overall_home, a = +t.strength_overall_away;
         return (h > 0 && a > 0) ? (h + a) / 2 : 3;
       };
       const teamStrengthBonus = p =>
-        Math.max(0, Math.min(1, (teamStrength(p) - 2) / 2.5)) * 2.0;
+        Math.max(0, Math.min(1, (teamStrength(p) - 2) / 2.5)) * 1.4;
+      // Actual returns + minutes security (owner's Enzo catch): quality
+      // must reflect what a player has really scored — points per game
+      // and goals+assists rate, centred so the 7.5 floor scale is kept —
+      // and rotation players (low starts share / short outings) carry a
+      // real penalty. Enzo: 3.2 ppg, 3 goals 0 assists, 11 starts in 15.
+      const seasonGWs = Math.max(1, planGW - 1);
+      const ga90 = p => ((p.goals_scored || 0) + (p.assists || 0))
+        / Math.max(1, (p.minutes || 0) / 90);
+      const actualReturns = p => ((+p.points_per_game || 0) - 4) * 0.55
+        + (p.element_type >= 3 ? (ga90(p) - 0.35) * 1.2 : 0);
+      const minutesPenalty = p => {
+        const startsShare = (p.starts || 0) / seasonGWs;
+        const minsPerStart = (p.minutes || 0) / Math.max(1, p.starts || 0);
+        return Math.max(0, 0.85 - startsShare) * 1.6
+          + Math.max(0, 75 - minsPerStart) * 0.01;
+      };
       const ownText = p => (Math.round(ownPct(p) * 10) / 10).toString().replace(/\.0$/, '') + '%';
       const xgi90 = p => (+p.expected_goal_involvements || 0) / Math.max(1, (p.minutes || 0) / 90);
       const csRate = p => (p.clean_sheets || 0) / Math.max(1, p.starts || 0);
@@ -1266,7 +1303,11 @@ const MTA = (() => {
             + (3 - teamFx[p.team].next) * 0.55
             + (3 - teamFx[p.team].next2) * 0.75
             + (3 - teamFx[p.team].next3) * 0.55
-            + seller.sellerScore;
+            + seller.sellerScore
+            // Actual returns and minutes security count in the base
+            // score itself, so a poor-returns rotation player cannot
+            // ride a strong-team name over the quality floor either.
+            + actualReturns(p) - minutesPenalty(p);
           const bonus = teamStrengthBonus(p);
           // Easy-games run (owner's Everton example): next two fixtures
           // both difficulty 2 or lower, or next-three average 2.3 or lower.
@@ -1274,6 +1315,7 @@ const MTA = (() => {
           const easyRun = (fx3.length >= 2 && fx3[0].diff <= 2 && fx3[1].diff <= 2)
             || teamFx[p.team].next3 <= 2.3;
           return { rep: p, outP: seller.outP, baseDiffScore, easyRun,
+            actualReturns: actualReturns(p), minutesPenalty: minutesPenalty(p),
             cleanSheet: cleanSheetCheck(p),
             thirdFromClub: seller.thirdFromClub,
             doubleDefence: seller.doubleDefence,
@@ -1394,14 +1436,19 @@ const MTA = (() => {
       // Combination quality is led by predicted points (the options are
       // alternatives, so a repeated seller bonus must not inflate a
       // defender-heavy mix): predicted + form + underlying numbers +
-      // fixture ease + strong-team bonus + a defender's clean-sheet
-      // value, with only a small nod to seller sense.
+      // fixture ease + a capped strong-team bonus + a defender's
+      // clean-sheet value, with only a small nod to seller sense.
+      // Actual returns (points per game, goals+assists rate) and minutes
+      // security weigh in here too (owner's Enzo catch): a strong-team
+      // rotation player with poor returns must not beat a
+      // better-returning candidate or a genuine clean-sheet defender.
       const comboScore = c => predicted(c.rep) * 1.7
         + (+c.rep.form || 0) * 0.25
         + underlyingScore(c.rep) * 2
         + (3 - teamFx[c.rep.team].next) * 0.35
         + (3 - teamFx[c.rep.team].next3) * 0.35
-        + c.teamStrengthBonus * 0.6
+        + c.teamStrengthBonus * 0.3
+        + actualReturns(c.rep) * 1.25 - minutesPenalty(c.rep) * 1.2
         + (c.cleanSheet ? c.cleanSheet.score * 0.35 : 0)
 ;
       const protectedEasy = [bestEasy, pairEasy].filter(Boolean)
@@ -1537,6 +1584,8 @@ const MTA = (() => {
           outP, rep, position: rep.element_type, cleanSheet: c.cleanSheet || null,
           cleanSheetPick: !!(bestCleanSheetDef && rep.id === bestCleanSheetDef.rep.id),
           diffScore: c.diffScore, baseDiffScore: c.baseDiffScore,
+          comboScore: comboScore(c), actualReturns: c.actualReturns,
+          minutesPenalty: c.minutesPenalty,
           easyFloorException: !!(c.easyRun && c.rep.element_type >= 3
             && c.baseDiffScore < 7.5),
           easyRun: !!c.easyRun,

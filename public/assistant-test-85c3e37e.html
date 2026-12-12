@@ -54,6 +54,24 @@ header.top .sub{color:var(--muted);font-size:13px;margin-top:2px}
 .road .rl{font-weight:800;font-size:13px;letter-spacing:.02em}
 .move{font-size:14.5px;line-height:1.6;margin-top:3px}
 .livepts{font-size:30px;font-weight:900;color:var(--green)}
+.manualmove{display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.manualmove:last-of-type{border-bottom:0}
+.manualmove img.face{width:40px;height:50px;object-fit:cover;object-position:top;border-radius:8px;background:#232a47;flex:none}
+.manualmove .who{flex:1;min-width:0;font-size:14.5px;line-height:1.45}
+.manualmove .hit{color:#ffcf3f;font-weight:700}
+.removebtn{background:none;border:1px solid #ff5c7a;color:#ff8fa3;font-size:13px;font-weight:700;border-radius:8px;padding:6px 10px;cursor:pointer;flex:none}
+.warnline{background:#5c4a12;border:1px solid #ffcf3f;border-radius:10px;padding:9px 11px;margin:8px 0;font-size:13.5px;line-height:1.5}
+.addform{margin-top:12px;border-top:1px solid var(--line);padding-top:12px}
+.addform label{display:block;font-size:13px;color:var(--muted);margin:10px 0 5px;font-weight:700}
+.addform select,.addform input[type=text]{width:100%;font-size:16px;padding:11px 12px;border-radius:10px;border:1px solid var(--line);background:#1b0b2e;color:#fff}
+.addform input[type=text]:disabled{opacity:.45}
+.searchres{margin-top:6px}
+.searchres button{display:flex;gap:10px;align-items:center;width:100%;text-align:left;background:#1b0b2e;border:1px solid var(--line);color:#fff;border-radius:10px;padding:7px 10px;margin:5px 0;cursor:pointer;font-size:14.5px}
+.searchres button img{width:32px;height:40px;object-fit:cover;object-position:top;border-radius:6px;background:#232a47;flex:none}
+.searchres .meta{color:var(--muted);font-size:12.5px}
+.chosenbuy{margin-top:8px;font-size:14.5px}
+.addbtn{margin-top:12px;font-size:16px;font-weight:800;padding:11px 18px;border-radius:10px;border:0;background:var(--green);color:#06351c;cursor:pointer;width:100%}
+.adderr{color:#ff8fa3;font-size:13.5px;margin-top:8px;line-height:1.5}
 footer{color:var(--muted);font-size:12.5px;line-height:1.6;margin-top:22px}
 @media(max-width:640px){.player{width:63px;max-width:19.5vw;padding:5px 2px}.player img{width:36px;height:36px}.player .nm{font-size:9px;max-width:61px;padding:1px 2px;letter-spacing:-.2px}.player .fx{font-size:9.5px}.player .pt{font-size:9.5px}}
 </style>
@@ -91,6 +109,9 @@ footer{color:var(--muted);font-size:12.5px;line-height:1.6;margin-top:22px}
    selling prices, free-transfer estimate with the chip-reset rule, sequential
    transfer plan, close-alternative sellers, consensus captain), plus:
    predicted-points blend, captain top-3, transfer "roads", live points.
+   Plus "transfers I already made": manual moves (hidden by FPL until the
+   deadline) applied to the squad before all planning, saved per Team ID in
+   localStorage, auto-cleared once public data catches up.
    Later stages layer on here: smart chat, notifications, suspension rules,
    Free Hit / Wildcard squads, triple-captain, transfer-timing labels. */
 const MTA = (() => {
@@ -130,7 +151,7 @@ const MTA = (() => {
     return gw;
   }
 
-  async function analyse(id, fetchFn, now) {
+  async function analyse(id, fetchFn, now, manualMoves) {
     const api = async p => { const r = await fetchFn(p); if (!r.ok) throw new Error('Server error ' + r.status); return r.json(); };
     const opt = async p => { try { return await api(p); } catch (e) { return null; } };
     now = now || Date.now();
@@ -172,12 +193,67 @@ const MTA = (() => {
     }
     const el = eid => bootstrap.elements.find(e => e.id === eid);
     const teamOf = p => bootstrap.teams.find(t => t.id === p.team) || {};
-    const squad = [...squadIds].map(el).filter(Boolean);
-    if (squad.length < 11) throw new Error('squad not found');
     const sellPrice = p => {
       const buy = boughtPrice[p.id] != null ? boughtPrice[p.id] : (p.now_cost - (p.cost_change_start || 0));
       return p.now_cost <= buy ? p.now_cost : buy + Math.floor((p.now_cost - buy) / 2);
     };
+
+    // ---- Transfers the user already made this week ----
+    // FPL hides current-gameweek transfers until the deadline, so the public
+    // squad above can lag behind reality. Manual moves the user told us about
+    // are applied to the squad BEFORE all planning: XI, bench, captain, bank
+    // and free transfers all reflect them. Each consumes one free transfer;
+    // moves beyond the free transfers are -4 hits and labelled as such.
+    // A move auto-clears once public data catches up (bought player already
+    // in the public squad, or sold player already gone from it and not
+    // brought in by an earlier manual move), or when planning has rolled to
+    // a new gameweek — so it can never double-apply.
+    const publicSquadIds = new Set(squadIds);
+    const manualApplied = [], manualWarnings = [], manualCleared = [];
+    const manualBoughtIds = new Set(), manualSoldIds = new Set();
+    let manualHits = 0;
+    let ftAvailable = Math.max(0, estimateFT(history) - madeThisWeek);
+    for (const mv of (manualMoves || [])) {
+      const outP = el(mv && mv.out), inP = el(mv && mv.in);
+      if (!outP || !inP) { manualCleared.push({ outP, inP, reason: 'unknown' }); continue; }
+      if (mv.gw != null && mv.gw !== planGW) {
+        manualCleared.push({ outP, inP, reason: 'old-week' }); continue;
+      }
+      if (publicSquadIds.has(inP.id) || (!publicSquadIds.has(outP.id) && !squadIds.has(outP.id))) {
+        manualCleared.push({ outP, inP, reason: publicSquadIds.has(inP.id) ? 'already-in' : 'already-out' });
+        continue;
+      }
+      if (!squadIds.has(outP.id)) {
+        manualWarnings.push({ outP, inP, reason: outP.web_name + ' is not in your squad any more, so this move was not applied.' });
+        continue;
+      }
+      if (squadIds.has(inP.id)) {
+        manualWarnings.push({ outP, inP, reason: 'You already own ' + inP.web_name + ', so this move was not applied.' });
+        continue;
+      }
+      if (outP.element_type !== inP.element_type) {
+        manualWarnings.push({ outP, inP, reason: 'A ' + POS[outP.element_type].toLowerCase()
+          + ' can only be replaced by another ' + POS[outP.element_type].toLowerCase()
+          + ', so this move was not applied.' });
+        continue;
+      }
+      const clubCounts = {};
+      for (const pid of squadIds) { const p = el(pid); if (p) clubCounts[p.team] = (clubCounts[p.team] || 0) + 1; }
+      if (((clubCounts[inP.team] || 0) - (inP.team === outP.team ? 1 : 0)) >= 3) {
+        manualWarnings.push({ outP, inP, reason: 'That would give you 4 ' + (teamOf(inP).name || '')
+          + ' players — FPL allows max 3 from one club, so this move was not applied.' });
+        continue;
+      }
+      const isHit = ftAvailable <= 0;
+      if (isHit) manualHits++; else ftAvailable--;
+      bank += sellPrice(outP) - inP.now_cost;
+      boughtPrice[inP.id] = inP.now_cost;
+      squadIds.delete(outP.id); squadIds.add(inP.id);
+      manualBoughtIds.add(inP.id); manualSoldIds.add(outP.id);
+      manualApplied.push({ outP, inP, isHit, gw: planGW });
+    }
+    const squad = [...squadIds].map(el).filter(Boolean);
+    if (squad.length < 11) throw new Error('squad not found');
 
     // Fixture difficulty per team: next match in/after planGW, average of next 3.
     const teamFx = {};
@@ -337,13 +413,14 @@ const MTA = (() => {
 
     // ---- Transfers: sequential plan, multiple roads, football reasons only ----
     const ftTotal = estimateFT(history);
-    const ftLeft = Math.max(0, ftTotal - madeThisWeek);
+    const ftLeft = Math.max(0, ftTotal - madeThisWeek - manualApplied.length);
     const planState = { ids: new Set(squadIds), bank, clubs: {} };
     for (const p of squad) planState.clubs[p.team] = (planState.clubs[p.team] || 0) + 1;
     const replacementsFor = outP => {
       const budget = sellPrice(outP) + planState.bank;
       return bootstrap.elements
         .filter(e => e.element_type === outP.element_type && !planState.ids.has(e.id)
+          && !manualSoldIds.has(e.id)
           && !unavailable(e) && e.now_cost <= budget
           && ((planState.clubs[e.team] || 0) - (e.team === outP.team ? 1 : 0)) < 3)
         .sort((x, y) => score(y) - score(x));
@@ -360,6 +437,9 @@ const MTA = (() => {
       let best = null;
       for (const outId of planState.ids) {
         const outP = el(outId); if (!outP) continue;
+        // He just bought this player himself — plan around his decision,
+        // unless the player is now unavailable and must go.
+        if (manualBoughtIds.has(outId) && !unavailable(outP)) continue;
         const rep = replacementsFor(outP)[0];
         if (!rep || !qualifies(outP, rep)) continue;
         const gain = score(rep) - score(outP);
@@ -383,7 +463,7 @@ const MTA = (() => {
       if (step === 0) {
         const chosenGain = tScore(mv.rep) - tScore(mv.outP);
         mv.altSellers = squad
-          .filter(o => o.element_type === mv.outP.element_type && o.id !== mv.outP.id
+          .filter(o => o.element_type === mv.outP.element_type && o.id !== mv.outP.id && !manualBoughtIds.has(o.id)
             && !capRank[o.web_name] && !expertCore.has(o.web_name)
             && tScore(o) <= tScore(mv.outP) + 1.5
             && predicted(o) <= predicted(mv.outP) + 0.5
@@ -405,7 +485,7 @@ const MTA = (() => {
     for (const mv of plan.slice(1)) {
       const chosenGain = tScore(mv.rep) - tScore(mv.outP);
       mv.altSellers = squad
-        .filter(o => o.element_type === mv.outP.element_type && o.id !== mv.outP.id
+        .filter(o => o.element_type === mv.outP.element_type && o.id !== mv.outP.id && !manualBoughtIds.has(o.id)
           && !capRank[o.web_name] && !expertCore.has(o.web_name)
           && tScore(o) <= tScore(mv.outP) + 1.5
           && predicted(o) <= predicted(mv.outP) + 0.5
@@ -464,6 +544,8 @@ const MTA = (() => {
       manager: ((entry.player_first_name || '') + ' ' + (entry.player_last_name || '')).trim(),
       bank, squadValue: (picksData.entry_history && picksData.entry_history.value) || 0,
       ftTotal, ftLeft, madeThisWeek,
+      manualApplied, manualWarnings, manualCleared, manualHits,
+      elements: bootstrap.elements, teams: bootstrap.teams,
       squad, xi: bestXI.xi, bench, forcedStart,
       captainChoices, captain, vice,
       plan, hitMove, live,
@@ -500,7 +582,36 @@ const MTA = (() => {
       <div class="headline">${esc(model.teamName)}${model.manager ? ' — ' + esc(model.manager) : ''}</div>
       <div class="src">Gameweek ${model.planGW} plan${dlText ? ' · deadline ' + esc(dlText) + ' (your time)' : ''}
       · Bank ${money(model.bank)} · Squad value ${money(model.squadValue)}
-      · <b>${model.ftLeft} free transfer${model.ftLeft === 1 ? '' : 's'} left</b>${model.madeThisWeek ? ' (you already made ' + model.madeThisWeek + ' this week)' : ''}</div>
+      · <b>${model.ftLeft} free transfer${model.ftLeft === 1 ? '' : 's'} left</b>${(model.madeThisWeek + model.manualApplied.length) ? ' (you already made ' + (model.madeThisWeek + model.manualApplied.length) + ' this week' + (model.manualHits ? ', ' + model.manualHits + ' as a −4 hit' : '') + ')' : ''}</div>
+    </div>`;
+
+    // Transfers the user already made (hidden by FPL until the deadline).
+    const posLabel = { 1: 'Goalkeepers', 2: 'Defenders', 3: 'Midfielders', 4: 'Forwards' };
+    const soldOptions = [1, 2, 3, 4].map(k => {
+      const opts = model.squad.filter(p => p.element_type === k)
+        .map(p => `<option value="${p.id}">${esc(p.web_name)} (${esc(model.teamOf(p).short_name || '')}) · sells for ${money(model.sellPrice(p))}</option>`).join('');
+      return opts ? `<optgroup label="${posLabel[k]}">${opts}</optgroup>` : '';
+    }).join('');
+    html += `<div class="card" id="manualCard"><h2>📝 Transfers you already made</h2>
+      <div class="note">FPL hides this week's transfers until the deadline, so a move you already made does not show in your team yet. Add it here and your whole plan — team, captain, bank and free transfers — will include it.</div>
+      ${model.manualCleared.length ? `<div class="note" style="margin-top:8px">✅ Your added transfer${model.manualCleared.length > 1 ? 's now show' : ' now shows'} in the official data, so the manual cop${model.manualCleared.length > 1 ? 'ies were' : 'y was'} removed — nothing is counted twice.</div>` : ''}
+      ${model.manualApplied.map((mv, i) => `<div class="manualmove">${face(mv.inP)}
+        <div class="who">You already did: <b>${esc(mv.outP.web_name)} → ${esc(mv.inP.web_name)}</b>
+        <span class="src">(${esc(model.teamOf(mv.inP).short_name || '')}) · sold for ${money(model.sellPrice(mv.outP))}, bought for ${money(mv.inP.now_cost)}</span>${mv.isHit ? ' <span class="hit">−4 hit — no free transfers left</span>' : ''}</div>
+        <button class="removebtn" type="button" data-remove-manual="${i}">Remove</button></div>`).join('')}
+      ${model.bank < 0 && model.manualApplied.length ? `<div class="warnline">⚠️ Your bank is below zero (${money(model.bank)}) — check the moves you added; prices may have moved since you made them.</div>` : ''}
+      ${model.manualWarnings.map((w, i) => `<div class="warnline">⚠️ <b>${esc(w.outP.web_name)} → ${esc(w.inP.web_name)}</b> — ${esc(w.reason)}
+        <button class="removebtn" type="button" data-remove-warning="${i}" style="margin-left:8px">Remove</button></div>`).join('')}
+      <div class="addform">
+        <label for="soldSel">1 · Who did you sell?</label>
+        <select id="soldSel"><option value="">Pick from your squad…</option>${soldOptions}</select>
+        <label for="buySearch">2 · Who did you buy?</label>
+        <input type="text" id="buySearch" autocomplete="off" placeholder="First pick who you sold" disabled>
+        <div class="searchres" id="buyResults"></div>
+        <div class="chosenbuy" id="buyChosen"></div>
+        <button class="addbtn" id="addManualBtn" type="button">Add this transfer</button>
+        <div class="adderr" id="addManualErr"></div>
+      </div>
     </div>`;
 
     if (model.live) {
@@ -580,12 +691,34 @@ if (typeof document !== 'undefined' && document.querySelector('#teamGo')) {
   const savedNote = document.querySelector('#savedNote');
   let saved = '';
   try { saved = localStorage.getItem('klfp-myteam-id') || ''; } catch (e) { /* private mode */ }
+  // Manual "transfers I already made", saved per Team ID on this phone.
+  const manualKey = id => 'klfp-myteam-manual-' + id;
+  const loadManual = id => {
+    try {
+      const v = JSON.parse(localStorage.getItem(manualKey(id)) || '[]');
+      return Array.isArray(v) ? v.filter(m => m && m.out && m.in) : [];
+    } catch (e) { return []; }
+  };
+  const saveManual = (id, moves) => {
+    try { localStorage.setItem(manualKey(id), JSON.stringify(moves)); } catch (e) { /* private mode */ }
+  };
+  const escHtml = s => String(s == null ? '' : s).replace(/[&<>"']/g,
+    c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const run = async id => {
+    const scrollY = window.scrollY;
     out.innerHTML = '<div class="card"><div class="note">Reading your team…</div></div>';
     try {
-      const model = await MTA.analyse(id, p => fetch(p));
+      const model = await MTA.analyse(id, p => fetch(p), Date.now(), loadManual(id));
+      // Persist only the moves still in force — auto-cleared ones (public
+      // data caught up) drop out of storage so they never double-apply.
+      const kept = [
+        ...model.manualApplied.map(mv => ({ gw: model.planGW, out: mv.outP.id, in: mv.inP.id })),
+        ...model.manualWarnings.map(w => ({ gw: model.planGW, out: w.outP.id, in: w.inP.id })),
+      ];
+      saveManual(id, kept);
       out.innerHTML = MTA.render(model)
         + '<div style="text-align:center;margin-top:14px"><button class="linkbtn" id="refreshBtn" type="button">↻ Refresh my plan</button></div>';
+      if (scrollY) window.scrollTo(0, scrollY);
       try { localStorage.setItem('klfp-myteam-id', String(id)); } catch (e) { /* private mode */ }
       savedNote.innerHTML = 'Saved on this phone — your plan loads by itself next time. '
         + '<button class="linkbtn" id="forgetBtn" type="button">Use a different team</button>';
@@ -594,10 +727,91 @@ if (typeof document !== 'undefined' && document.querySelector('#teamGo')) {
         try { localStorage.removeItem('klfp-myteam-id'); } catch (e) { /* private mode */ }
         input.value = ''; out.innerHTML = ''; savedNote.textContent = ''; input.focus();
       };
+      wireManual(id, model);
     } catch (e) {
       out.innerHTML = '<div class="err">Could not load that team — check the Team ID and try again. '
         + 'Your ID is the number in your FPL team page link, after /entry/.</div>';
     }
+  };
+  const wireManual = (id, model) => {
+    const soldSel = document.querySelector('#soldSel');
+    if (!soldSel) return;
+    const buySearch = document.querySelector('#buySearch');
+    const buyResults = document.querySelector('#buyResults');
+    const buyChosen = document.querySelector('#buyChosen');
+    const addErr = document.querySelector('#addManualErr');
+    const teamShort = t => (model.teams.find(x => x.id === t) || {}).short_name || '';
+    const teamName = t => (model.teams.find(x => x.id === t) || {}).name || '';
+    const photo = p => p.code === 244850
+      ? 'https://fantasy.premierleague.com/dist/img/shirts/shirt_' + p.team_code + (p.element_type === 1 ? '_1' : '') + '-66.png'
+      : 'https://resources.premierleague.com/premierleague/photos/players/110x140/p' + p.code + '.png';
+    let chosenBuy = null;
+    const removeMove = (outId, inId) => {
+      saveManual(id, loadManual(id).filter(m => !(m.out === outId && m.in === inId)));
+      run(id);
+    };
+    document.querySelectorAll('[data-remove-manual]').forEach(btn => {
+      btn.onclick = () => {
+        const mv = model.manualApplied[+btn.getAttribute('data-remove-manual')];
+        if (mv) removeMove(mv.outP.id, mv.inP.id);
+      };
+    });
+    document.querySelectorAll('[data-remove-warning]').forEach(btn => {
+      btn.onclick = () => {
+        const w = model.manualWarnings[+btn.getAttribute('data-remove-warning')];
+        if (w) removeMove(w.outP.id, w.inP.id);
+      };
+    });
+    soldSel.onchange = () => {
+      chosenBuy = null; buySearch.value = ''; buyResults.innerHTML = '';
+      buyChosen.innerHTML = ''; addErr.textContent = '';
+      buySearch.disabled = !soldSel.value;
+      buySearch.placeholder = soldSel.value ? 'Search his name…' : 'First pick who you sold';
+      if (soldSel.value) buySearch.focus();
+    };
+    buySearch.oninput = () => {
+      chosenBuy = null; buyChosen.innerHTML = '';
+      const sold = model.squad.find(p => p.id === +soldSel.value);
+      const q = buySearch.value.trim().toLowerCase();
+      if (!sold || q.length < 2) { buyResults.innerHTML = ''; return; }
+      const squadIds = new Set(model.squad.map(p => p.id));
+      const matches = model.elements
+        .filter(e => e.element_type === sold.element_type && !squadIds.has(e.id)
+          && (e.web_name.toLowerCase().includes(q) || teamName(e.team).toLowerCase().includes(q)))
+        .sort((x, y) => (y.total_points || 0) - (x.total_points || 0))
+        .slice(0, 12);
+      buyResults.innerHTML = matches.length
+        ? matches.map(e => '<button type="button" data-buy="' + e.id + '"><img src="' + photo(e) + '" alt="">'
+          + '<span><b>' + escHtml(e.web_name) + '</b> <span class="meta">' + escHtml(teamShort(e.team))
+          + ' · £' + (e.now_cost / 10).toFixed(1) + 'm</span></span></button>').join('')
+        : '<div class="note">No player found with that name in this position.</div>';
+      buyResults.querySelectorAll('[data-buy]').forEach(btn => {
+        btn.onclick = () => {
+          chosenBuy = model.elements.find(e => e.id === +btn.getAttribute('data-buy'));
+          buyResults.innerHTML = '';
+          buySearch.value = chosenBuy.web_name;
+          buyChosen.innerHTML = '✅ You bought: <b>' + escHtml(chosenBuy.web_name) + '</b> ('
+            + escHtml(teamShort(chosenBuy.team)) + ') · £' + (chosenBuy.now_cost / 10).toFixed(1) + 'm';
+          addErr.textContent = '';
+        };
+      });
+    };
+    document.querySelector('#addManualBtn').onclick = () => {
+      const sold = model.squad.find(p => p.id === +soldSel.value);
+      if (!sold) { addErr.textContent = 'First pick who you sold.'; return; }
+      if (!chosenBuy) { addErr.textContent = 'Now search and tap who you bought.'; return; }
+      const counts = {};
+      for (const p of model.squad) counts[p.team] = (counts[p.team] || 0) + 1;
+      if (((counts[chosenBuy.team] || 0) - (chosenBuy.team === sold.team ? 1 : 0)) >= 3) {
+        addErr.textContent = 'That would give you 4 ' + teamName(chosenBuy.team)
+          + ' players — FPL allows max 3 from one club, so this move was not added.';
+        return;
+      }
+      const moves = loadManual(id);
+      moves.push({ gw: model.planGW, out: sold.id, in: chosenBuy.id });
+      saveManual(id, moves);
+      run(id);
+    };
   };
   document.querySelector('#teamGo').onclick = () => {
     const v = (input.value || '').trim().replace(/\D/g, '');

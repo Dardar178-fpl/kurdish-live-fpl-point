@@ -1,7 +1,7 @@
 // Network-first everywhere (owner audit 2026-12-14): visitors always get the
 // freshest page/code; cache is only an offline fallback, never stale shell.
-const CACHE = 'klfp-shell-v7';
-const DATA_CACHE = 'klfp-data-v7';
+const CACHE = 'klfp-shell-v8';
+const DATA_CACHE = 'klfp-data-v8';
 self.addEventListener('install', e => { self.skipWaiting(); });
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys()

@@ -14,6 +14,37 @@ const out = (code, obj) => new Response(JSON.stringify(obj), {
   headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=8' },
 });
 
+
+// Payload trimming (site-wide slowness, 2026-12-14): bootstrap-static is
+// 1.8MB raw / 109 fields per player; the site + assistant test page use
+// ~40. Return only used fields (plus a small safety margin) so phones on
+// slow connections download ~70% less. Field list audited against app.js
+// and assistant-test-85c3e37e.html — add here before using a new field.
+const pick = (o, ks) => { const r = {}; for (const k of ks) if (o[k] !== undefined) r[k] = o[k]; return r; };
+const EL_FIELDS = ['id','code','web_name','first_name','second_name','team','team_code','element_type','now_cost','cost_change_event','cost_change_event_fall','cost_change_start','form','ep_next','points_per_game','total_points','minutes','starts','goals_scored','assists','clean_sheets','saves','bonus','bps','yellow_cards','red_cards','defensive_contribution','expected_goals','expected_assists','expected_goal_involvements','goals_conceded','ict_index','value_form','selected_by_percent','transfers_in_event','transfers_out_event','status','news','chance_of_playing_next_round','chance_of_playing_this_round'];
+const TEAM_FIELDS = ['id','code','name','short_name','position','played','win','draw','loss','points','form','strength','strength_overall_home','strength_overall_away','unavailable'];
+const EV_FIELDS = ['id','name','deadline_time','finished','is_current','is_next','average_entry_score','top_element'];
+function trimBootstrap(b) {
+  return {
+    events: (b.events || []).map(e => pick(e, EV_FIELDS)),
+    teams: (b.teams || []).map(t => pick(t, TEAM_FIELDS)),
+    elements: (b.elements || []).map(e => pick(e, EL_FIELDS)),
+    total_players: b.total_players,
+  };
+}
+const FIX_FIELDS = ['id','code','event','finished','finished_provisional','kickoff_time','minutes','started','team_h','team_a','team_h_score','team_a_score','team_h_difficulty','team_a_difficulty'];
+function trimFixtures(list, statIds) {
+  return (list || []).map(f => {
+    const r = pick(f, FIX_FIELDS);
+    r.stats = (f.stats || []).filter(s => statIds.includes(s.identifier));
+    return r;
+  });
+}
+const LIVE_FIELDS = ['total_points','bps','minutes','starts','goals_scored','assists','clean_sheets','bonus','defensive_contribution','saves','yellow_cards','red_cards','goals_conceded','own_goals','penalties_saved','penalties_missed'];
+function trimLive(d) {
+  return { elements: (d.elements || []).map(e => ({ id: e.id, stats: pick(e.stats || {}, LIVE_FIELDS), explain: e.explain || [] })) };
+}
+
 async function statistico(id) {
   const [entry, history] = await Promise.all([fpl(`/entry/${id}/`), fpl(`/entry/${id}/history/`)]);
   const weeks = history.current || [];
@@ -105,10 +136,10 @@ async function route(context) {
     const seg = path.split('/');
     if (path === 'solio') return outCached(200, await solio());
     if (seg[0] === 'lineups' && seg[1] && /^\d+$/.test(seg[1])) return outLineups(200, await lineups(+seg[1]));
-    if (path === 'bootstrap') return out(200, await fpl('/bootstrap-static/', 60));
-    if (path === 'fixtures-all') return out(200, await fpl('/fixtures/', 60));
-    if (seg[0] === 'fixtures' && seg[1]) return out(200, await fpl(`/fixtures/?event=${seg[1]}`, 20));
-    if (seg[0] === 'live' && seg[1]) return out(200, await fpl(`/event/${seg[1]}/live/`, 8));
+    if (path === 'bootstrap') return out(200, trimBootstrap(await fpl('/bootstrap-static/', 60)));
+    if (path === 'fixtures-all') return out(200, trimFixtures(await fpl('/fixtures/', 60), ['goals_scored']));
+    if (seg[0] === 'fixtures' && seg[1]) return out(200, trimFixtures(await fpl(`/fixtures/?event=${seg[1]}`, 20), ['goals_scored','assists','yellow_cards','red_cards']));
+    if (seg[0] === 'live' && seg[1]) return out(200, trimLive(await fpl(`/event/${seg[1]}/live/`, 8)));
     if (seg[0] === 'entry' && seg[1]) return out(200, await fpl(`/entry/${seg[1]}/`));
     if (seg[0] === 'picks' && seg[1] && seg[2]) return out(200, await fpl(`/entry/${seg[1]}/event/${seg[2]}/picks/`));
     if (seg[0] === 'transfers' && seg[1]) return out(200, await fpl(`/entry/${seg[1]}/transfers/`));

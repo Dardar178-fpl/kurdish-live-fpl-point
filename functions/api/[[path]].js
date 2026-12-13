@@ -98,7 +98,7 @@ const outLineups = (code, obj) => new Response(JSON.stringify(obj), {
   headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=60' },
 });
 
-export async function onRequest(context) {
+async function route(context) {
   try {
     const url = new URL(context.request.url);
     const path = url.pathname.replace(/^\/api/, '').replace(/^\/+|\/+$/g, '');
@@ -119,4 +119,24 @@ export async function onRequest(context) {
   } catch (e) {
     return out(502, { error: String((e && e.message) || e) });
   }
+}
+
+// True edge response cache for the heavy shared feeds: first visitor pays
+// the upstream wait, everyone else in that minute gets it instantly
+// (site-wide slowness fix, 2026-12-14).
+export async function onRequest(context) {
+  const pathname = new URL(context.request.url).pathname;
+  const secs = (pathname === '/api/bootstrap' || pathname === '/api/fixtures-all') ? 60
+    : pathname.startsWith('/api/lineups/') ? 120 : 0;
+  if (!secs || context.request.method !== 'GET') return route(context);
+  const cache = caches.default;
+  const hit = await cache.match(context.request);
+  if (hit) return hit;
+  const res = await route(context);
+  if (res.status === 200) {
+    const copy = new Response(res.clone().body, res);
+    copy.headers.set('Cache-Control', 'public, max-age=' + secs);
+    context.waitUntil(cache.put(context.request, copy));
+  }
+  return res;
 }

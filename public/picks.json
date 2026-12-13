@@ -1,47 +1,47 @@
 {
  "captains": [
   "Haaland",
-  "B.Fernandes",
-  "Barnes",
-  "Wirtz",
   "Groß",
+  "Wirtz",
+  "Calvert-Lewin",
+  "Tavernier",
   "Gibbs-White",
-  "Isak",
-  "McBurnie"
+  "Thiago",
+  "Evanilson"
  ],
  "freeHitCore": [
-  "B.Fernandes",
-  "Barnes",
+  "Donnarumma",
+  "De Cuyper",
+  "Vuskovic",
+  "Hill",
+  "Muharemović",
+  "Groß",
   "Wirtz",
   "Gibbs-White",
-  "Groß",
+  "Tavernier",
+  "Enzo",
   "Haaland",
-  "Vuskovic",
-  "Gabriel",
-  "De Cuyper",
-  "Murillo",
-  "Calvert-Lewin",
-  "Verbruggen"
+  "Calvert-Lewin"
  ],
- "gameweek": 15,
- "note": "Final suggestions for GW15 collected by our team from experts, then combined with the official FPL data (form, expected points, minutes, price, fixture difficulty). Final check on 11 Dec: Haaland stays the clear consensus captain (home to Chelsea), with B.Fernandes (away at Crystal Palace) and Barnes (away at Ipswich Town) the leading alternatives, and Wirtz moves up the captain list after his strong recent form. Wirtz, Vuskovic and Calvert-Lewin join the Free Hit and Wildcard cores following the newest expert builds. McBurnie is back from suspension, while Livramento is out and Wissa has returned to training for Newcastle.",
+ "gameweek": 16,
+ "note": "Early suggestions for GW16 collected by our team from experts, then combined with the official FPL data (form, expected points, minutes, price, fixture difficulty). Haaland is the clear early consensus captain at home to Hull City, with Groß at home to Ipswich Town and in-form Wirtz at home to Spurs the leading alternatives, followed by Calvert-Lewin at home to Fulham and Tavernier at home to Coventry City. The Free Hit core leans into the best home fixtures for Manchester City, Brighton, Bournemouth and Leeds, while the Wildcard core also keeps players with strong runs through the Christmas fixtures. Saka and João Pedro remain out, and Virgil is only 50% to play, so check the final update before the deadline.",
  "sources": [],
- "updated": "2026-12-11",
+ "updated": "2026-12-13",
  "wildcardCore": [
   "Raya",
   "Gabriel",
   "De Cuyper",
   "Vuskovic",
   "Hill",
-  "Gibbs-White",
-  "Barnes",
+  "Muharemović",
   "Groß",
   "Wirtz",
-  "B.Fernandes",
+  "Gibbs-White",
+  "Rogers",
+  "Szoboszlai",
   "Haaland",
   "Calvert-Lewin",
-  "Barry",
-  "Jacquet"
+  "Thiago"
  ],
- "stage": "final"
+ "stage": "early"
 }

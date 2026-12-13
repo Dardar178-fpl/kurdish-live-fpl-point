@@ -34,6 +34,24 @@ const api = p => {
   return promise;
 };
 let B = null, teams = {}, players = {}, currentGW = 1, selGW = 1, lastScores = {}, lastUpdate = 0, detailFixture = null;
+// One-bundle first load (owner-approved 2026-12-14): seed the shared caches
+// from the single /api/bundle answer so first paint + ticker + first refresh
+// make no further data requests. Any bundle failure falls back to the
+// existing separate routes — the site never blanks because of the bundle.
+const seedApi = (p, data) => { if (data != null) apiCache.set(p, { t: Date.now(), promise: Promise.resolve(data) }); };
+const seedJson = (p, data) => { if (data != null) jsonCache.set(p, { t: Date.now(), promise: Promise.resolve(data) }); };
+async function loadBundle() {
+  const r = await fetch('/api/bundle');
+  if (!r.ok) throw new Error('bundle ' + r.status);
+  const b = await r.json();
+  if (!b || !b.bootstrap || !b.bootstrap.elements || !b.fixturesAll) throw new Error('bundle shape');
+  seedApi('/api/bootstrap', b.bootstrap);
+  seedApi('/api/fixtures-all', b.fixturesAll);
+  if (b.gw) { seedApi('/api/fixtures/' + b.gw, b.fixtures); seedApi('/api/live/' + b.gw, b.live); }
+  seedJson('/picks.json', b.picks);
+  seedJson('/news.json', b.news);
+  return b;
+}
 
 const badge = t => `https://resources.premierleague.com/premierleague25/badges/${t.code}.svg`;
 const shirt = p => `https://fantasy.premierleague.com/dist/img/shirts/shirt_${players[p].team_code}${players[p].element_type === 1 ? '_1' : ''}-66.png`;
@@ -46,8 +64,8 @@ const photoOf = p => PHOTO_SHIRT_ONLY.has(p.code) ? shirtOf(p) : `https://resour
 const money = v => '<bdi>£' + (v / 10).toFixed(1) + 'm</bdi>';
 const iso = s => '\u2066' + s + '\u2069';
 
-async function loadBootstrap() {
-  B = await api('/api/bootstrap');
+async function loadBootstrap(data) {
+  B = data || await api('/api/bootstrap');
   for (const t of B.teams) teams[t.id] = t;
   for (const e of B.elements) players[e.id] = e;
   let cur = B.events.find(e => e.is_current) || B.events.find(e => !e.finished) || B.events[B.events.length - 1];
@@ -1740,9 +1758,9 @@ async function alignCurrentGW() {
     }
   } catch (e) { /* keep FPL's own current week */ }
 }
-async function applySettings() {
+async function applySettings(data) {
   try {
-    const s = await (await fetch('/settings.json', { cache: 'no-store' })).json();
+    const s = data || await (await fetch('/settings.json', { cache: 'no-store' })).json();
     const sb = $('#shareBtn');
     if (s.buttons === 'green' && sb) {
       sb.style.background = '#00e676'; sb.style.color = '#04240f';
@@ -1759,4 +1777,12 @@ async function applySettings() {
     }
   } catch (e) { /* no settings file — built-in look */ }
 }
-(async () => { try { api('/api/fixtures-all').catch(() => {}); await Promise.all([applySettings(), loadBootstrap()]); await alignCurrentGW(); buildTicker(); await refresh(); every(refresh, LIVE_REFRESH_MS); const st = savedTab(); if (st !== 'live') openTab(st); } catch (e) { $('#status').textContent = 'Could not load — check connection'; } })();
+(async () => { try {
+  // One-bundle first load: one request packs bootstrap + fixtures + live +
+  // picks/news/settings. Fallback: the original separate routes, unchanged.
+  let bundle = null;
+  try { bundle = await loadBundle(); } catch (e) { bundle = null; }
+  if (bundle) await Promise.all([applySettings(bundle.settings), loadBootstrap(bundle.bootstrap)]);
+  else { api('/api/fixtures-all').catch(() => {}); await Promise.all([applySettings(), loadBootstrap()]); }
+  await alignCurrentGW(); buildTicker(); await refresh(); every(refresh, LIVE_REFRESH_MS); const st = savedTab(); if (st !== 'live') openTab(st);
+} catch (e) { $('#status').textContent = 'Could not load — check connection'; } })();

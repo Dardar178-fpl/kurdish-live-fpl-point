@@ -247,7 +247,12 @@ footer{color:var(--muted);font-size:12.5px;line-height:1.6;margin-top:22px;text-
    (3-5 games), never one hard game; our experts' #1 captain is exempt,
    expert-backed and premium in-form players get only a fraction of the
    pressure, and a normal road still needs a genuinely better replacement
-   (predicted-points gain) — warned is not auto-sold.
+   (predicted-points gain) — warned is not auto-sold. ALL hard-run
+   warnings show (owner's catch, 2026-12-13: only three warned while
+   Van Hecke, the hardest run in his squad, was missing): every squad
+   player meeting the criteria gets his photo warning, hardest run
+   first, bench players included — never filtered to the suggested XI,
+   never capped.
    Actual returns over strong-team name (owner, 2026-12-12: "But Enzo
    points is so bad!"): Enzo (Man City, form 4.4, 3.2 points per game,
    3 goals 0 assists, 844 minutes, 11 starts) was predicted ~4.9-5.0 and
@@ -656,7 +661,8 @@ const MTA = (() => {
       const fx = teamFx[p.team];
       if (!fx || !(fx.next3 >= 3.7 || fx.next5 >= 3.4)) return null;
       const severity = Math.max(0, fx.next3 - 3.3) + Math.max(0, fx.next5 - 3.2);
-      const fixtures = fx.list.map(f => f.opp + (f.home ? ' (H)' : ' (A)')).join(', ');
+      // Show the whole five-game run the warning is about, not just three.
+      const fixtures = fx.list5.map(f => f.opp + (f.home ? ' (H)' : ' (A)')).join(', ');
       const protectedPlayer = capRank[p.web_name] === 1
         || expertScore(p) >= 0.8 || (+p.form || 0) >= 6.5 || predicted(p) >= 6;
       return { p, next3: fx.next3, next5: fx.next5, severity, fixtures,
@@ -1972,7 +1978,7 @@ const MTA = (() => {
     html += `<div class="card"><h2>✅ Your best setup</h2>
       <p class="hint">Gameweek ${model.planGW} — the number under each player is his predicted points.</p>
       <div class="pitch">${pitch}</div>${benchHtml}
-      ${(model.hardRuns || []).filter(h => xi.some(p => p.id === h.p.id)).map(h => `<div class="warnline withphoto">${face(h.p)}<div class="warntext"><b>${esc(h.p.web_name)}</b> — ${esc(h.warning)}</div></div>`).join('')}
+      ${(model.hardRuns || []).map(h => `<div class="warnline withphoto">${face(h.p)}<div class="warntext"><b>${esc(h.p.web_name)}</b> — ${esc(h.warning)}</div></div>`).join('')}
       <details class="why"><summary>Why this setup?</summary>
         ${[1, 2, 3, 4].flatMap(k => rows[k]).map(p => whyLine(p, model.starterWhy(p))).join('')}
         <h3 style="margin:16px 0 4px">Bench order</h3>

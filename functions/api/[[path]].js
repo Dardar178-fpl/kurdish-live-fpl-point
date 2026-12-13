@@ -129,6 +129,45 @@ const outLineups = (code, obj) => new Response(JSON.stringify(obj), {
   headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=60' },
 });
 
+// One-bundle first load (owner-approved 2026-12-14): the phone asks once,
+// the server packs everything the first paint + ticker need into one answer
+// — trimmed bootstrap, fixtures-all, current-GW fixtures + live, and the
+// small static picks/news/settings files. Edge-cached shared (see
+// onRequest), so a crowd reuses one bundle instead of seven requests each.
+// Existing separate routes stay for refreshes, tabs and the test page, and
+// the client falls back to them if the bundle ever fails.
+async function bundle(origin) {
+  const statik = async p => {
+    try {
+      const r = await fetch(origin + p, { cf: { cacheTtl: 30, cacheEverything: true } });
+      return r.ok ? await r.json() : null;
+    } catch (e) { return null; }
+  };
+  const [rawBoot, rawFx, picks, news, settings] = await Promise.all([
+    fpl('/bootstrap-static/', 60),
+    fpl('/fixtures/', 60),
+    statik('/picks.json'),
+    statik('/news.json'),
+    statik('/settings.json'),
+  ]);
+  const bootstrap = trimBootstrap(rawBoot);
+  const fixturesAll = trimFixtures(rawFx, ['goals_scored']);
+  // Same current-gameweek rule as the client (loadBootstrap + alignCurrentGW):
+  // FPL's current event, rolled forward once every match is finished.
+  let cur = bootstrap.events.find(e => e.is_current) || bootstrap.events.find(e => !e.finished) || bootstrap.events[bootstrap.events.length - 1];
+  if (cur.finished) { const nxt = bootstrap.events.find(e => !e.finished); if (nxt) cur = nxt; }
+  let gw = cur.id;
+  while (gw < 38) {
+    const gwFx = fixturesAll.filter(f => f.event === gw);
+    if (!gwFx.length || gwFx.some(f => !(f.finished || f.finished_provisional))) break;
+    gw++;
+  }
+  const fixtures = trimFixtures(rawFx.filter(f => f.event === gw), ['goals_scored', 'assists', 'yellow_cards', 'red_cards']);
+  let live = null;
+  try { live = trimLive(await fpl(`/event/${gw}/live/`, 8)); } catch (e) { /* client refresh will retry via /api/live */ }
+  return { gw, bootstrap, fixturesAll, fixtures, live, picks, news, settings };
+}
+
 async function route(context) {
   try {
     const url = new URL(context.request.url);
@@ -136,6 +175,7 @@ async function route(context) {
     const seg = path.split('/');
     if (path === 'solio') return outCached(200, await solio());
     if (seg[0] === 'lineups' && seg[1] && /^\d+$/.test(seg[1])) return outLineups(200, await lineups(+seg[1]));
+    if (path === 'bundle') return out(200, await bundle(url.origin), 60);
     if (path === 'bootstrap') return out(200, trimBootstrap(await fpl('/bootstrap-static/', 60)));
     if (path === 'fixtures-all') return out(200, trimFixtures(await fpl('/fixtures/', 60), ['goals_scored']));
     if (seg[0] === 'fixtures' && seg[1]) return out(200, trimFixtures(await fpl(`/fixtures/?event=${seg[1]}`, 20), ['goals_scored','assists','yellow_cards','red_cards']));
@@ -157,7 +197,7 @@ async function route(context) {
 // (site-wide slowness fix, 2026-12-14).
 export async function onRequest(context) {
   const pathname = new URL(context.request.url).pathname;
-  const secs = (pathname === '/api/bootstrap' || pathname === '/api/fixtures-all') ? 60
+  const secs = (pathname === '/api/bootstrap' || pathname === '/api/fixtures-all' || pathname === '/api/bundle') ? 60
     : pathname.startsWith('/api/lineups/') ? 60
     // Personal team routes: 60s edge cache per Team ID (URL is the key), so
     // repeat opens / many visitors never multiply upstream calls.

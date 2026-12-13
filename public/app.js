@@ -1,6 +1,19 @@
 'use strict';
 const $ = s => document.querySelector(s);
-const api = async p => { const r = await fetch(p); if (!r.ok) throw new Error('Server error ' + r.status); return r.json(); };
+// Short in-memory cache + request dedupe: tabs and refresh timers ask for the
+// same feeds repeatedly — share one download instead of re-fetching the big
+// bootstrap/fixtures payloads every time (slowness fix, 2026-12-14).
+const apiCache = new Map();
+const apiTtl = p => p.includes('fixtures-all') ? 60000 : p.includes('/lineups/') ? 60000
+  : p.includes('bootstrap') ? 15000 : p.includes('/fixtures/') ? 10000 : 0;
+const api = p => {
+  const hit = apiCache.get(p);
+  if (hit && Date.now() - hit.t < apiTtl(p)) return hit.promise;
+  const promise = (async () => { const r = await fetch(p); if (!r.ok) throw new Error('Server error ' + r.status); return r.json(); })();
+  apiCache.set(p, { t: Date.now(), promise });
+  promise.catch(() => { if (apiCache.get(p) && apiCache.get(p).promise === promise) apiCache.delete(p); });
+  return promise;
+};
 let B = null, teams = {}, players = {}, currentGW = 1, selGW = 1, lastScores = {}, lastUpdate = 0, detailFixture = null;
 
 const badge = t => `https://resources.premierleague.com/premierleague25/badges/${t.code}.svg`;
@@ -1717,4 +1730,4 @@ async function applySettings() {
     }
   } catch (e) { /* no settings file — built-in look */ }
 }
-(async () => { try { await applySettings(); await loadBootstrap(); await alignCurrentGW(); buildTicker(); await refresh(); setInterval(refresh, LIVE_REFRESH_MS); const st = savedTab(); if (st !== 'live') openTab(st); } catch (e) { $('#status').textContent = 'Could not load — check connection'; } })();
+(async () => { try { api('/api/fixtures-all').catch(() => {}); await Promise.all([applySettings(), loadBootstrap()]); await alignCurrentGW(); buildTicker(); await refresh(); setInterval(refresh, LIVE_REFRESH_MS); const st = savedTab(); if (st !== 'live') openTab(st); } catch (e) { $('#status').textContent = 'Could not load — check connection'; } })();

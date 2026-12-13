@@ -54,6 +54,16 @@ function nextDeadlineEvent(nowMs) {
     .find(e => new Date(e.deadline_time).getTime() > now) || null;
 }
 
+// Data retention (owner's rule, 2026-12-14): only the target gameweek and the
+// previous gameweek's data remain — anything older is deleted and never shown,
+// even if a data file lags behind.
+function retentionFloorGW() {
+  const nxt = nextDeadlineEvent();
+  const target = nxt ? nxt.id : currentGW;
+  return target - 1;
+}
+function retainedGW(gw) { return gw != null && gw >= retentionFloorGW(); }
+
 async function refresh() {
   try {
     const [fixtures, live] = await Promise.all([api('/api/fixtures/' + selGW), api('/api/live/' + selGW)]);
@@ -855,7 +865,7 @@ async function renderCoach() {
   const out = $('#coachOut'); if (!out) return;
   try {
     const cn = await (await fetch('/coachnews.json', { cache: 'no-store' })).json();
-    if (cn && cn.items && cn.items.length) {
+    if (cn && retainedGW(cn.gameweek) && cn.items && cn.items.length) {
       const crest = name => { const t = B.teams.find(x => x.name === name); return t ? 'https://resources.premierleague.com/premierleague/badges/50/t' + t.code + '.png' : ''; };
       out.innerHTML = '<h2 style="margin-top:4px">🎙️ What the coaches said — GW' + cn.gameweek + '</h2>' + cn.items.map(it => {
         const cr = crest(it.club);
@@ -866,7 +876,7 @@ async function renderCoach() {
       const when = ev ? new Date(new Date(ev.deadline_time).getTime() - 86400000).toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long' }) : '';
       out.innerHTML = '<div class="newscard"><div>🎙️ The GW' + ((cn && cn.gameweek) || '') + ' coach roundup lands <b>' + when + '</b> — the day before the deadline, right after the manager press conferences. This page will then carry what every coach said about his players, club by club.</div></div>';
     }
-    if (cn && cn.lastWeek && cn.lastWeek.items && cn.lastWeek.items.length) {
+    if (cn && cn.lastWeek && retainedGW(cn.lastWeek.gameweek) && cn.lastWeek.items && cn.lastWeek.items.length) {
       const crest2 = name => { const t = B.teams.find(x => x.name === name); return t ? 'https://resources.premierleague.com/premierleague/badges/50/t' + t.code + '.png' : ''; };
       out.innerHTML += '<h2 style="margin-top:22px">🗓️ Last week — GW' + cn.lastWeek.gameweek + ': what the coaches said</h2>' + cn.lastWeek.items.map(it => {
         const cr = crest2(it.club);
@@ -912,7 +922,7 @@ async function renderInjuries() {
     try {
       const nj = await (await fetch('/news.json')).json();
       // Injured only on this page — suspended players are published on Team News instead.
-      const outs = (nj.items || []).filter(it => it.status === 'out' && !/suspend/i.test(it.headline + ' ' + it.source));
+      const outs = (retainedGW(nj.gameweek) ? (nj.items || []) : []).filter(it => it.status === 'out' && !/suspend/i.test(it.headline + ' ' + it.source));
       if (outs.length) {
         checkedCards = `<h3 style="margin:14px 0 8px">${tt('inj.checked')}${nj.gameweek}</h3>` + outs.map(it => {
           const p = fresh.elements.find(x => x.web_name === it.player);
@@ -971,7 +981,7 @@ async function renderNewsFeed() {
   // Injured players (status "out", not suspended) live on the Injuries page.
   // Suspended players appear here, in their own group at the bottom (under Back).
   const isSusp = it => it.status === 'suspended' || (it.status === 'out' && /suspend/i.test(it.headline + ' ' + it.source));
-  let items = (news.items || []).filter(it => it.status !== 'out' || isSusp(it));
+  let items = (retainedGW(news.gameweek) ? (news.items || []) : []).filter(it => it.status !== 'out' || isSusp(it));
   // Reality check (Daryan's rule): once the live feed shows a "doubt" or "bench" player
   // actually STARTED his match, the news went the opposite way — remove his card at once.
   try {
@@ -1691,7 +1701,7 @@ async function buildTicker() {
     const news = await (await fetch('/news.json')).json();
     // Only the CURRENT gameweek's news goes in the ticker — a past week's news
     // (e.g. GW14 once GW15 is the open week) must never scroll here.
-    for (const it of (news.gameweek === currentGW ? (news.items || []).slice(0, 8) : [])) {
+    for (const it of (news.gameweek === currentGW && retainedGW(news.gameweek) ? (news.items || []).slice(0, 8) : [])) {
       const p = B.elements.find(x => x.web_name === it.player);
       const hl = it.headline.length > 95 ? it.headline.slice(0, 95).trim() + '…' : it.headline;
       items.push(withPhoto(p, `GW${news.gameweek} · <b>${it.player}</b> — ${hl}`));

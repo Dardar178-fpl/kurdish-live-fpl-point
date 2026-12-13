@@ -82,7 +82,7 @@ async function lineups(gw) {
   const trim = p => ({ name: p.name && p.name.display, first: p.name && p.name.first, last: p.name && p.name.last, pos: p.matchPosition || (p.info && p.info.position) || '', shirt: p.matchShirtNumber || (p.info && p.info.shirtNum) || null, captain: !!p.captain });
   const matches = await Promise.all((list.content || []).map(async m => {
     const base = { kickoff: m.kickoff.millis, status: m.status, home: m.teams[0].team.name, away: m.teams[1].team.name, homeScore: m.teams[0].score, awayScore: m.teams[1].score, lists: null };
-    if (m.kickoff.millis > now + 2 * 3600 * 1000) return base; // lineups not out yet
+    if (m.kickoff.millis > now + 2 * 3600 * 1000 || m.kickoff.millis < now - 6 * 3600 * 1000) return base; // lineups not out yet, or match long over (bench news stale) — skip the detail call
     try {
       const d = await get(`https://footballapi.pulselive.com/football/fixtures/${Math.round(m.id)}`);
       if (d.teamLists && d.teamLists.length === 2 && d.teamLists[0].lineup && d.teamLists[0].lineup.length) {

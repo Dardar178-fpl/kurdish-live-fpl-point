@@ -27,6 +27,16 @@ async function loadBootstrap() {
   gwEl.querySelectorAll('button').forEach(b => b.onclick = () => { selGW = +b.dataset.gw; detailFixture = null; gwEl.querySelectorAll('button').forEach(x => x.classList.toggle('active', +x.dataset.gw === selGW)); refresh(); });
 }
 
+// The header countdown/pill always target the NEXT future deadline — once a
+// deadline passes (games live), they roll straight to the following gameweek
+// instead of sitting on "passed" with 00 boxes (owner's rule, 2026-12-13).
+function nextDeadlineEvent(nowMs) {
+  if (!B || !B.events || !B.events.length) return null;
+  const now = nowMs == null ? Date.now() : nowMs;
+  return [...B.events].sort((a, b) => new Date(a.deadline_time) - new Date(b.deadline_time))
+    .find(e => new Date(e.deadline_time).getTime() > now) || null;
+}
+
 async function refresh() {
   try {
     const [fixtures, live] = await Promise.all([api('/api/fixtures/' + selGW), api('/api/live/' + selGW)]);
@@ -39,8 +49,8 @@ async function refresh() {
     $('#status').textContent = selGW === currentGW
       ? (anyStarted ? tt('st.live') + iso(selGW) : tt('st.gw') + iso(selGW) + tt('st.starts') + iso(new Date(B.events.find(e => e.id === selGW).deadline_time).toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' })))
       : tt('st.gw') + iso(selGW);
-    const dlEv = B.events.find(e => e.id === currentGW);
-    if (dlEv) { deadlineAt = dlEv.deadline_time; deadlineGW = currentGW; tickCountdown(); if (!countdownTimer) countdownTimer = setInterval(tickCountdown, 1000); }
+    const dlEv = nextDeadlineEvent() || B.events[B.events.length - 1];
+    if (dlEv) { deadlineAt = dlEv.deadline_time; deadlineGW = dlEv.id; tickCountdown(); if (!countdownTimer) countdownTimer = setInterval(tickCountdown, 1000); }
   } catch (e) { $('#status').textContent = tt('err.retry'); }
 }
 
@@ -52,7 +62,10 @@ function tickStage() {
   let diff = Math.floor((stageTick.target - Date.now()) / 1000);
   const badge = stageTick.stage === 'final' ? tt('p.stageFinal') : tt('p.stageEarly');
   let line;
-  if (stageTick.stage === 'final') line = diff > 0 ? tt('p.deadlineIn') + fmtRem(diff) : '';
+  // Once that gameweek's own deadline has passed, never keep counting to a
+  // stale target — hide the countdown line until fresh picks land.
+  if (stageTick.deadline && Date.now() >= stageTick.deadline) line = '';
+  else if (stageTick.stage === 'final') line = diff > 0 ? tt('p.deadlineIn') + fmtRem(diff) : '';
   else line = diff > 0 ? tt('p.finalIn') + fmtRem(diff) : tt('p.finalToday');
   el.innerHTML = '<div style="display:flex;flex-direction:column;align-items:flex-start;gap:8px"><span style="display:inline-block;background:#37003c;color:#fff;font-weight:700;padding:6px 12px;border-radius:999px;font-size:14px;white-space:nowrap"><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:#00ff85;margin-right:7px;vertical-align:1px;animation:klfpPulse 1.2s infinite"></span>' + badge + '</span>' + (line ? '<span style="display:inline-block;background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.22);color:#fff;font-weight:600;padding:6px 12px;border-radius:999px;font-size:13.5px;white-space:nowrap;max-width:100%;box-sizing:border-box">⏳ ' + line + '</span>' : '') + '</div>';
 }
@@ -66,6 +79,12 @@ function tickCountdown() {
   tickStage();
   const pill = $('#deadlinePill');
   if (!deadlineAt) return;
+  // Rollover the second a deadline passes, even between data refreshes:
+  // jump straight to the next gameweek's deadline while games are live.
+  if (new Date(deadlineAt).getTime() <= Date.now()) {
+    const nxt = nextDeadlineEvent();
+    if (nxt && nxt.deadline_time !== deadlineAt) { deadlineAt = nxt.deadline_time; deadlineGW = nxt.id; }
+  }
   const d = new Date(deadlineAt);
   const baseKu = '⏰ کۆتا ڕۆژی ' + iso('GW' + deadlineGW) + ': ';
   const baseEn = '⏰ GW' + deadlineGW + ' deadline: ' + iso(d.toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' }) + ' · ' + d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
@@ -360,7 +379,7 @@ async function renderPicks() {
   if (stageEl && picks && gwEv) {
     const dl = new Date(gwEv.deadline_time);
     const upd = Date.UTC(dl.getUTCFullYear(), dl.getUTCMonth(), dl.getUTCDate() - 1, 9, 30); // final update lands midday 12:30 Baghdad, the day before the deadline
-    stageTick = { el: stageEl, stage: picks.stage === 'final' ? 'final' : 'early', target: picks.stage === 'final' ? dl.getTime() : upd };
+    stageTick = { el: stageEl, stage: picks.stage === 'final' ? 'final' : 'early', target: picks.stage === 'final' ? dl.getTime() : upd, deadline: dl.getTime() };
     tickStage();
   }
   $('#picksGw').textContent = tt('st.gw') + iso(gw) + (gwEv ? tt('p.deadline') + iso(new Date(gwEv.deadline_time).toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' }) + ' · ' + new Date(gwEv.deadline_time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })) : tt('p.nextdl'));
@@ -1635,8 +1654,8 @@ async function buildTicker() {
   if (!track || !B) return;
   const items = [];
   const withPhoto = (p, text) => p ? `<img src="${photoOf(p)}" onerror="this.style.display='none'" alt=""><span>${text}</span>` : `<span>${text}</span>`;
-  const dlEv = B.events.find(e => e.id === currentGW);
-  if (dlEv) { const d = new Date(dlEv.deadline_time); items.push(`<span>${ttEn('tk.deadline').replace('{gw}', currentGW)}${d.toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' })} · ${d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>`); }
+  const dlEv = nextDeadlineEvent();
+  if (dlEv) { const d = new Date(dlEv.deadline_time); items.push(`<span>${ttEn('tk.deadline').replace('{gw}', dlEv.id)}${d.toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' })} · ${d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>`); }
   try {
     const picks = await (await fetch('/picks.json')).json();
     if (picks && picks.captains && picks.captains.length) {

@@ -12,6 +12,9 @@
 <meta name="apple-mobile-web-app-title" content="FPL Kurdish">
 <meta name="theme-color" content="#37003c">
 <link rel="manifest" href="/manifest.json">
+<link rel="preconnect" href="https://resources.premierleague.com" crossorigin>
+<link rel="preconnect" href="https://fantasy.premierleague.com" crossorigin>
+<link rel="dns-prefetch" href="https://resources.premierleague.com">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"Fantasy Premier League Kurdish","url":"https://kurdish-live-fpl-point.pages.dev/"}</script>
 <meta name="description" content="Live FPL points &amp; bonus updated every few seconds from the official Fantasy Premier League feed — weekly expert picks with the best Free Hit and Wildcard teams, bench news, injuries, live games, price changes and Team of the Week. Made for Kurdish FPL fans, free for everyone.">
 <meta property="og:type" content="website">
@@ -189,6 +192,7 @@ footer{text-align:center;color:var(--muted);padding:24px;font-size:13px}
 .cdlab{display:block;margin-top:5px;font-size:11px;font-weight:700;letter-spacing:1.6px;text-transform:uppercase;color:#e6d9ff}
 @media (max-width:640px){.cdwrap{max-width:100%}.cdboxes{gap:6px}.cdbox{border-radius:12px;padding:8px 2px 7px}.cdlab{font-size:10px;letter-spacing:1px}}
 @media (prefers-reduced-motion: reduce){#tickerTrack{animation:none}}
+html.lite #tickerTrack{animation:none}html.lite .dot{animation:none}
 @keyframes klfpPulse{0%{opacity:1}50%{opacity:.2}100%{opacity:1}}
 </style>
 <script type="application/ld+json">
@@ -197,11 +201,11 @@ footer{text-align:center;color:var(--muted);padding:24px;font-size:13px}
 </head>
 <body>
 <header>
-  <h1 dir="ltr"><img src="/header-lion.png" alt="Fantasy Premier League Kurdish logo" style="width:40px;height:40px;vertical-align:-9px;margin-right:8px">Fantasy Premier League Kurdish</h1>
+  <h1 dir="ltr"><img src="/header-lion.png" width="40" height="40" decoding="async" alt="Fantasy Premier League Kurdish logo" style="width:40px;height:40px;vertical-align:-9px;margin-right:8px">Fantasy Premier League Kurdish</h1>
   <p data-i18n="tagline">Live Fantasy Premier League points, bonus &amp; stats — for everyone, free</p>
   <div class="livebar"><span class="dot"></span><span class="pill" id="status">Loading live data…</span><span class="pill" id="updated">—</span><span class="pill" id="deadlinePill">⏰ …</span><button class="pill pilllink" id="fhPill" data-i18n="pill.fh" title="Go to this week's best Free Hit team">🎯 Free Hit</button><button class="pill pilllink" id="wcPill" data-i18n="pill.wc" title="Go to this week's best Wildcard team">🃏 Wildcard</button><button id="langBtn" class="pill pilllink">🌐 کوردی</button><button id="shareBtn" dir="ltr" class="pill pilllink"><img src="/header-lion.png" alt="" style="width:22px;height:22px;border-radius:50%;vertical-align:-6px;margin-right:6px">Share</button><button id="installBtn" class="pill pilllink" hidden data-i18n="pill.install"><img src="/header-lion.png" alt="" style="width:22px;height:22px;border-radius:50%;vertical-align:-6px;margin-right:6px">Application</button></div>
   <div class="cdwrap" dir="ltr">
-    <div class="cdtitle"><img src="/header-lion.png" alt=""><span id="cdTitle">⏰ Deadline countdown</span></div>
+    <div class="cdtitle"><img src="/header-lion.png" width="28" height="28" decoding="async" alt=""><span id="cdTitle">⏰ Deadline countdown</span></div>
     <div class="cdboxes">
       <div class="cdbox"><span class="cdnum" id="cdDays">–</span><span class="cdlab" data-i18n="cd.days">Days</span></div>
       <div class="cdbox"><span class="cdnum" id="cdHours">–</span><span class="cdlab" data-i18n="cd.hours">Hours</span></div>
@@ -238,13 +242,13 @@ footer{text-align:center;color:var(--muted);padding:24px;font-size:13px}
 </nav>
 <main>
   <section id="tab-live">
-    <img src="/hero.jpg" alt="Haaland, Raya, João Pedro and Calvert-Lewin" style="width:100%;border-radius:16px;display:block;margin:4px 0 14px;box-shadow:0 8px 30px rgba(0,0,0,.45)">
+    <picture><source srcset="/hero.webp" type="image/webp"><img src="/hero.jpg" width="900" height="386" loading="lazy" decoding="async" fetchpriority="low" alt="Haaland, Raya, João Pedro and Calvert-Lewin" style="width:100%;height:auto;border-radius:16px;display:block;margin:4px 0 14px;box-shadow:0 8px 30px rgba(0,0,0,.45)"></picture>
     <div class="gwrow" id="gws"></div>
     <div id="matches"></div>
     <div id="detail"></div>
   </section>
   <section id="tab-games" hidden>
-    <h2 data-i18n="h.games"><img class="trophyicon" src="/trophy.png" alt="Premier League trophy">Live Games — Premier League</h2>
+    <h2 data-i18n="h.games"><img class="trophyicon" loading="lazy" decoding="async" src="/trophy.png" alt="Premier League trophy">Live Games — Premier League</h2>
     <p class="note" style="text-align:left">Every Premier League match — yesterday, today and tomorrow — with <b>live scores, match minutes and goalscorers</b> from the official FPL feed, re-checked every 30 seconds while you keep this page open. To watch a match, tap <b>📺 Watch on beIN Sports</b> — beIN is the official Premier League broadcaster for our region, and the button takes you to beIN's own live page.</p>
     <div class="gwrow" id="gamesDays">
       <button data-day="-1" data-i18n="day.-1">Yesterday</button>
@@ -389,6 +393,6 @@ footer{text-align:center;color:var(--muted);padding:24px;font-size:13px}
 <p class="note" style="text-align:left">Follow <a href="/#live">live FPL points and bonus</a> while matches are played, check tonight's likely <a href="/#prices">price changes</a>, see which players are close to a <a href="/#ban">ban</a>, read what the managers said in <a href="/#coach">Couch News</a>, and view the <a href="/#totw">Team of the Week</a> — all free, updated automatically from the official Fantasy Premier League feed.</p>
 </section>
 <footer data-i18n="footer">Fantasy Premier League Kurdish — made for FPL fans. Not affiliated with the Premier League.<br><span style="font-size:11px">Trophy icon via Wikimedia Commons, CC BY-SA 2.5.</span></footer>
-<script src="/app.js"></script>
+<script src="/app.js" defer></script>
 </body>
 </html>

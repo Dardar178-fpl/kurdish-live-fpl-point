@@ -1,8 +1,8 @@
 // Lite speed pass (2026-12-14): cache-first app shell with background
 // revalidation so repeat visits open instantly even on very slow mobile
 // data; live data stays network-first with a cached fallback offline.
-const CACHE = 'klfp-shell-v2';
-const DATA_CACHE = 'klfp-data-v2';
+const CACHE = 'klfp-shell-v3';
+const DATA_CACHE = 'klfp-data-v3';
 const SHELL = ['/', '/app.js', '/header-lion.png', '/hero.webp', '/hero.jpg', '/trophy.png', '/favicon.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));

@@ -2,14 +2,29 @@
 // Speed wins kept invisible only (owner audit 2026-12-14): edge caching,
 // trimmed payloads, parallel load. No slow-connection mode, no visible
 // behaviour change — ticker always moves, refresh always live.
-const every = (fn, ms) => setInterval(fn, ms);
+// Visitor-proofing (2026-12-14): refresh timers pause while the tab is
+// hidden — nobody sees a hidden tab, so it must not burn requests. On
+// return, one immediate refresh makes it live again. No visible change.
+const every = (fn, ms) => setInterval(() => { if (!document.hidden) fn(); }, ms);
+document.addEventListener('visibilitychange', () => { if (!document.hidden && B) refresh().catch(() => {}); });
 const $ = s => document.querySelector(s);
 // Short in-memory cache + request dedupe: tabs and refresh timers ask for the
 // same feeds repeatedly — share one download instead of re-fetching the big
 // bootstrap/fixtures payloads every time (slowness fix, 2026-12-14).
 const apiCache = new Map();
 const apiTtl = p => p.includes('fixtures-all') ? 60000 : p.includes('/lineups/') ? 60000
-  : p.includes('bootstrap') ? 15000 : p.includes('/fixtures/') ? 10000 : 0;
+  : p.includes('bootstrap') ? 60000 : p.includes('/fixtures/') ? 9000 : p.includes('/live/') ? 9000 : 0;
+// Static JSON (picks/news/coach/europe) shared + deduped for 30s in memory;
+// browser cache headers in _headers do the same across page loads.
+const jsonCache = new Map();
+const fetchJson = p => {
+  const hit = jsonCache.get(p);
+  if (hit && Date.now() - hit.t < 30000) return hit.promise;
+  const promise = (async () => { const r = await fetch(p); if (!r.ok) throw new Error(r.status); return r.json(); })();
+  jsonCache.set(p, { t: Date.now(), promise });
+  promise.catch(() => { if (jsonCache.get(p) && jsonCache.get(p).promise === promise) jsonCache.delete(p); });
+  return promise;
+};
 const api = p => {
   const hit = apiCache.get(p);
   if (hit && Date.now() - hit.t < apiTtl(p)) return hit.promise;
@@ -398,7 +413,7 @@ async function renderPicks() {
   const all = await api('/api/fixtures-all');
   // Expert consensus collected weekly from Google/web, YouTube, TikTok, X, Facebook & Instagram.
   let picks = null;
-  try { picks = await (await fetch('/picks.json')).json(); } catch (e) { /* stats-only fallback */ }
+  try { picks = await fetchJson('/picks.json'); } catch (e) { /* stats-only fallback */ }
   const gw = (picks && picks.gameweek) || currentGW;
   const gwEv = B.events.find(e => e.id === gw);
   // Stage banner: Early vs Final suggestion, with a live countdown to the next step.
@@ -601,7 +616,7 @@ async function analyseTeam(id) {
     }
     // European midweek before the target gameweek (rotation risk for non-nailed players).
     let euTeams = new Set();
-    try { const eu = await (await fetch('/europe.json', { cache: 'no-store' })).json(); euTeams = new Set((eu.items || []).filter(it => it.gw === targetGW).map(it => it.team)); } catch (e) { /* optional */ }
+    try { const eu = await fetchJson('/europe.json'); euTeams = new Set((eu.items || []).filter(it => it.gw === targetGW).map(it => it.team)); } catch (e) { /* optional */ }
     const unavailable = p => p.status === 'i' || p.status === 's' || p.status === 'u' || (p.chance_of_playing_next_round != null && p.chance_of_playing_next_round <= 25);
     const score = p => {
       if (unavailable(p)) return -50;
@@ -638,7 +653,7 @@ async function analyseTeam(id) {
     let vice = xiSorted.find(p => p.element_type !== 1 && p !== captain) || xiSorted[1];
     let capFromConsensus = false;
     try {
-      const pk = await (await fetch('/picks.json', { cache: 'no-store' })).json();
+      const pk = await fetchJson('/picks.json');
       if (pk && pk.gameweek === targetGW && Array.isArray(pk.captains) && pk.captains.length) {
         const inXI = pk.captains.map(n => bestXI.xi.find(p => p.web_name === n)).filter(Boolean);
         if (inXI.length) {
@@ -767,7 +782,7 @@ async function renderPlanner() {
     }
 
     try {
-      const eu = await (await fetch('/europe.json', { cache: 'no-store' })).json();
+      const eu = await fetchJson('/europe.json');
       const byGwEu = {};
       for (const it of (eu.items || [])) { if (it.gw >= gw) (byGwEu[it.gw] = byGwEu[it.gw] || []).push(it); }
       const euGws = Object.keys(byGwEu).sort((x, y) => x - y);
@@ -864,7 +879,7 @@ let coachTimer = null;
 async function renderCoach() {
   const out = $('#coachOut'); if (!out) return;
   try {
-    const cn = await (await fetch('/coachnews.json', { cache: 'no-store' })).json();
+    const cn = await fetchJson('/coachnews.json');
     if (cn && retainedGW(cn.gameweek) && cn.items && cn.items.length) {
       const crest = name => { const t = B.teams.find(x => x.name === name); return t ? 'https://resources.premierleague.com/premierleague/badges/50/t' + t.code + '.png' : ''; };
       out.innerHTML = '<h2 style="margin-top:4px">🎙️ What the coaches said — GW' + cn.gameweek + '</h2>' + cn.items.map(it => {
@@ -920,7 +935,7 @@ async function renderInjuries() {
     // Checked injury & suspension stories from news.json (status "out") — published here, with real photos.
     let checkedCards = '';
     try {
-      const nj = await (await fetch('/news.json')).json();
+      const nj = await fetchJson('/news.json');
       // Injured only on this page — suspended players are published on Team News instead.
       const outs = (retainedGW(nj.gameweek) ? (nj.items || []) : []).filter(it => it.status === 'out' && !/suspend/i.test(it.headline + ' ' + it.source));
       if (outs.length) {
@@ -976,7 +991,7 @@ let newsTimer = null, benchPrev = {}, benchLoaded = false;
 async function renderNewsFeed() {
   const out = $('#newsFeed');
   let news = null;
-  try { news = await (await fetch('/news.json')).json(); } catch (e) { /* no news file yet */ }
+  try { news = await fetchJson('/news.json'); } catch (e) { /* no news file yet */ }
   if (!news) { out.innerHTML = '<p class="note" style="text-align:left">No news file yet.</p>'; return; }
   // Injured players (status "out", not suspended) live on the Injuries page.
   // Suspended players appear here, in their own group at the bottom (under Back).
@@ -1684,7 +1699,7 @@ async function buildTicker() {
   const dlEv = nextDeadlineEvent();
   if (dlEv) { const d = new Date(dlEv.deadline_time); items.push(`<span>${ttEn('tk.deadline').replace('{gw}', dlEv.id)}${d.toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' })} · ${d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>`); }
   try {
-    const picks = await (await fetch('/picks.json')).json();
+    const picks = await fetchJson('/picks.json');
     if (picks && picks.captains && picks.captains.length) {
       const cap = B.elements.find(p => p.web_name === picks.captains[0]);
       items.push(withPhoto(cap, ttEn('tk.cap').replace('{gw}', picks.gameweek).replace('{n}', picks.captains[0])));
@@ -1698,7 +1713,7 @@ async function buildTicker() {
   const scorer = [...B.elements].sort((a, b) => b.goals_scored - a.goals_scored)[0];
   if (scorer && scorer.goals_scored > 0) items.push(`<img decoding='async' class="ttrophy" src="/trophy.png" alt="Premier League trophy"><span>${ttEn('tk.scorer').replace('{n}', scorer.web_name).replace('{g}', scorer.goals_scored)}</span>`);
   try {
-    const news = await (await fetch('/news.json')).json();
+    const news = await fetchJson('/news.json');
     // Only the CURRENT gameweek's news goes in the ticker — a past week's news
     // (e.g. GW14 once GW15 is the open week) must never scroll here.
     for (const it of (news.gameweek === currentGW && retainedGW(news.gameweek) ? (news.items || []).slice(0, 8) : [])) {

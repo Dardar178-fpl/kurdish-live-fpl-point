@@ -1950,7 +1950,7 @@ const MTA = (() => {
           ${r.isCaptain ? '<span class="badge">C</span>' : r.isVice ? '<span class="badge vice">V</span>' : ''}
           <div class="nm">${esc(r.p.web_name)}</div>
           <span class="fx">${club(r.p)}</span>
-          <span class="pt">${r.mult > 0 ? r.counted : r.pts} pts</span></div>`;
+          <span class="pt" data-live-pts="${r.p.id}:${r.mult}">${r.mult > 0 ? r.counted : r.pts} pts</span></div>`;
         const xiRows = model.live.rows.filter(r => r.mult > 0);
         const benchRows = model.live.rows.filter(r => r.mult === 0);
         const byPos = { 1: [], 2: [], 3: [], 4: [] };
@@ -1958,7 +1958,7 @@ const MTA = (() => {
         const livePitch = [1, 2, 3, 4].map(k => byPos[k].length
           ? `<div class="prow">${byPos[k].map(liveCell).join('')}</div>` : '').join('');
         h += `<div class="card"><h2>🔴 Live — Gameweek ${gw}</h2>
-          <div class="livepts">${model.live.total} pts</div>
+          <div class="livepts" data-live-total>${model.live.total} pts</div>
           <p class="hint">Captain counted double. Before auto-subs and final bonus. Updates by itself every minute.</p>
           <div class="pitch">${livePitch}</div>
           ${benchRows.length ? `<div class="benchbox"><h3>Bench</h3><div class="prow">${benchRows.map(liveCell).join('')}</div></div>` : ''}
@@ -2082,7 +2082,7 @@ const MTA = (() => {
       html += `<div class="card"><h2>${model.live.isLive
         ? '🔴 Live — Gameweek ' + model.live.gw
         : 'Last gameweek (GW' + model.live.gw + ')'}</h2>
-        <div class="livepts">${model.live.total} pts</div>
+        <div class="livepts" data-live-total>${model.live.total} pts</div>
         <p class="hint">${model.live.isLive
           ? 'Captain counted. Before auto-subs and final bonus.'
           : 'Captain counted. Auto-subs may change the official total.'}</p>
@@ -2278,6 +2278,75 @@ if (typeof document !== 'undefined' && document.querySelector('#teamGo')) {
   const saveManual = (id, moves) => {
     try { localStorage.setItem(manualKey(id), JSON.stringify(moves)); } catch (e) { /* private mode */ }
   };
+  // Instant repeat visits (owner's idea, 2026-12-14): first open saves the
+  // whole rendered plan on this phone; repeat opens paint it instantly with
+  // NO server requests while it is fresh (<5 min, same gameweek, no live
+  // matches). Older/live/deadline-passed caches still paint instantly, then
+  // refresh quietly in the background. Manual Refresh always forces fresh.
+  const planCacheKey = id => 'klfp-myteam-plan-' + id;
+  const manualSig = id => JSON.stringify(loadManual(id));
+  const loadPlanCache = id => {
+    try {
+      const v = JSON.parse(localStorage.getItem(planCacheKey(id)) || 'null');
+      return v && v.html && v.savedAt ? v : null;
+    } catch (e) { return null; }
+  };
+  const clearPlanCache = id => {
+    try { localStorage.removeItem(planCacheKey(id)); } catch (e) { /* private mode */ }
+  };
+  const slimPlayer = p => p && ({ id: p.id, code: p.code, web_name: p.web_name, team: p.team,
+    team_code: p.team_code, element_type: p.element_type, now_cost: p.now_cost,
+    total_points: p.total_points });
+  const savePlanCache = (id, model, html) => {
+    try {
+      localStorage.setItem(planCacheKey(id), JSON.stringify({
+        savedAt: Date.now(), planGW: model.planGW, deadline: model.deadline,
+        liveMode: !!model.liveMode, liveGW: model.liveGW, manualSig: manualSig(id),
+        liveRows: model.live && model.live.rows
+          ? model.live.rows.map(r => ({ id: r.p.id, mult: r.mult })) : null,
+        html,
+        wire: {
+          planGW: model.planGW, teams: model.teams,
+          squad: model.squad.map(slimPlayer),
+          elements: model.elements.map(slimPlayer),
+          manualApplied: model.manualApplied.map(mv => ({ outP: slimPlayer(mv.outP), inP: slimPlayer(mv.inP) })),
+          manualWarnings: model.manualWarnings.map(w => ({ outP: slimPlayer(w.outP), inP: slimPlayer(w.inP) })),
+        },
+      }));
+    } catch (e) { /* storage full/private mode — page still works live */ }
+  };
+  const cacheNeedsRefresh = (cache, id) => {
+    if (!cache) return true;
+    if (cache.manualSig !== manualSig(id)) return true; // manual moves changed
+    if (Date.now() - cache.savedAt >= 5 * 60 * 1000) return true; // older than 5 min
+    if (cache.liveMode) return true; // live points must stay fresh
+    if (cache.deadline && Date.now() > new Date(cache.deadline).getTime()
+        && cache.savedAt <= new Date(cache.deadline).getTime()) return true; // deadline passed since save
+    return false;
+  };
+  const savedLabel = ts => 'Saved plan · updated '
+    + new Date(ts).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  // Live matches: ONE small request updates live points inside the saved
+  // plan — the plan itself is not re-read from the server.
+  const refreshLiveOnly = async (id, cache) => {
+    try {
+      const r = await fetch('/api/live/' + cache.liveGW);
+      if (!r.ok) return false;
+      const d = await r.json();
+      const pts = {};
+      for (const e of d.elements || []) pts[e.id] = (e.stats && e.stats.total_points) || 0;
+      let total = 0;
+      for (const row of cache.liveRows || []) total += (pts[row.id] || 0) * (row.mult || 0);
+      document.querySelectorAll('[data-live-total]').forEach(el => { el.textContent = total + ' pts'; });
+      document.querySelectorAll('[data-live-pts]').forEach(el => {
+        const [pid, mult] = el.getAttribute('data-live-pts').split(':').map(Number);
+        el.textContent = ((pts[pid] || 0) * (mult > 0 ? mult : 1)) + ' pts';
+      });
+      const lab = document.querySelector('#planSavedLabel');
+      if (lab) lab.textContent = savedLabel(Date.now());
+      return true;
+    } catch (e) { return false; /* offline: saved plan stays */ }
+  };
   const escHtml = s => String(s == null ? '' : s).replace(/[&<>"']/g,
     c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   let liveTimer = null;
@@ -2286,28 +2355,53 @@ if (typeof document !== 'undefined' && document.querySelector('#teamGo')) {
     if (liveTimer) { clearTimeout(liveTimer); liveTimer = null; }
     // While the gameweek is live, refresh quietly every minute so live
     // points (and the early test suggestions below them) stay current.
-    if (isLive) liveTimer = setTimeout(() => run(id, true), 60000);
+    if (isLive) liveTimer = setTimeout(() => {
+      const cache = loadPlanCache(id);
+      if (cache && cache.liveRows && Date.now() - cache.savedAt < 10 * 60 * 1000) {
+        refreshLiveOnly(id, cache).then(() => scheduleLiveRefresh(id, true));
+      } else run(id, true, true);
+    }, 60000);
   };
-  const paint = (id, model) => {
+  const paint = (id, model, cached) => {
     lastLiveMode = !!model.liveMode;
-    out.innerHTML = MTA.render(model)
+    const html = cached ? cached.html : MTA.render(model);
+    if (!cached) savePlanCache(id, model, html);
+    out.innerHTML = '<div class="note" id="planSavedLabel" style="text-align:center;margin:4px 0 10px">'
+      + savedLabel(cached ? cached.savedAt : Date.now()) + '</div>'
+      + html
       + '<div style="text-align:center;margin-top:14px"><button class="linkbtn" id="refreshBtn" type="button">'
       + (model.liveMode ? '↻ Refresh live points' : '↻ Refresh my plan') + '</button></div>';
     scheduleLiveRefresh(id, model.liveMode);
     try { localStorage.setItem('klfp-myteam-id', String(id)); } catch (e) { /* private mode */ }
     savedNote.innerHTML = 'Saved on this phone — your plan loads by itself next time. '
       + '<button class="linkbtn" id="forgetBtn" type="button">Use a different team</button>';
-    document.querySelector('#refreshBtn').onclick = () => run(id);
+    document.querySelector('#refreshBtn').onclick = () => run(id, false, true);
     document.querySelector('#forgetBtn').onclick = () => {
       scheduleLiveRefresh(id, false); lastLiveMode = false;
       try { localStorage.removeItem('klfp-myteam-id'); } catch (e) { /* private mode */ }
+      clearPlanCache(id);
       input.value = ''; out.innerHTML = ''; savedNote.textContent = ''; input.focus();
     };
-    wireManual(id, model);
+    wireManual(id, cached ? cached.wire : model);
   };
-  const run = async (id, silent) => {
+  const paintCached = (id, cache) => paint(id,
+    { liveMode: cache.liveMode, __cachedHtml: cache.html }, cache);
+  const run = async (id, silent, force) => {
     const scrollY = window.scrollY;
-    if (!silent) out.innerHTML = '<div class="card"><div class="note">Reading your team…</div></div>';
+    const cache = loadPlanCache(id);
+    if (cache && !force) {
+      paintCached(id, cache); // instant, zero waiting — works offline
+      const age = Date.now() - cache.savedAt;
+      if (cache.liveMode && cache.liveRows && age < 5 * 60 * 1000
+          && cache.manualSig === manualSig(id)) {
+        refreshLiveOnly(id, cache); // 1 small request, plan kept
+        return;
+      }
+      if (!cacheNeedsRefresh(cache, id)) return; // fresh: NO server requests
+      silent = true; // stale: refresh quietly behind the saved plan
+    } else if (!silent) {
+      out.innerHTML = '<div class="card"><div class="note">Reading your team…</div></div>';
+    }
     try {
       const model = await MTA.analyse(id, p => fetch(p), Date.now(), loadManual(id));
       // Persist only the moves still in force — auto-cleared ones (public
@@ -2320,6 +2414,10 @@ if (typeof document !== 'undefined' && document.querySelector('#teamGo')) {
       paint(id, model);
       if (scrollY) window.scrollTo(0, scrollY);
     } catch (e) {
+      if (silent && loadPlanCache(id)) { // offline/stale: saved plan stays up
+        if (lastLiveMode) scheduleLiveRefresh(id, true);
+        return;
+      }
       if (silent && lastLiveMode) { scheduleLiveRefresh(id, true); return; }
       out.innerHTML = '<div class="err">Could not load that team — check the Team ID and try again. '
         + 'Your ID is the number in your FPL team page link, after /entry/.</div>';
@@ -2347,7 +2445,7 @@ if (typeof document !== 'undefined' && document.querySelector('#teamGo')) {
     let chosenBuy = null;
     const removeMove = (outId, inId) => {
       saveManual(id, loadManual(id).filter(m => !(m.out === outId && m.in === inId)));
-      run(id);
+      run(id, false, true);
     };
     document.querySelectorAll('[data-remove-manual]').forEach(btn => {
       btn.onclick = () => {
@@ -2414,12 +2512,16 @@ if (typeof document !== 'undefined' && document.querySelector('#teamGo')) {
       const moves = loadManual(id);
       moves.push({ gw: model.planGW, out: sold.id, in: chosenBuy.id });
       saveManual(id, moves);
-      run(id);
+      run(id, false, true);
     };
   };
   document.querySelector('#teamGo').onclick = () => {
     const v = (input.value || '').trim().replace(/\D/g, '');
-    if (v) run(v);
+    if (!v) return;
+    let prev = '';
+    try { prev = localStorage.getItem('klfp-myteam-id') || ''; } catch (e) { /* private mode */ }
+    if (prev && prev !== v) clearPlanCache(prev); // ID changed: old plan gone
+    run(v, false, prev !== v);
   };
   input.addEventListener('keydown', e => { if (e.key === 'Enter') document.querySelector('#teamGo').click(); });
   if (saved) { input.value = saved; run(saved); }

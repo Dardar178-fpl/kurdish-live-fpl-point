@@ -17,19 +17,66 @@ const apiTtl = p => p.includes('fixtures-all') ? 60000 : p.includes('/lineups/')
 // Static JSON (picks/news/coach/europe) shared + deduped for 30s in memory;
 // browser cache headers in _headers do the same across page loads.
 const jsonCache = new Map();
+// Ideas 3+4 (owner-approved 2026-12-14): pre-made pages + longer device
+// memory. Picks/news/coach/europe are the same for everyone, so the device
+// keeps a ready copy: tabs render instantly from it, then a quiet background
+// revalidation updates the copy (and re-renders the open tab if it changed).
+// Fixtures/bootstrap get the same device memory for repeat visits (below).
+const lsGet = k => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : null; } catch (e) { return null; } };
+const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* full/private — cache is optional */ } };
+const snapKey = p => 'klfp-snap:' + p;
+const jsonRevalidating = new Set();
+function revalidateJson(p, oldJson) {
+  if (jsonRevalidating.has(p)) return;
+  jsonRevalidating.add(p);
+  fetch(p, { cache: 'no-cache' }).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(data => {
+    jsonCache.set(p, { t: Date.now(), promise: Promise.resolve(data) });
+    lsSet(snapKey(p), { t: Date.now(), data });
+    if (JSON.stringify(data) !== oldJson && typeof currentTabName !== 'undefined') {
+      // Fresh copy differs — refresh the open tab so nobody reads stale news.
+      if (p === '/picks.json' && currentTabName === 'picks') { renderPicks.done = false; renderPicks().catch(() => {}); }
+      if (p === '/coachnews.json' && currentTabName === 'coach') renderCoach().catch(() => {});
+      if (p === '/news.json' && currentTabName === 'teamnews') { renderNewsFeed().catch(() => {}); renderBench().catch(() => {}); }
+      if (p === '/news.json' && currentTabName === 'injuries') renderInjuries().catch(() => {});
+    }
+  }).catch(() => {}).finally(() => jsonRevalidating.delete(p));
+}
 const fetchJson = p => {
   const hit = jsonCache.get(p);
   if (hit && Date.now() - hit.t < 30000) return hit.promise;
-  const promise = (async () => { const r = await fetch(p); if (!r.ok) throw new Error(r.status); return r.json(); })();
+  const snap = lsGet(snapKey(p));
+  if (snap && snap.data != null) {
+    // Ready copy on the device: render now, revalidate behind the scenes.
+    const promise = Promise.resolve(snap.data);
+    jsonCache.set(p, { t: snap.t || 0, promise });
+    revalidateJson(p, JSON.stringify(snap.data));
+    return promise;
+  }
+  const promise = (async () => { const r = await fetch(p); if (!r.ok) throw new Error(r.status); const data = await r.json(); lsSet(snapKey(p), { t: Date.now(), data }); return data; })();
   jsonCache.set(p, { t: Date.now(), promise });
   promise.catch(() => { if (jsonCache.get(p) && jsonCache.get(p).promise === promise) jsonCache.delete(p); });
   return promise;
 };
+// Idea 5 (owner-approved 2026-12-14): instead of re-downloading live data
+// every poll, remember each feed's ETag — unchanged data answers 304 with a
+// near-empty body and the device reuses what it already has.
 const api = p => {
   const hit = apiCache.get(p);
   if (hit && Date.now() - hit.t < apiTtl(p)) return hit.promise;
-  const promise = (async () => { const r = await fetch(p); if (!r.ok) throw new Error('Server error ' + r.status); return r.json(); })();
-  apiCache.set(p, { t: Date.now(), promise });
+  const promise = (async () => {
+    const headers = hit && hit.etag ? { 'If-None-Match': hit.etag } : {};
+    const r = await fetch(p, { headers });
+    if (r.status === 304 && hit && hit.data != null) {
+      apiCache.set(p, { t: Date.now(), promise: Promise.resolve(hit.data), data: hit.data, etag: hit.etag });
+      return hit.data;
+    }
+    if (!r.ok) throw new Error('Server error ' + r.status);
+    const data = await r.json();
+    apiCache.set(p, { t: Date.now(), promise: Promise.resolve(data), data, etag: r.headers.get('ETag') });
+    if (p === '/api/bootstrap' || p === '/api/fixtures-all') lsSet(snapKey(p), { t: Date.now(), data });
+    return data;
+  })();
+  apiCache.set(p, { t: Date.now(), promise, data: hit && hit.data, etag: hit && hit.etag });
   promise.catch(() => { if (apiCache.get(p) && apiCache.get(p).promise === promise) apiCache.delete(p); });
   return promise;
 };
@@ -38,8 +85,8 @@ let B = null, teams = {}, players = {}, currentGW = 1, selGW = 1, lastScores = {
 // from the single /api/bundle answer so first paint + ticker + first refresh
 // make no further data requests. Any bundle failure falls back to the
 // existing separate routes — the site never blanks because of the bundle.
-const seedApi = (p, data) => { if (data != null) apiCache.set(p, { t: Date.now(), promise: Promise.resolve(data) }); };
-const seedJson = (p, data) => { if (data != null) jsonCache.set(p, { t: Date.now(), promise: Promise.resolve(data) }); };
+const seedApi = (p, data) => { if (data != null) { apiCache.set(p, { t: Date.now(), promise: Promise.resolve(data), data }); if (p === '/api/bootstrap' || p === '/api/fixtures-all') lsSet(snapKey(p), { t: Date.now(), data }); } };
+const seedJson = (p, data) => { if (data != null) { jsonCache.set(p, { t: Date.now(), promise: Promise.resolve(data) }); lsSet(snapKey(p), { t: Date.now(), data }); } };
 async function loadBundle() {
   const r = await fetch('/api/bundle');
   if (!r.ok) throw new Error('bundle ' + r.status);
@@ -50,6 +97,7 @@ async function loadBundle() {
   if (b.gw) { seedApi('/api/fixtures/' + b.gw, b.fixtures); seedApi('/api/live/' + b.gw, b.live); }
   seedJson('/picks.json', b.picks);
   seedJson('/news.json', b.news);
+  seedJson('/coachnews.json', b.coach);
   return b;
 }
 
@@ -63,6 +111,29 @@ const PHOTO_SHIRT_ONLY = new Set([244850]); // Rogers — photo still in Aston V
 const photoOf = p => PHOTO_SHIRT_ONLY.has(p.code) ? shirtOf(p) : `https://resources.premierleague.com/premierleague/photos/players/110x140/p${p.code}.png`;
 const money = v => '<bdi>£' + (v / 10).toFixed(1) + 'm</bdi>';
 const iso = s => '\u2066' + s + '\u2069';
+
+
+// Idea 4 fast path: on a repeat visit, if the device copy of bootstrap +
+// fixtures is still trustworthy, skip the bundle download entirely — only
+// the small live/fixtures refresh runs. Trust ends when: copy older than 6h,
+// a deadline or the overnight price change (~01:30 UTC) passed since saving,
+// or a match is live / kicking off within 3 hours (matchday = fresh data).
+function deviceCopy() {
+  const boot = lsGet(snapKey('/api/bootstrap'));
+  const fx = lsGet(snapKey('/api/fixtures-all'));
+  if (!boot || !fx || !boot.data || !boot.data.elements || !Array.isArray(fx.data)) return null;
+  const t = Math.min(boot.t || 0, fx.t || 0), now = Date.now();
+  if (!t || now - t > 6 * 3600 * 1000) return null;
+  for (const e of boot.data.events || []) { const d = new Date(e.deadline_time).getTime(); if (d > t && d <= now) return null; }
+  const priceAt = Date.UTC(new Date(now).getUTCFullYear(), new Date(now).getUTCMonth(), new Date(now).getUTCDate(), 1, 30);
+  if (t < priceAt && now >= priceAt) return null;
+  for (const f of fx.data) {
+    if (!f.kickoff_time || f.finished) continue;
+    const k = new Date(f.kickoff_time).getTime();
+    if (k - now < 3 * 3600 * 1000 && now - k < 3 * 3600 * 1000) return null; // live or soon
+  }
+  return { bootstrap: boot.data, fixturesAll: fx.data };
+}
 
 async function loadBootstrap(data) {
   B = data || await api('/api/bootstrap');
@@ -97,9 +168,22 @@ function retentionFloorGW() {
 }
 function retainedGW(gw) { return gw != null && gw >= retentionFloorGW(); }
 
+let liveState = { playing: false, late: false, soon: false };
+let lastLiveHash = '';
 async function refresh() {
   try {
     const [fixtures, live] = await Promise.all([api('/api/fixtures/' + selGW), api('/api/live/' + selGW)]);
+    const nowMs = Date.now();
+    liveState = {
+      playing: fixtures.some(f => f.started && !f.finished && !f.finished_provisional),
+      late: fixtures.some(f => f.started && !f.finished && (f.minutes || 0) >= 75),
+      soon: fixtures.some(f => !f.started && f.kickoff_time && new Date(f.kickoff_time).getTime() - nowMs < 15 * 60 * 1000 && new Date(f.kickoff_time).getTime() > nowMs),
+    };
+    // Delta check: if scores/points did not change, skip the re-render —
+    // the poll cost a tiny 304 and the page stays exactly as it was.
+    const hash = selGW + '|' + fixtures.map(f => f.id + ':' + f.team_h_score + '-' + f.team_a_score + ':' + (f.minutes || 0) + ':' + (f.finished ? 1 : 0)).join(',') + '|' + live.elements.reduce((a, e) => a + e.stats.total_points * 31 + e.stats.bps, 0);
+    if (hash === lastLiveHash && !detailFixture) { lastUpdate = Date.now(); return; }
+    lastLiveHash = hash;
     const pts = {}, bps = {}, mins = {};
     for (const e of live.elements) { pts[e.id] = e.stats.total_points; bps[e.id] = e.stats.bps; mins[e.id] = e.stats.minutes; }
     renderMatches(fixtures, pts, bps);
@@ -1706,6 +1790,13 @@ setInterval(() => { $('#updated').textContent = lastUpdate ? tt('updated').repla
 // Live refresh: 10s while daily Cloudflare usage is comfortable. Daryan's rule (2026-12-06):
 // when the day's Requests usage gets close to 60% (60,000 / 100,000), flip this to 30000.
 const LIVE_REFRESH_MS = 10000;
+// Idea 5 adaptive polling: ask often only while matches actually play
+// (10s live, 5s in the late minutes), gently near kickoff (15s), and
+// rarely when nothing is on (60s). Hidden tabs ask nothing at all.
+function scheduleRefresh() {
+  const ms = document.hidden ? 60000 : liveState.late ? 5000 : liveState.playing ? LIVE_REFRESH_MS : liveState.soon ? 15000 : 60000;
+  setTimeout(() => { if (!document.hidden) refresh().catch(() => {}); scheduleRefresh(); }, ms);
+}
 async function buildTicker() {
   // Moving headlines strip under the header — our own headlines only: the deadline,
   // this week's captain pick, the biggest price movers, the top scorer, and the
@@ -1780,9 +1871,18 @@ async function applySettings(data) {
 (async () => { try {
   // One-bundle first load: one request packs bootstrap + fixtures + live +
   // picks/news/settings. Fallback: the original separate routes, unchanged.
-  let bundle = null;
-  try { bundle = await loadBundle(); } catch (e) { bundle = null; }
-  if (bundle) await Promise.all([applySettings(bundle.settings), loadBootstrap(bundle.bootstrap)]);
-  else { api('/api/fixtures-all').catch(() => {}); await Promise.all([applySettings(), loadBootstrap()]); }
-  await alignCurrentGW(); buildTicker(); await refresh(); every(refresh, LIVE_REFRESH_MS); const st = savedTab(); if (st !== 'live') openTab(st);
+  const device = deviceCopy();
+  if (device) {
+    // Repeat visit, trustworthy device copy: no bundle download at all.
+    apiCache.set('/api/bootstrap', { t: Date.now(), promise: Promise.resolve(device.bootstrap), data: device.bootstrap });
+    apiCache.set('/api/fixtures-all', { t: Date.now(), promise: Promise.resolve(device.fixturesAll), data: device.fixturesAll });
+    const savedSettings = lsGet(snapKey('/settings.json'));
+    await Promise.all([applySettings(savedSettings && savedSettings.data), loadBootstrap(device.bootstrap)]);
+  } else {
+    let bundle = null;
+    try { bundle = await loadBundle(); } catch (e) { bundle = null; }
+    if (bundle) { if (bundle.settings) lsSet(snapKey('/settings.json'), { t: Date.now(), data: bundle.settings }); await Promise.all([applySettings(bundle.settings), loadBootstrap(bundle.bootstrap)]); }
+    else { api('/api/fixtures-all').catch(() => {}); await Promise.all([applySettings(), loadBootstrap()]); }
+  }
+  await alignCurrentGW(); buildTicker(); await refresh(); scheduleRefresh(); const st = savedTab(); if (st !== 'live') openTab(st);
 } catch (e) { $('#status').textContent = 'Could not load — check connection'; } })();

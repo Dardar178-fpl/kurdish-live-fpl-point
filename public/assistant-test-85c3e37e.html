@@ -269,7 +269,21 @@ footer{color:var(--muted);font-size:12.5px;line-height:1.6;margin-top:22px;text-
    upgrade: the seller is unavailable or has bench/doubt news, the seller
    is a rotation risk while the buy is nailed, or the buy is predicted at
    least 1.0 points higher with better actual returns. Same-club moves in
-   a different position remain allowed under the stacking rules above. */
+   a different position remain allowed under the stacking rules above.
+   Owner's broadened easy-run rule (2026-12-13): "why suggesting
+   Calafiori sell while they have easy coming game" — Arsenal's GW16-20
+   run is MUN(H,3), CRY(A,2), FUL(A,3), IPS(H,2), BRE(H,3), yet
+   Calafiori (form 0.6, ep_next 0.6) was suggested as a sale because the
+   old protection required form >= 4.0 and one hard game now. Current
+   form is NOT part of the rule: a regular starter whose next-three
+   average difficulty is <= 2.7 or next-five average is <= 2.8 is
+   protected in main roads, the -4 hit and Be different by a heavy
+   penalty, because selling him wastes the easy run. Exceptions are
+   unavailable players, bench/doubt news and clear rotation risk from
+   the minutes/starts data (form/ep alone never proves benching). It is
+   a strong penalty plus a plain warning, not an absolute ban: a clear
+   big upgrade can still win, and then the card says the easy games are
+   being wasted. */
 const MTA = (() => {
   const shirtOf = p => `https://fantasy.premierleague.com/dist/img/shirts/shirt_${p.team_code}${p.element_type === 1 ? '_1' : ''}-66.png`;
   // Rogers: official photo still shows his old club kit — shirt only (owner's choice).
@@ -597,6 +611,38 @@ const MTA = (() => {
       if (expertCore.has(p.web_name)) return 'in our experts\' team this week';
       return '';
     };
+    // Broad easy-run protection (owner's Calafiori catch, 2026-12-13):
+    // before suggesting ANY sale, check the next fixtures. A regular
+    // starter with an easy run coming is protected even when his current
+    // form / ep_next is poor — form alone is not proof he will be benched,
+    // and selling him wastes the run. The feed has no recent-minutes
+    // history here, so clear rotation risk is judged only from the data
+    // that exists: starts share, minutes per start and a 50% chance flag.
+    const clearRotationRisk = p => {
+      if (!p || newsClearsDoubt(p)) return false;
+      if (p.chance_of_playing_next_round === 50) return true;
+      const seasonGWs = Math.max(1, planGW - 1);
+      const startsShare = (p.starts || 0) / seasonGWs;
+      const minsPerStart = (p.minutes || 0) / Math.max(1, p.starts || 0);
+      return (p.starts || 0) < 8 || (p.minutes || 0) < 700
+        || startsShare < 0.55 || minsPerStart < 65;
+    };
+    const EASY_RUN_PENALTY = 4.5;
+    const easyRunInfo = p => {
+      if (!p || unavailable(p) || ['bench', 'doubt'].includes(newsStatus(p))
+        || clearRotationRisk(p)) return null;
+      if ((p.minutes || 0) < 700 || (p.starts || 0) < 8) return null;
+      const fx = teamFx[p.team];
+      if (!fx || !(fx.next3 <= 2.7 || fx.next5 <= 2.8)) return null;
+      const easyFixtures = fx.list5.filter(f => f.diff <= 2).slice(0, 3)
+        .map(f => f.opp + (f.home ? ' (H)' : ' (A)')).join(', ');
+      return { p, next3: fx.next3, next5: fx.next5, fixtures: easyFixtures,
+        warning: '⚠️ Easy games coming: ' + easyFixtures
+          + ' — selling now wastes the run (next 3 average difficulty '
+          + fx.next3.toFixed(1) + ', next 5 ' + fx.next5.toFixed(1) + ').' };
+    };
+    const easyRunKeeper = p => !!easyRunInfo(p);
+    const easyRunWarning = p => { const e = easyRunInfo(p); return e ? e.warning : ''; };
     // Hard fixture run (owner's "Coventry!" catch, 2026-12-12): check the
     // fixture run of HIS OWN players, not only buys. Hard run = next-three
     // average difficulty >= 3.7 OR next-five average >= 3.4. Coventry from
@@ -606,7 +652,7 @@ const MTA = (() => {
     // experts' #1 captain is exempt, expert-backed and premium in-form
     // players feel only a fraction, and the easy-run protection still wins.
     const hardRunOf = p => {
-      if (!p || unavailable(p)) return null;
+      if (!p || unavailable(p) || easyRunKeeper(p)) return null;
       const fx = teamFx[p.team];
       if (!fx || !(fx.next3 >= 3.7 || fx.next5 >= 3.4)) return null;
       const severity = Math.max(0, fx.next3 - 3.3) + Math.max(0, fx.next5 - 3.2);
@@ -625,9 +671,8 @@ const MTA = (() => {
       const h = hardRunOf(p);
       if (!h) return 0;
       if (capRank[p.web_name] === 1) return 0; // experts' #1 captain: exempt
-      // Easy-run protection wins any contradiction (one hard game, easy after).
-      if (p.minutes >= 700 && (+p.form || 0) >= 4.0
-        && teamFx[p.team].next >= 4 && teamFx[p.team].after3 <= 2.7) return 0;
+      // Easy-run protection wins any contradiction.
+      if (easyRunKeeper(p)) return 0;
       let pressure = Math.min(1.8, 0.6 + h.severity * 1.2);
       if (expertScore(p) >= 1.2) pressure *= 0.25;
       else if (expertScore(p) >= 0.8) pressure *= 0.5;
@@ -665,14 +710,11 @@ const MTA = (() => {
       // Hard run ahead lowers his hold value over the horizon, so he
       // surfaces as a sell candidate / close-alternative seller.
       s -= hardSellPressure(p) * 0.6;
+      // Easy run ahead raises his hold value: selling him wastes it, so
+      // close-alternative seller gains shrink by the same heavy penalty.
+      if (easyRunKeeper(p)) s += EASY_RUN_PENALTY * 0.6;
       return s;
     };
-    // Easy-run protection (owner's catch, 2026-12-12): a regular starter in
-    // decent form whose games AFTER this week are easy must not be sold just
-    // because this one week is hard — that wastes the easy run. Selling him
-    // needs a clearly bigger gain than selling anyone else.
-    const easyRunKeeper = p => !unavailable(p) && !['bench', 'doubt'].includes(newsStatus(p)) && p.minutes >= 700
-      && (+p.form || 0) >= 4.0 && teamFx[p.team].next >= 4 && teamFx[p.team].after3 <= 2.7;
     // Club-concentration risk (owner's catch, 2026-12-12): he already held
     // two Bournemouth players and a differential suggested a third — "3
     // players it's risky". A buy that takes a club count from 2 to 3 (the
@@ -756,7 +798,10 @@ const MTA = (() => {
       // before a hard run counts extra. The predicted-points bar in
       // qualifies() still applies, so this never auto-sells anyone.
       + hardSellPressure(outP)
-      - (easyRunKeeper(outP) ? 4.5 : 0)
+      // Broad easy-run protection: heavy penalty in every main/hit road.
+      // qualifies() additionally demands a clear big upgrade, and the
+      // card carries easyRunWarning(outP) if he is still suggested.
+      - (easyRunKeeper(outP) ? EASY_RUN_PENALTY : 0)
       // A goalkeeper swap is rarely the best use of a transfer (it often only
       // upgrades the bench) — it must be exceptional to beat an outfield move.
       - (outP.element_type === 1 && !unavailable(outP) ? 3.0 : 0);
@@ -995,6 +1040,7 @@ const MTA = (() => {
         const priority = mustSell ? 2 : newsStatus(outP) === 'bench' ? 1 : 0;
         if (!best || priority > best.priority || (priority === best.priority && gain > best.gain))
           best = { outP, rep, gain, mustSell, priority,
+            easyWarning: easyRunWarning(outP),
             doubleDefence: !!doubleDefencePartner(planState.ids, outP, rep),
             doubleDefenceWarning: doubleDefenceWarning(planState.ids, outP, rep),
             clubWarning: buyWarning(planState.clubs, planState.ids, outP, rep) };
@@ -1019,7 +1065,8 @@ const MTA = (() => {
         mv.altSellers = squad
           .filter(o => o.element_type === mv.outP.element_type && o.id !== mv.outP.id && !manualBoughtIds.has(o.id)
             && !pointlessSidewaysSwap(o, mv.rep)
-            && !capRank[o.web_name] && !expertCore.has(o.web_name) && !easyRunKeeper(o)
+            && !capRank[o.web_name] && !expertCore.has(o.web_name)
+            && (!easyRunKeeper(o) || predicted(mv.rep) - predicted(o) >= 1.2)
             && tScore(o) <= tScore(mv.outP) + 1.5
             && predicted(o) <= predicted(mv.outP) + 0.5
             && sellPrice(o) + planState.bank >= mv.rep.now_cost
@@ -1027,6 +1074,7 @@ const MTA = (() => {
           .map(o => ({ outP: o,
             gain: tScore(mv.rep) - tScore(o) - clubRiskPenalty(planState.clubs, o, mv.rep)
               - doubleDefencePenalty(planState.ids, o, mv.rep),
+            easyWarning: easyRunWarning(o),
             doubleDefence: !!doubleDefencePartner(planState.ids, o, mv.rep),
             doubleDefenceWarning: doubleDefenceWarning(planState.ids, o, mv.rep),
             clubWarning: buyWarning(planState.clubs, planState.ids, o, mv.rep) }))
@@ -1035,11 +1083,13 @@ const MTA = (() => {
         mv.altBuys = replacementsFor(mv.outP).slice(1)
           .filter(r => !newsRisky(r))
           .map(r => ({ rep: r, gain: transferGain(mv.outP, r, planState.clubs, planState.ids),
+            easyWarning: easyRunWarning(mv.outP),
             doubleDefence: !!doubleDefencePartner(planState.ids, mv.outP, r),
             doubleDefenceWarning: doubleDefenceWarning(planState.ids, mv.outP, r),
             clubWarning: buyWarning(planState.clubs, planState.ids, mv.outP, r) }))
           .filter(a => a.gain >= 2.0 && a.gain >= mv.gain - 3.0
-            && predicted(a.rep) - predicted(mv.outP) >= 0.8)
+            && predicted(a.rep) - predicted(mv.outP)
+              >= (easyRunKeeper(mv.outP) ? 1.2 : 0.8))
           .slice(0, 2);
       }
       plan.push(mv);
@@ -1064,7 +1114,8 @@ const MTA = (() => {
       mv.altSellers = squad
         .filter(o => o.element_type === mv.outP.element_type && o.id !== mv.outP.id && !manualBoughtIds.has(o.id)
           && !pointlessSidewaysSwap(o, mv.rep)
-          && !capRank[o.web_name] && !expertCore.has(o.web_name) && !easyRunKeeper(o)
+          && !capRank[o.web_name] && !expertCore.has(o.web_name)
+          && (!easyRunKeeper(o) || predicted(mv.rep) - predicted(o) >= 1.2)
           && tScore(o) <= tScore(mv.outP) + 1.5
           && predicted(o) <= predicted(mv.outP) + 0.5
           && ((countsBefore[mv.rep.team] || 0) - (mv.rep.team === o.team ? 1 : 0)) < 3
@@ -1072,6 +1123,7 @@ const MTA = (() => {
         .map(o => ({ outP: o,
           gain: tScore(mv.rep) - tScore(o) - clubRiskPenalty(countsBefore, o, mv.rep)
             - doubleDefencePenalty(idsBefore, o, mv.rep),
+          easyWarning: easyRunWarning(o),
           doubleDefence: !!doubleDefencePartner(idsBefore, o, mv.rep),
           doubleDefenceWarning: doubleDefenceWarning(idsBefore, o, mv.rep),
           clubWarning: buyWarning(countsBefore, idsBefore, o, mv.rep) }))
@@ -1090,9 +1142,8 @@ const MTA = (() => {
       if (newsStatus(p) === 'bench') return newsWarning(p) + ' — sell him for a starter';
       if (newsStatus(p) === 'doubt') return newsWarning(p) + ' — a safer starter beats the risk';
       if (unavailable(p)) return newsWarning(p) || 'injured, suspended or a strong doubt';
-      if (easyRunKeeper(p)) return 'careful — one hard game this week (' + fxText(p) + '), but his next games are easy'
-        + ' (average difficulty ' + teamFx[p.team].after3.toFixed(1) + '), so selling him can waste that run;'
-        + ' only do it for a clearly better player';
+      if (easyRunKeeper(p)) return easyRunWarning(p)
+        + ' Only sell him for a clearly better player.';
       // Selling a player our experts pick needs a plain warning.
       if (expertScore(p) >= 0.8) return 'careful — ' + expertLabel(p)
         + ', so only sell him for a clearly better player'
@@ -1284,8 +1335,11 @@ const MTA = (() => {
       };
       // A plausible seller: same position, affordable, club cap respected,
       // his own games are hard or his form is quiet — and never the captain
-      // pick, a player he just bought himself, an easy-run keeper, or a
-      // player our experts are picking.
+      // pick, a player he just bought himself, or a player our experts are
+      // picking. An easy-run keeper is not absolutely banned, but he needs
+      // a clear big upgrade (predicted gain >= 1.2), carries the heavy
+      // easy-run penalty in sellerScore/combination quality, and his card
+      // carries the plain easy-games warning.
       // Affordability is sequential, not just today's bank (found
       // 2026-12-13): Rudoni -> Dewsbury-Hall was £0.3m short on bank
       // alone, while the first main road (N.Jackson -> Calvert-Lewin)
@@ -1309,9 +1363,9 @@ const MTA = (() => {
           && !manualBoughtIds.has(o.id) && !unavailable(o)
           && !pointlessSidewaysSwap(o, rep)
           && o.id !== (captain && captain.id) && o.id !== (forcedStart && forcedStart.id)
-          && !expertCore.has(o.web_name) && !easyRunKeeper(o)
+          && !expertCore.has(o.web_name)
           && (teamFx[o.team].next >= 4 || teamFx[o.team].next3 >= 3.3 || hardRunOf(o) || (+o.form || 0) < 4.0)
-          && predicted(rep) - predicted(o) >= -1.25
+          && predicted(rep) - predicted(o) >= (easyRunKeeper(o) ? 1.2 : -1.25)
           && ((clubCounts[rep.team] || 0) - (rep.team === o.team ? 1 : 0)) < 3)
         .map(o => {
           const shortfall = rep.now_cost - (sellPrice(o) + bank);
@@ -1324,7 +1378,10 @@ const MTA = (() => {
             - ((+o.form || 0) >= 6 ? 1.2 : (+o.form || 0) >= 5 ? 0.7 : 0)
             - (predicted(o) >= 5 ? 0.8 : 0)
             - (capChoiceIds.has(o.id) ? 1.0 : 0)
-            - (teamFx[o.team].after3 <= 2.7 && o.minutes >= 700 ? 0.35 : 0)
+            // Broad easy-run protection in Be different: the same heavy
+            // penalty as the main roads, inside sellerScore (and hence
+            // the candidate base score / quality floor).
+            - (easyRunKeeper(o) ? EASY_RUN_PENALTY : 0)
             - Math.max(0, predicted(o) - predicted(rep)) * 0.5
             // Hard-run seller: selling before the run is the point.
             + hardSellPressure(o) * 0.9
@@ -1333,6 +1390,7 @@ const MTA = (() => {
             // directly affordable seller is preferred.
             - (funding ? 0.4 : 0);
           return { outP: o, sellerScore: s,
+            easyRunSeller: easyRunKeeper(o), easyWarning: easyRunWarning(o),
             fundingMoves: funding ? funding.moves : null,
             fundingFreed: funding ? funding.freed : 0,
             thirdFromClub: thirdFromClub(clubCounts, o, rep),
@@ -1379,6 +1437,7 @@ const MTA = (() => {
             actualReturns: actualReturns(p), minutesPenalty: minutesPenalty(p),
             cleanSheet: cleanSheetCheck(p),
             fundingMoves: seller.fundingMoves, fundingFreed: seller.fundingFreed,
+            easyRunSeller: seller.easyRunSeller, easyWarning: seller.easyWarning,
             thirdFromClub: seller.thirdFromClub,
             doubleDefence: seller.doubleDefence,
             doubleDefenceWarning: seller.doubleDefenceWarning,
@@ -1511,6 +1570,10 @@ const MTA = (() => {
         + (3 - teamFx[c.rep.team].next3) * 0.35
         + c.teamStrengthBonus * 0.3
         + actualReturns(c.rep) * 1.25 - minutesPenalty(c.rep) * 1.2
+        // Selling an easy-run keeper wastes his run: combination quality
+        // carries the penalty too, so another mix wins unless this buy
+        // is genuinely far better.
+        - (c.easyRunSeller ? EASY_RUN_PENALTY * 0.5 : 0)
         + (c.cleanSheet ? c.cleanSheet.score * 0.35 : 0)
 ;
       const protectedEasy = [bestEasy, pairEasy].filter(Boolean)
@@ -1633,7 +1696,9 @@ const MTA = (() => {
               + predicted(outP).toFixed(1) + ' pts)'
             : 'predicted a little lower (' + predicted(rep).toFixed(1) + ' vs '
               + predicted(outP).toFixed(1) + ' pts), but easy games coming';
-        const sellerWhy = hardWarning(outP)
+        const sellerWhy = c.easyWarning
+          ? c.easyWarning + ' Only sell him for this clearly better player.'
+          : hardWarning(outP)
           ? hardWarning(outP)
           : teamFx[outP.team].next >= 4
             ? 'hard game vs ' + fxText(outP) + ' (difficulty ' + teamFx[outP.team].next + ')'
@@ -1666,6 +1731,7 @@ const MTA = (() => {
               : strongTeam ? '🌟 Be different — strong team'
               : '🌟 Be different — our differential pick',
           thirdFromClub: c.thirdFromClub, doubleDefence: c.doubleDefence,
+          easyRunSeller: !!c.easyRunSeller, easyWarning: c.easyWarning || '',
           doubleDefenceWarning: c.doubleDefenceWarning, clubWarning: c.clubWarning,
           teamStrength: c.teamStrength, teamStrengthBonus: c.teamStrengthBonus,
           ownership: ownPct(rep), ownershipText: ownText(rep),
@@ -1728,6 +1794,7 @@ const MTA = (() => {
       hasNews: !!news,
       starterWhy, benchWhy, captainWhy, whyOut, whyIn,
       hardRuns, hardRunOf, hardWarning, hardSellPressure,
+      easyRunInfo, easyRunKeeper, easyRunWarning, clearRotationRisk,
       pointlessSidewaysSwap,
       hasProjections: Object.keys(projMap).length > 0,
     };
@@ -1943,6 +2010,7 @@ const MTA = (() => {
           <div class="meta">${club(rep)} · costs ${money(rep.now_cost)}</div></div>
       </div>
       <div class="reason">${esc(opts.reason || moveShort(outP, rep))}</div>
+      ${opts.sellerWarning ? `<div class="warnline withphoto">${face(outP)}<div class="warntext">${esc(opts.sellerWarning)}</div></div>` : ''}
       ${clubWarning ? `<div class="warnline withphoto">${face(rep)}<div class="warntext">${esc(clubWarning)}</div></div>` : ''}
       ${model.newsRisky(rep) ? `<div class="warnline withphoto">${face(rep)}<div class="warntext">${esc(model.newsWarning(rep))} — only buy him if you accept that risk.</div></div>` : ''}
       ${model.newsStatus(rep) === 'back' || model.newsStatus(rep) === 'start' ? `<div class="warnline withphoto" style="background:#123d24;border-color:var(--green)">${face(rep)}<div class="warntext">${esc(model.newsWarning(rep))}</div></div>` : ''}
@@ -1968,18 +2036,18 @@ const MTA = (() => {
         : '<span class="chip green">Free transfer</span>';
       if (i === 0 && ((mv.altSellers && mv.altSellers.length) || (mv.altBuys && mv.altBuys.length))) {
         html += `<p class="hint">More than one good road — pick one.${model.plan.length > 1 ? ' The next transfer follows Road 1.' : ''}</p>`;
-        html += roadCard(freeChip + ' <span class="chip gold">Road 1 — our pick</span>', mv.outP, mv.rep, 'pick', mv.clubWarning);
+        html += roadCard(freeChip + ' <span class="chip gold">Road 1 — our pick</span>', mv.outP, mv.rep, 'pick', mv.clubWarning, { sellerWarning: mv.easyWarning });
         let road = 2;
         for (const alt of (mv.altSellers || [])) {
-          html += roadCard(`<span class="chip">Road ${road++} — or sell him instead</span>`, alt.outP, mv.rep, '', alt.clubWarning);
+          html += roadCard(`<span class="chip">Road ${road++} — or sell him instead</span>`, alt.outP, mv.rep, '', alt.clubWarning, { sellerWarning: alt.easyWarning });
         }
         for (const alt of (mv.altBuys || [])) {
-          html += roadCard(`<span class="chip">Road ${road++} — or buy him instead</span>`, mv.outP, alt.rep, '', alt.clubWarning);
+          html += roadCard(`<span class="chip">Road ${road++} — or buy him instead</span>`, mv.outP, alt.rep, '', alt.clubWarning, { sellerWarning: alt.easyWarning });
         }
       } else {
-        html += roadCard(freeChip, mv.outP, mv.rep, i === 0 ? 'pick' : '', mv.clubWarning);
+        html += roadCard(freeChip, mv.outP, mv.rep, i === 0 ? 'pick' : '', mv.clubWarning, { sellerWarning: mv.easyWarning });
         for (const alt of (mv.altSellers || [])) {
-          html += roadCard('<span class="chip">Or sell him instead</span>', alt.outP, mv.rep, '', alt.clubWarning);
+          html += roadCard('<span class="chip">Or sell him instead</span>', alt.outP, mv.rep, '', alt.clubWarning, { sellerWarning: alt.easyWarning });
         }
       }
     });
@@ -1990,7 +2058,8 @@ const MTA = (() => {
     }
     if (model.hitMove) {
       html += roadCard('<span class="chip red">−4 hit — only if you want</span>',
-        model.hitMove.outP, model.hitMove.rep, 'hit', model.hitMove.clubWarning);
+        model.hitMove.outP, model.hitMove.rep, 'hit', model.hitMove.clubWarning,
+        { sellerWarning: model.hitMove.easyWarning });
     }
     html += `</div>`;
 
@@ -2009,7 +2078,7 @@ const MTA = (() => {
         ${model.differentials.map((d, i) => roadCard(
           `<span class="chip${i === 0 ? ' gold' : ''}">${esc(d.label || '🌟 Be different — our differential pick')}</span>`,
           d.outP, d.rep, i === 0 ? 'pick' : '', d.clubWarning,
-          { reason: d.reason,
+          { reason: d.reason, sellerWarning: d.easyWarning,
             // Ownership % and next games live in the reason / Why detail,
             // inside the same card structure as the transfer roads above.
             // fullReason repeats the club warning at its end; the card

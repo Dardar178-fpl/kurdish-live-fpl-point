@@ -5,7 +5,7 @@ const $ = s => document.querySelector(s);
 // bootstrap/fixtures payloads every time (slowness fix, 2026-12-14).
 const apiCache = new Map();
 const apiTtl = p => p.includes('fixtures-all') ? 60000 : p.includes('/lineups/') ? 60000
-  : p.includes('bootstrap') ? 15000 : p.includes('/fixtures/') ? 10000 : 0;
+  : p.includes('bootstrap') ? 60000 : p.includes('/fixtures/') ? 30000 : 0;
 const api = p => {
   const hit = apiCache.get(p);
   if (hit && Date.now() - hit.t < apiTtl(p)) return hit.promise;
@@ -19,7 +19,7 @@ let B = null, teams = {}, players = {}, currentGW = 1, selGW = 1, lastScores = {
 const badge = t => `https://resources.premierleague.com/premierleague25/badges/${t.code}.svg`;
 const shirt = p => `https://fantasy.premierleague.com/dist/img/shirts/shirt_${players[p].team_code}${players[p].element_type === 1 ? '_1' : ''}-66.png`;
 const shirtOf = p => `https://fantasy.premierleague.com/dist/img/shirts/shirt_${p.team_code}${p.element_type === 1 ? '_1' : ''}-66.png`;
-const shirtImg = p => `<img class="pimg" style="flex:none" src="${shirtOf(p)}" alt="">`;
+const shirtImg = p => `<img loading='lazy' decoding='async' class="pimg" style="flex:none" src="${shirtOf(p)}" alt="">`;
 // Players whose official photo still shows the old club's kit after a transfer:
 // show their current club shirt instead until the photo library catches up.
 const PHOTO_SHIRT_ONLY = new Set([244850]); // Rogers — photo still in Aston Villa kit, now at Chelsea (owner chose shirt-only, 2026-12-10)
@@ -142,9 +142,9 @@ function renderMatches(fixtures, pts, bpsMap) {
     const ko = new Date(f.kickoff_time);
     const when = ko.toLocaleDateString([], { day: 'numeric', month: 'short' }) + '<br>' + ko.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
     return `<div class="match${flash}" data-fid="${f.id}"><div class="row">
-      <div class="team"><img src="${badge(h)}" alt=""><span>${h.name}</span></div>
+      <div class="team"><img loading='lazy' decoding='async' src="${badge(h)}" alt=""><span>${h.name}</span></div>
       <div class="score">${score}<small>${f.finished ? tt('ft') : f.started ? 'LIVE' : when}</small></div>
-      <div class="team right"><span>${a.name}</span><img src="${badge(a)}" alt=""></div></div>
+      <div class="team right"><span>${a.name}</span><img loading='lazy' decoding='async' src="${badge(a)}" alt=""></div></div>
       ${bon ? `<div class="bonus">${bon}</div>` : ''}</div>`;
   }).join('');
   el.querySelectorAll('.match').forEach(m => m.onclick = () => { detailFixture = +m.dataset.fid; refresh(); document.getElementById('detail').scrollIntoView({ behavior: 'smooth' }); });
@@ -159,7 +159,7 @@ function teamPitch(teamId, liveById) {
   // Ensure exactly the 11 with most minutes if formation slicing missed someone
   const rows = { 1: [], 2: [], 3: [], 4: [] };
   for (const p of starters) rows[p.element_type].push(p);
-  const cell = p => { const s = liveById[p.id].stats; return `<div class="player"><img src="${shirt(p.id)}" alt=""><div class="nm">${p.web_name}</div><span class="pt">${s.total_points}</span><div class="min">${s.minutes}′ · BPS ${s.bps}</div></div>`; };
+  const cell = p => { const s = liveById[p.id].stats; return `<div class="player"><img loading='lazy' decoding='async' src="${shirt(p.id)}" alt=""><div class="nm">${p.web_name}</div><span class="pt">${s.total_points}</span><div class="min">${s.minutes}′ · BPS ${s.bps}</div></div>`; };
   return [1, 2, 3, 4].map(k => rows[k].length ? `<div class="prow">${rows[k].map(cell).join('')}</div>` : '').join('');
 }
 
@@ -230,9 +230,9 @@ async function renderGames() {
       const scorers = (hs.length || as.length)
         ? `<div style="display:flex;justify-content:space-between;gap:10px;font-size:12.5px;color:var(--muted);padding:2px 6px 8px"><div>${hs.map(n => '⚽ ' + n).join('<br>')}</div><div style="text-align:right">${as.map(n => n + ' ⚽').join('<br>')}</div></div>` : '';
       return `<div class="match${flash}"><div class="row">
-        <div class="team"><img src="${badge(h)}" alt=""><span>${h.name}</span></div>
+        <div class="team"><img loading='lazy' decoding='async' src="${badge(h)}" alt=""><span>${h.name}</span></div>
         <div class="score">${score}<small>${status}</small></div>
-        <div class="team right"><span>${a.name}</span><img src="${badge(a)}" alt=""></div></div>
+        <div class="team right"><span>${a.name}</span><img loading='lazy' decoding='async' src="${badge(a)}" alt=""></div></div>
         ${scorers}
         <div style="text-align:center;padding:0 0 10px"><a href="https://www.beinsports.com/en/live" target="_blank" rel="noopener" style="display:inline-block;background:var(--purple);color:#fff;text-decoration:none;font-weight:800;font-size:13px;border-radius:999px;padding:7px 16px">${tt('g.watch')}</a><div style="font-size:11.5px;color:var(--muted);margin-top:5px">📅 ${new Date(f.kickoff_time).toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' })} · GW${f.event} · ${tt('g.broadcaster')}</div></div></div>`;
     }).join('');
@@ -366,12 +366,12 @@ function trimToBudget(squadObj, scoreFn, budget, protect) {
     squadObj.cost -= bestSwap.saving;
   }
 }
-const ADBOARD = '<header class="adboard"><span class="adside"><img class="adlion" src="header-lion.png" alt=""><span class="adword">Fantasy</span></span><span class="goalnet"></span><span class="adside"><span class="adword">Fantasy</span><img class="adlion" src="header-lion.png" alt=""></span></header>';
+const ADBOARD = '<header class="adboard"><span class="adside"><img loading="lazy" decoding="async" class="adlion" src="header-lion.png" alt=""><span class="adword">Fantasy</span></span><span class="goalnet"></span><span class="adside"><span class="adword">Fantasy</span><img loading="lazy" decoding="async" class="adlion" src="header-lion.png" alt=""></span></header>';
 function squadHtml(title, squad, cost, scoreFn, fxFn, bench) {
   const rows = { 1: [], 2: [], 3: [], 4: [] };
   for (const p of squad) rows[p.element_type].push(p);
   const posName = { 1: tt('pos.1'), 2: tt('pos.2'), 3: tt('pos.3'), 4: tt('pos.4') };
-  const cell = p => `<div class="player"><img src="${shirtOf(p)}" alt=""><div class="nm">${p.web_name}</div>${fxFn ? `<span class="fx">${fxFn(p)}</span>` : ''}<div class="min">${money(p.now_cost)} · <span style="white-space:nowrap">${tt('form.lbl')} <bdi>${p.form}</bdi></span></div></div>`;
+  const cell = p => `<div class="player"><img loading='lazy' decoding='async' src="${shirtOf(p)}" alt=""><div class="nm">${p.web_name}</div>${fxFn ? `<span class="fx">${fxFn(p)}</span>` : ''}<div class="min">${money(p.now_cost)} · <span style="white-space:nowrap">${tt('form.lbl')} <bdi>${p.form}</bdi></span></div></div>`;
   const pitch = [1, 2, 3, 4].map(k => rows[k].length ? `<div class="prow">${rows[k].map(cell).join('')}</div>` : '').join('');
   const benchHtml = bench && bench.length ? `<div class="benchstrip"><h3>${tt('subs')}</h3><div class="prow">${bench.map(cell).join('')}</div></div>` : '';
   let h = `<div class="pitch" style="margin-bottom:12px">${ADBOARD}${pitch}</div>${benchHtml}<div class="side"><h3 class="ctitle">${title}${tt('total.word')}${money(cost)}</h3>`;
@@ -490,7 +490,7 @@ async function renderTarget() {
       const best = fresh.elements.filter(e => e.team === t.id && e.status !== 'i' && e.status !== 's' && e.status !== 'u' && e.minutes >= 200)
         .sort((x, y) => (parseFloat(y.ep_next || 0) * 2 + parseFloat(y.form)) - (parseFloat(x.ep_next || 0) * 2 + parseFloat(x.form)))[0];
       const avg = fdr[t.id] || 3;
-      return `<div class="newscard"><img class="face" src="https://resources.premierleague.com/premierleague/badges/50/t${t.code}.png" alt="" style="object-fit:contain;background:#fff"><div><div><b>${i + 1}. ${t.name}</b> <span class="flag d${Math.max(1, Math.min(5, Math.round(avg)))}">avg ${avg.toFixed(1)}</span></div><div style="margin:3px 0">${fx}</div>${best ? `<div>⭐ Best pick: <b>${best.web_name}</b> <span class="src">${posName[best.element_type]} · £${(best.now_cost / 10).toFixed(1)}m · Form ${best.form}</span></div>` : ''}</div></div>`;
+      return `<div class="newscard"><img loading='lazy' decoding='async' class="face" src="https://resources.premierleague.com/premierleague/badges/50/t${t.code}.png" alt="" style="object-fit:contain;background:#fff"><div><div><b>${i + 1}. ${t.name}</b> <span class="flag d${Math.max(1, Math.min(5, Math.round(avg)))}">avg ${avg.toFixed(1)}</span></div><div style="margin:3px 0">${fx}</div>${best ? `<div>⭐ Best pick: <b>${best.web_name}</b> <span class="src">${posName[best.element_type]} · £${(best.now_cost / 10).toFixed(1)}m · Form ${best.form}</span></div>` : ''}</div></div>`;
     }).join('');
   } catch (e) { if (!out.dataset.done) out.innerHTML = '<div class="err">' + tt('err.retry') + '</div>'; }
   out.dataset.done = '1';
@@ -516,7 +516,7 @@ async function renderSwings() {
     const card = (t, s) => {
       const swing = s.later - s.now;
       const good = swing < 0;
-      return `<div class="newscard"><img class="face" src="https://resources.premierleague.com/premierleague/badges/50/t${t.code}.png" alt="" style="object-fit:contain;background:#fff"><div><div><b>${t.name}</b> <span class="flag ${s.now <= 2.5 ? 'd2' : s.now >= 3.5 ? 'd5' : 'd3'}">now ${s.now.toFixed(1)}</span> → <span class="flag ${s.later <= 2.5 ? 'd2' : s.later >= 3.5 ? 'd5' : 'd3'}">from GW${turnGw} ${s.later.toFixed(1)}</span></div><div style="margin:3px 0">${flags(t.id, gw, gw + 2)} <span class="src">then</span> ${flags(t.id, gw + 3, gw + 5)}</div><div>${good ? '💚 Fixtures turn <b>easy</b> — the time to buy their players is before GW' + turnGw + '.' : '🔴 Fixtures turn <b>hard</b> — plan ahead, their players get risky from GW' + turnGw + '.'}</div></div></div>`;
+      return `<div class="newscard"><img loading='lazy' decoding='async' class="face" src="https://resources.premierleague.com/premierleague/badges/50/t${t.code}.png" alt="" style="object-fit:contain;background:#fff"><div><div><b>${t.name}</b> <span class="flag ${s.now <= 2.5 ? 'd2' : s.now >= 3.5 ? 'd5' : 'd3'}">now ${s.now.toFixed(1)}</span> → <span class="flag ${s.later <= 2.5 ? 'd2' : s.later >= 3.5 ? 'd5' : 'd3'}">from GW${turnGw} ${s.later.toFixed(1)}</span></div><div style="margin:3px 0">${flags(t.id, gw, gw + 2)} <span class="src">then</span> ${flags(t.id, gw + 3, gw + 5)}</div><div>${good ? '💚 Fixtures turn <b>easy</b> — the time to buy their players is before GW' + turnGw + '.' : '🔴 Fixtures turn <b>hard</b> — plan ahead, their players get risky from GW' + turnGw + '.'}</div></div></div>`;
     };
     const rows = fresh.teams.map(t => ({ t, now: nowF[t.id], later: laterF[t.id] }))
       .filter(r => r.now && r.later)
@@ -696,7 +696,7 @@ async function analyseTeam(id) {
     }
     const hitMove = plan.length ? (() => { const mv = bestMove(); return (mv && mv.gain >= 2.2 && mv.outP.element_type !== 1) ? mv : null; })() : null;
     const whyOut = p => unavailable(p) ? 'injured, suspended or a strong doubt' : (p.minutes < 300 ? 'barely plays — just ' + p.minutes + ' minutes all season' : (teamFx[p.team].next >= 4 ? 'form ' + p.form + ' and a hard fixture (' + fxText(p) + ', difficulty ' + teamFx[p.team].next + ')' : 'a quiet run of form (' + p.form + ') — the money works harder elsewhere'));
-    const moveCard = (mv, label) => `<div class="newscard"><img class="face" src="${photoOf(mv.rep)}" onerror="this.onerror=null;this.src='${shirtOf(mv.rep)}'" alt=""><div><div>${label}</div><div>❌ <b>SELL ${mv.outP.web_name}</b> (${(fresh.teams.find(t => t.id === mv.outP.team) || {}).short_name || ''}) — ${whyOut(mv.outP)} · sells for ${money(sellPrice(mv.outP))}</div><div>✅ <b>BUY ${mv.rep.web_name}</b> (${(fresh.teams.find(t => t.id === mv.rep.team) || {}).short_name || ''}) — form ${mv.rep.form}, expected ${mv.rep.ep_next} pts, next: ${fxText(mv.rep)} (difficulty ${teamFx[mv.rep.team].next}) · costs ${money(mv.rep.now_cost)}</div>${mv.alt ? `<div>🔀 <b>Close alternative:</b> SELL ${mv.alt.outP.web_name} instead — over the next 3 weeks he rates almost as high to sell. Your call.</div>` : ''}</div></div>`;
+    const moveCard = (mv, label) => `<div class="newscard"><img loading='lazy' decoding='async' class="face" src="${photoOf(mv.rep)}" onerror="this.onerror=null;this.src='${shirtOf(mv.rep)}'" alt=""><div><div>${label}</div><div>❌ <b>SELL ${mv.outP.web_name}</b> (${(fresh.teams.find(t => t.id === mv.outP.team) || {}).short_name || ''}) — ${whyOut(mv.outP)} · sells for ${money(sellPrice(mv.outP))}</div><div>✅ <b>BUY ${mv.rep.web_name}</b> (${(fresh.teams.find(t => t.id === mv.rep.team) || {}).short_name || ''}) — form ${mv.rep.form}, expected ${mv.rep.ep_next} pts, next: ${fxText(mv.rep)} (difficulty ${teamFx[mv.rep.team].next}) · costs ${money(mv.rep.now_cost)}</div>${mv.alt ? `<div>🔀 <b>Close alternative:</b> SELL ${mv.alt.outP.web_name} instead — over the next 3 weeks he rates almost as high to sell. Your call.</div>` : ''}</div></div>`;
     html += '<h2 style="margin-top:16px">🔁 Transfers</h2>';
     if (!plan.length) {
       html += '<div class="newscard"><div>✅ <b>No transfer needed this week.</b> No player you can afford clearly beats what you already own — keep your free transfer and let it roll to next week.</div></div>';
@@ -759,12 +759,12 @@ async function renderPlanner() {
       const euGws = Object.keys(byGwEu).sort((x, y) => x - y);
       if (euGws.length) {
         html += '<p class="note" style="text-align:left;margin-top:16px">These clubs have a European match in the midweek before that gameweek — tired legs and rotated line-ups are common, so their FPL stars carry extra bench risk that week.</p>';
-        const card = it => { const tm = fresh.teams.find(x => x.name === it.team); return '<div class="newscard">' + (tm ? '<img class="face" src="https://resources.premierleague.com/premierleague/badges/50/t' + tm.code + '.png" alt="" style="object-fit:contain;background:#fff">' : '') + '<div><img src="/trophy.png" alt="" style="height:15px;vertical-align:-2px"> <b>' + it.team + '</b> — ' + (it.home ? 'vs ' : 'at ') + it.opp + ' · ' + it.comp + ' · ' + it.date + '</div></div>'; };
+        const card = it => { const tm = fresh.teams.find(x => x.name === it.team); return '<div class="newscard">' + (tm ? '<img loading="lazy" decoding="async" class="face" src="https://resources.premierleague.com/premierleague/badges/50/t' + tm.code + '.png" alt="" style="object-fit:contain;background:#fff">' : '') + '<div><img loading="lazy" decoding="async" src="/trophy.png" alt="" style="height:15px;vertical-align:-2px"> <b>' + it.team + '</b> — ' + (it.home ? 'vs ' : 'at ') + it.opp + ' · ' + it.comp + ' · ' + it.date + '</div></div>'; };
         for (const g of euGws) {
           const ucl = byGwEu[g].filter(it => it.comp === 'Champions League');
           const rest = byGwEu[g].filter(it => it.comp !== 'Champions League');
           html += '<h2 style="margin-top:14px">Gameweek ' + g + '</h2>' + ucl.map(card).join('');
-          if (rest.length) html += '<h2 style="margin-top:14px"><img src="/trophy.png" alt="" style="height:20px;vertical-align:-3px"> Also playing in Europe — rotation risk</h2>' + rest.map(card).join('');
+          if (rest.length) html += '<h2 style="margin-top:14px"><img loading="lazy" decoding="async" src="/trophy.png" alt="" style="height:20px;vertical-align:-3px"> Also playing in Europe — rotation risk</h2>' + rest.map(card).join('');
         }
         html += '<p class="note" style="text-align:left">European league-phase fixtures, checked ' + (eu.updated || '') + '. Knockout-round fixtures will be added after the draws.</p>';
       }
@@ -806,7 +806,7 @@ async function renderClean() {
         }).join(' ');
       const best = fresh.elements.filter(e => e.team === s.id && (e.element_type === 1 || e.element_type === 2) && e.status !== 'i' && e.status !== 's' && e.status !== 'u')
         .sort((x, y) => y.total_points - x.total_points)[0];
-      return `<div class="newscard"><img class="face" src="https://resources.premierleague.com/premierleague/badges/50/t${t.code}.png" alt="" style="object-fit:contain;background:#fff"><div><div><b>${i + 1}. ${t.name}</b></div><div>🧤 ${s.cs} clean sheets in ${s.p} matches (${Math.round(s.cs / s.p * 100)}%) · ⚽ ${(s.gc / s.p).toFixed(1)} goals conceded per game</div><div style="margin:3px 0">${fx}</div>${best ? `<div>⭐ Best defensive pick: <b>${best.web_name}</b> <span class="src">${posName[best.element_type]} · £${(best.now_cost / 10).toFixed(1)}m · ${best.total_points} pts</span></div>` : ''}</div></div>`;
+      return `<div class="newscard"><img loading='lazy' decoding='async' class="face" src="https://resources.premierleague.com/premierleague/badges/50/t${t.code}.png" alt="" style="object-fit:contain;background:#fff"><div><div><b>${i + 1}. ${t.name}</b></div><div>🧤 ${s.cs} clean sheets in ${s.p} matches (${Math.round(s.cs / s.p * 100)}%) · ⚽ ${(s.gc / s.p).toFixed(1)} goals conceded per game</div><div style="margin:3px 0">${fx}</div>${best ? `<div>⭐ Best defensive pick: <b>${best.web_name}</b> <span class="src">${posName[best.element_type]} · £${(best.now_cost / 10).toFixed(1)}m · ${best.total_points} pts</span></div>` : ''}</div></div>`;
     }).join('');
   } catch (e) { if (!out.dataset.done) out.innerHTML = '<div class="err">' + tt('err.retry') + '</div>'; }
   out.dataset.done = '1';
@@ -855,7 +855,7 @@ async function renderCoach() {
       const crest = name => { const t = B.teams.find(x => x.name === name); return t ? 'https://resources.premierleague.com/premierleague/badges/50/t' + t.code + '.png' : ''; };
       out.innerHTML = '<h2 style="margin-top:4px">🎙️ What the coaches said — GW' + cn.gameweek + '</h2>' + cn.items.map(it => {
         const cr = crest(it.club);
-        return '<div class="newscard">' + (cr ? '<img class="face" src="' + cr + '" alt="" style="object-fit:contain;background:#fff">' : '') + '<div><div><b>' + it.club + '</b> — ' + it.coach + '</div><div>' + it.text + '</div>' + (it.players && it.players.length ? '<div class="src">👥 ' + it.players.join(', ') + '</div>' : '') + '</div></div>';
+        return '<div class="newscard">' + (cr ? '<img loading="lazy" decoding="async" class="face" src="' + cr + '" alt="" style="object-fit:contain;background:#fff">' : '') + '<div><div><b>' + it.club + '</b> — ' + it.coach + '</div><div>' + it.text + '</div>' + (it.players && it.players.length ? '<div class="src">👥 ' + it.players.join(', ') + '</div>' : '') + '</div></div>';
       }).join('');
     } else {
       const ev = cn && B.events.find(e => e.id === cn.gameweek);
@@ -866,7 +866,7 @@ async function renderCoach() {
       const crest2 = name => { const t = B.teams.find(x => x.name === name); return t ? 'https://resources.premierleague.com/premierleague/badges/50/t' + t.code + '.png' : ''; };
       out.innerHTML += '<h2 style="margin-top:22px">🗓️ Last week — GW' + cn.lastWeek.gameweek + ': what the coaches said</h2>' + cn.lastWeek.items.map(it => {
         const cr = crest2(it.club);
-        return '<div class="newscard">' + (cr ? '<img class="face" src="' + cr + '" alt="" style="object-fit:contain;background:#fff">' : '') + '<div><div><b>' + it.club + '</b> — ' + it.coach + '</div><div>' + it.text + '</div>' + (it.players && it.players.length ? '<div class="src">👥 ' + it.players.join(', ') + '</div>' : '') + '</div></div>';
+        return '<div class="newscard">' + (cr ? '<img loading="lazy" decoding="async" class="face" src="' + cr + '" alt="" style="object-fit:contain;background:#fff">' : '') + '<div><div><b>' + it.club + '</b> — ' + it.coach + '</div><div>' + it.text + '</div>' + (it.players && it.players.length ? '<div class="src">👥 ' + it.players.join(', ') + '</div>' : '') + '</div></div>';
       }).join('');
     }
   } catch (e) { if (!out.dataset.done) out.innerHTML = '<div class="err">' + tt('err.retry') + '</div>'; }
@@ -897,7 +897,7 @@ async function renderInjuries() {
       const isNew = injPrev.loaded && injPrev[e.id] === undefined;
       injPrev[e.id] = sig;
       return `<tr${changed || isNew ? ' class="flash"' : ''}>
-      <td><img class="pimg" src="${shirtOf(e)}" alt=""><b>${e.web_name}</b>${isNew ? ' <span class="flag f-i">NEW</span>' : ''}<br><small style="color:var(--muted)">${tmap[e.team].name}${tt('inj.owned').replace('{x}', e.selected_by_percent)}</small></td>
+      <td><img loading='lazy' decoding='async' class="pimg" src="${shirtOf(e)}" alt=""><b>${e.web_name}</b>${isNew ? ' <span class="flag f-i">NEW</span>' : ''}<br><small style="color:var(--muted)">${tmap[e.team].name}${tt('inj.owned').replace('{x}', e.selected_by_percent)}</small></td>
       <td><span class="flag f-${e.status}">${label[e.status]}</span></td>
       <td>${chance(e)}</td>
       <td>${e.news || '—'}</td></tr>`;
@@ -912,7 +912,7 @@ async function renderInjuries() {
       if (outs.length) {
         checkedCards = `<h3 style="margin:14px 0 8px">${tt('inj.checked')}${nj.gameweek}</h3>` + outs.map(it => {
           const p = fresh.elements.find(x => x.web_name === it.player);
-          const img = p ? `<img class="face" src="${photoOf(p)}" onerror="this.onerror=null;this.src='${shirtOf(p)}'" alt="">` : '';
+          const img = p ? `<img loading='lazy' decoding='async' class="face" src="${photoOf(p)}" onerror="this.onerror=null;this.src='${shirtOf(p)}'" alt="">` : '';
           const shirtLine = p ? `${shirtImg(p)}<b>${it.player}</b> (${tmap[p.team].short_name})` : `<b>${it.player}</b>`;
           return `<div class="newscard">${img}<div><div>${shirtLine} <span class="flag f-i">${tt('inj.out')}</span> <span class="flag" style="background:#37003c;color:#fff">GW${nj.gameweek}</span></div><div class="hd" dir="auto">${siteLang === 'ku' && it.headline_ku ? it.headline_ku : it.headline}</div><div class="src">${tt('src.word')}${it.source} · ${it.time}</div></div></div>`;
         }).join('') + `<p class="note" style="text-align:left">${ttEn('inj.checkednote')}</p>`;
@@ -951,7 +951,7 @@ async function renderFixtures() {
         if (fx.length === 1) return `<td class="d${fx[0].diff}">${fx[0].txt}</td>`;
         return `<td class="d${Math.max(...fx.map(x => x.diff))}">${fx.map(x => x.txt).join('<br>')}</td>`;
       });
-      return `<tr><td class="teamcell"><img src="${badge(t)}" alt="">${t.name}</td>${merged.join('')}</tr>`;
+      return `<tr><td class="teamcell"><img loading='lazy' decoding='async' src="${badge(t)}" alt="">${t.name}</td>${merged.join('')}</tr>`;
     }).join('');
     out.innerHTML = `<div class="fdrwrap"><table class="fdr">${head}${rows}</table></div>`;
   } catch (e) { out.innerHTML = '<div class="err">' + tt('err.fx') + '</div>'; }
@@ -1012,7 +1012,7 @@ async function renderNewsFeed() {
   const groupOf = it => isSusp(it) ? 'suspended' : it.status;
   const cardFor = it => {
     const p = B.elements.find(x => x.web_name === it.player);
-    const img = p ? `<img class="face" src="${photoOf(p)}" onerror="this.onerror=null;this.src='${shirtOf(p)}'" alt="">` : '';
+    const img = p ? `<img loading='lazy' decoding='async' class="face" src="${photoOf(p)}" onerror="this.onerror=null;this.src='${shirtOf(p)}'" alt="">` : '';
     const shirtLine = p ? `${shirtImg(p)}<b>${it.player}</b> (${teams[p.team].short_name})` : `<b>${it.player}</b>`;
     return `<div class="newscard">${img}<div><div>${shirtLine} ${badgeFor(groupOf(it))} <span class="flag" style="background:#37003c;color:#fff">GW${news.gameweek}</span></div><div class="hd" dir="auto">${siteLang === 'ku' && it.headline_ku ? it.headline_ku : it.headline}</div><div class="src">${tt('src.word')}${it.source} · ${it.time}</div></div></div>`;
   };
@@ -1115,7 +1115,7 @@ function confirmedGroupHtml(cards, gw) {
       ? '<span class="flag f-i">' + tt('cb.benchbadge') + '</span>'
       : '<span class="flag f-s">' + tt('cb.outbadge') + '</span>';
     const text = (c.kind === 'bench' ? tt('cb.benchtext') : tt('cb.outtext')).replace('{opp}', c.opp);
-    return `<div class="newscard"><img class="face" src="${photoOf(p)}" onerror="this.onerror=null;this.src='${shirtOf(p)}'" alt=""><div><div>${shirtImg(p)}<b>${p.web_name}</b> (${teams[p.team].short_name}) ${badge} <span class="flag" style="background:#37003c;color:#fff">GW${gw}</span></div><div class="hd" dir="auto">${text}</div><div class="src">${tt('bn.owned').replace('{x}', p.selected_by_percent)}</div></div></div>`;
+    return `<div class="newscard"><img loading='lazy' decoding='async' class="face" src="${photoOf(p)}" onerror="this.onerror=null;this.src='${shirtOf(p)}'" alt=""><div><div>${shirtImg(p)}<b>${p.web_name}</b> (${teams[p.team].short_name}) ${badge} <span class="flag" style="background:#37003c;color:#fff">GW${gw}</span></div><div class="hd" dir="auto">${text}</div><div class="src">${tt('bn.owned').replace('{x}', p.selected_by_percent)}</div></div></div>`;
   };
   return `<h3 style="margin:16px 0 8px">${tt('g.confirmedbench')} <span style="color:var(--muted);font-size:13px">(${cards.length})</span></h3>`
     + show.map(card).join('')
@@ -1144,7 +1144,7 @@ async function renderBench() {
     cameOn.sort((a, b) => parseFloat(b.selected_by_percent) - parseFloat(a.selected_by_percent));
     const card = (p, tag) => {
       const sig = tag + p.id, isNew = benchLoaded && !benchPrev[sig]; benchPrev[sig] = 1;
-      return `<div class="newscard${isNew ? ' flash' : ''}"><img class="face" src="${photoOf(p)}" onerror="this.onerror=null;this.src='${shirtOf(p)}'" alt=""><div><div>${shirtImg(p)}<b>${p.web_name}</b> (${teams[p.team].short_name}) ${tag === 'bench' ? '<span class="flag f-i">' + tt('bn.didnot') + '</span>' : '<span class="flag f-d">' + tt('bn.cameon') + '</span>'}</div><div class="src">${tt('bn.owned').replace('{x}', p.selected_by_percent)}</div></div></div>`;
+      return `<div class="newscard${isNew ? ' flash' : ''}"><img loading='lazy' decoding='async' class="face" src="${photoOf(p)}" onerror="this.onerror=null;this.src='${shirtOf(p)}'" alt=""><div><div>${shirtImg(p)}<b>${p.web_name}</b> (${teams[p.team].short_name}) ${tag === 'bench' ? '<span class="flag f-i">' + tt('bn.didnot') + '</span>' : '<span class="flag f-d">' + tt('bn.cameon') + '</span>'}</div><div class="src">${tt('bn.owned').replace('{x}', p.selected_by_percent)}</div></div></div>`;
     };
     benchLoaded = true;
     out.innerHTML = `<p class="note" style="text-align:left"><span style="color:var(--green)">● LIVE</span>${ttEn('bn.live').replace('{gw}', currentGW)}${new Date().toLocaleTimeString()}</b>.</p>`
@@ -1179,7 +1179,7 @@ async function renderTable() {
           const t = teams[s.id], pos = i + 1;
           const cls = pos <= 4 ? 'ucl' : pos === 5 ? 'uel' : pos >= 18 ? 'rel' : '';
           const gd = s.gf - s.ga;
-          return `<tr class="${cls}"><td><b>${pos}</b></td><td class="teamcell"><img src="https://resources.premierleague.com/premierleague/badges/50/t${t.code}.png" onerror="this.style.display='none'" alt="">${t.name}</td><td>${s.p}</td><td>${s.w}</td><td>${s.d}</td><td>${s.l}</td><td>${s.gf}</td><td>${s.ga}</td><td>${gd > 0 ? '+' + gd : gd}</td><td><b>${s.pts}</b></td><td style="white-space:nowrap">${dots(s)}</td></tr>`;
+          return `<tr class="${cls}"><td><b>${pos}</b></td><td class="teamcell"><img loading='lazy' decoding='async' src="https://resources.premierleague.com/premierleague/badges/50/t${t.code}.png" onerror="this.style.display='none'" alt="">${t.name}</td><td>${s.p}</td><td>${s.w}</td><td>${s.d}</td><td>${s.l}</td><td>${s.gf}</td><td>${s.ga}</td><td>${gd > 0 ? '+' + gd : gd}</td><td><b>${s.pts}</b></td><td style="white-space:nowrap">${dots(s)}</td></tr>`;
         }).join('')
       + `</table></div>`
       + `<p class="note" dir="ltr" style="text-align:left">${ttEn('tb.legend')}</p>`;
@@ -1194,7 +1194,7 @@ async function renderStats() {
     const fresh = await api('/api/bootstrap');
     const els = fresh.elements;
     const cats = [
-      ['<img class="trophyicon" src="/trophy.png" alt="">' + tt('s.scorers'), 'goals_scored'],
+      ['<img loading="lazy" decoding="async" class="trophyicon" src="/trophy.png" alt="">' + tt('s.scorers'), 'goals_scored'],
       [tt('s.assists'), 'assists'],
       [tt('s.cs'), 'clean_sheets'],
       [tt('s.saves'), 'saves'],
@@ -1203,7 +1203,7 @@ async function renderStats() {
     ];
     const board = ([title, key]) => {
       const top = els.filter(p => (p[key] || 0) > 0).sort((a, b) => (b[key] - a[key]) || (b.total_points - a.total_points)).slice(0, 10);
-      return `<div class="side"><h3 style="margin-top:0">${title}</h3>` + top.map((p, i) => `<div class="srow"><span class="rk">${i + 1}</span><img class="face" src="${photoOf(p)}" onerror="this.onerror=null;this.src='${shirtOf(p)}'" alt=""><div class="who"><b>${p.web_name}</b><span>${teams[p.team].name} · ${money(p.now_cost)}</span></div><span class="val">${p[key]}</span></div>`).join('') + `</div>`;
+      return `<div class="side"><h3 style="margin-top:0">${title}</h3>` + top.map((p, i) => `<div class="srow"><span class="rk">${i + 1}</span><img loading='lazy' decoding='async' class="face" src="${photoOf(p)}" onerror="this.onerror=null;this.src='${shirtOf(p)}'" alt=""><div class="who"><b>${p.web_name}</b><span>${teams[p.team].name} · ${money(p.now_cost)}</span></div><span class="val">${p[key]}</span></div>`).join('') + `</div>`;
     };
     out.innerHTML = `<p class="note" style="text-align:left">${ttEn('g.live')}${new Date().toLocaleTimeString()}</b>.</p><div class="statsgrid">${cats.map(board).join('')}</div><p class="note" style="text-align:left">${ttEn('s.foot')}</p>`;
   } catch (e) { out.innerHTML = '<div class="err">' + tt('err.stats') + '</div>'; }
@@ -1217,7 +1217,7 @@ async function renderPrices() {
     const fresh = await api('/api/bootstrap');
     const els = fresh.elements;
     const compact = n => '<bdi>' + (n >= 1000 ? (n / 1000).toFixed(1).replace(/\.0$/, '') + 'k' : '' + n) + '</bdi>';
-    const face = p => `<img class="face" src="${photoOf(p)}" onerror="this.onerror=null;this.src='${shirtOf(p)}'" alt="">`;
+    const face = p => `<img loading='lazy' decoding='async' class="face" src="${photoOf(p)}" onerror="this.onerror=null;this.src='${shirtOf(p)}'" alt="">`;
     const board = (title, list, rowFn, emptyMsg) => `<div class="side"><h3 style="margin-top:0">${title}</h3>` + (list.length ? list.map(rowFn).join('') : `<p style="margin:0">${emptyMsg}</p>`) + `</div>`;
     const rises = els.filter(p => p.cost_change_event > 0).sort((a, b) => b.cost_change_event - a.cost_change_event || b.transfers_in_event - a.transfers_in_event).slice(0, 15);
     const falls = els.filter(p => p.cost_change_event_fall > 0).sort((a, b) => b.cost_change_event_fall - a.cost_change_event_fall || b.transfers_out_event - a.transfers_out_event).slice(0, 15);
@@ -1271,7 +1271,7 @@ async function renderTOTW() {
     if (!best) { out.innerHTML = '<div class="side"><p style="margin:0">' + tt('tw.fail') + '</p></div>'; return; }
     const star = [...best.xi].sort((a, b) => (pts[b.id] || 0) - (pts[a.id] || 0))[0];
     const line = p => { const s = det[p.id] || {}; const bits = []; if (s.goals_scored) bits.push(s.goals_scored + tt(s.goals_scored > 1 ? 'tw.goals' : 'tw.goal')); if (s.assists) bits.push(s.assists + tt(s.assists > 1 ? 'tw.assists' : 'tw.assist')); if (s.clean_sheets) bits.push(tt('tw.cs')); if (s.bonus) bits.push(tt('tw.bonus') + s.bonus); return bits.join(' · ') || teams[p.team].name; };
-    const cell = p => `<div class="player"><img src="${shirtOf(p)}" alt=""><div class="nm">${p.web_name}</div><span class="fx">${pts[p.id] || 0}${tt('tw.pts')}</span><div class="min">${line(p)}</div></div>`;
+    const cell = p => `<div class="player"><img loading='lazy' decoding='async' src="${shirtOf(p)}" alt=""><div class="nm">${p.web_name}</div><span class="fx">${pts[p.id] || 0}${tt('tw.pts')}</span><div class="min">${line(p)}</div></div>`;
     const rows = { 1: [], 2: [], 3: [], 4: [] };
     for (const p of best.xi) rows[p.element_type].push(p);
     const pitch = [1, 2, 3, 4].map(k => rows[k].length ? `<div class="prow">${rows[k].map(cell).join('')}</div>` : '').join('');
@@ -1345,7 +1345,7 @@ async function openTab(name) {
   if (b.dataset.tab === 'swings') { try { await renderSwings(); } catch (e) { /* handled inside */ } }
   if (b.dataset.tab === 'planner') { try { await renderPlanner(); } catch (e) { /* handled inside */ } }
   if (b.dataset.tab === 'ban') { try { await renderBan(); } catch (e) { /* handled inside */ } }
-  if (b.dataset.tab === 'prices') { try { await renderPrices(); } catch (e) { /* handled inside */ } pricesTimer = setInterval(renderPrices, LIVE_REFRESH_MS); }
+  if (b.dataset.tab === 'prices') { try { await renderPrices(); } catch (e) { /* handled inside */ } pricesTimer = setInterval(renderPrices, 60000); }
   if (b.dataset.tab === 'totw' && !totwDone) { totwDone = true; try { await renderTOTW(); } catch (e) { /* handled inside */ } }
   if (b.dataset.tab === 'teamnews') { try { await renderNewsFeed(); await renderBench(); } catch (e) { /* handled inside */ } newsTimer = setInterval(async () => { try { await renderNewsFeed(); } catch (e) { /* keep last render */ } try { await renderBench(); } catch (e) { /* handled inside */ } }, 30000); }
 }
@@ -1545,9 +1545,9 @@ const KU = {
   "pill.fh": "🎯 فری هیت",
   "pill.wc": "🃏 وایلدکارد",
   "pill.install": "📱 دابەزاندنی بەرنامە",
-  "pill.share": "<img src=\"/header-lion.png\" alt=\"\" style=\"width:24px;height:24px;border-radius:50%\"> هاوبەشکردن",
+  "pill.share": "<img loading='lazy' decoding='async' src=\"/header-lion.png\" alt=\"\" style=\"width:24px;height:24px;border-radius:50%\"> هاوبەشکردن",
   "installNote": "📱 <b>زیادکردن بۆ شاشەی سەرەکی:</b> لە ئایفۆن، دوگمەی <b>هاوبەشکردن</b>ی وێبگەڕەکە بکە، پاشان <b>\"Add to Home Screen\"</b>. لە ئەندرۆید/کرۆم، مێنووی وێبگەڕەکە (⋮) بکە، پاشان <b>\"Install app\"</b>. ماڵپەڕەکە دواتر وەک بەرنامەیەکی ڕاستەقینە بە تەواوی شاشە دەکرێتەوە، بە ئایکۆنی شێرەکە لەسەر شاشەی سەرەکیت.",
-  "h.games": "<img class=\"trophyicon\" src=\"/trophy.png\" alt=\"Premier League trophy\">پەخشی یاریەکان — پرێمەرلیگ",
+  "h.games": "<img loading='lazy' decoding='async' class=\"trophyicon\" src=\"/trophy.png\" alt=\"Premier League trophy\">پەخشی یاریەکان — پرێمەرلیگ",
   "h.fh": "🆓 باشترین تیمی فری هیت — ئەم هەفتەیە",
   "h.wc": "🃏 باشترین تیمی وایلدکارد — ٥ هەفتەی داهاتوو",
   "h.injuries": "🤕 هەواڵی پێکانی یاریزانان",
@@ -1645,7 +1645,7 @@ if (installBtn) {
 const shareBtn = $('#shareBtn');
 if (shareBtn) shareBtn.addEventListener('click', async () => {
   const data = { title: 'Fantasy Premier League Kurdish', text: tt('share.text'), url: 'https://kurdish-live-fpl-point.pages.dev/' };
-  const lion = '<img src="/header-lion.png" alt="" style="width:22px;height:22px;border-radius:50%;vertical-align:-6px;margin-right:6px">';
+  const lion = '<img loading="lazy" decoding="async" src="/header-lion.png" alt="" style="width:22px;height:22px;border-radius:50%;vertical-align:-6px;margin-right:6px">';
   if (navigator.share) { try { await navigator.share(data); } catch (e) { /* user closed the share sheet */ } }
   else {
     try { await navigator.clipboard.writeText(data.url); shareBtn.innerHTML = lion + ' Link copied!'; }
@@ -1666,7 +1666,7 @@ async function buildTicker() {
   const track = $('#tickerTrack');
   if (!track || !B) return;
   const items = [];
-  const withPhoto = (p, text) => p ? `<img src="${photoOf(p)}" onerror="this.style.display='none'" alt=""><span>${text}</span>` : `<span>${text}</span>`;
+  const withPhoto = (p, text) => p ? `<img loading='lazy' decoding='async' src="${photoOf(p)}" onerror="this.style.display='none'" alt=""><span>${text}</span>` : `<span>${text}</span>`;
   const dlEv = nextDeadlineEvent();
   if (dlEv) { const d = new Date(dlEv.deadline_time); items.push(`<span>${ttEn('tk.deadline').replace('{gw}', dlEv.id)}${d.toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' })} · ${d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>`); }
   try {
@@ -1682,7 +1682,7 @@ async function buildTicker() {
   const faller = [...B.elements].filter(p => p.cost_change_event_fall > 0).sort((a, b) => b.transfers_out_event - a.transfers_out_event)[0];
   if (faller) items.push(withPhoto(faller, ttEn('tk.down').replace('{n}', faller.web_name) + money(faller.now_cost)));
   const scorer = [...B.elements].sort((a, b) => b.goals_scored - a.goals_scored)[0];
-  if (scorer && scorer.goals_scored > 0) items.push(`<img class="ttrophy" src="/trophy.png" alt="Premier League trophy"><span>${ttEn('tk.scorer').replace('{n}', scorer.web_name).replace('{g}', scorer.goals_scored)}</span>`);
+  if (scorer && scorer.goals_scored > 0) items.push(`<img loading='lazy' decoding='async' class="ttrophy" src="/trophy.png" alt="Premier League trophy"><span>${ttEn('tk.scorer').replace('{n}', scorer.web_name).replace('{g}', scorer.goals_scored)}</span>`);
   try {
     const news = await (await fetch('/news.json')).json();
     // Only the CURRENT gameweek's news goes in the ticker — a past week's news

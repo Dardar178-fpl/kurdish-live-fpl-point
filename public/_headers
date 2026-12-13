@@ -9,13 +9,13 @@
 /*.html
   Cache-Control: public, max-age=0, must-revalidate
 /picks.json
-  Cache-Control: public, max-age=30, stale-while-revalidate=120
+  Cache-Control: public, max-age=60, stale-while-revalidate=600
 /news.json
-  Cache-Control: public, max-age=15, stale-while-revalidate=60
+  Cache-Control: public, max-age=30, stale-while-revalidate=300
 /coachnews.json
-  Cache-Control: public, max-age=30, stale-while-revalidate=120
+  Cache-Control: public, max-age=60, stale-while-revalidate=600
 /europe.json
-  Cache-Control: public, max-age=300, stale-while-revalidate=600
+  Cache-Control: public, max-age=3600, stale-while-revalidate=86400
 /settings.json
   Cache-Control: no-cache
 /manifest.json

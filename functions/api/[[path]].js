@@ -2,8 +2,10 @@
 // Handles every /api/* route the site uses.
 const API = 'https://fantasy.premierleague.com/api';
 
-async function fpl(path) {
-  const r = await fetch(API + path, { headers: { 'User-Agent': 'KurdishLiveFPLPoint/1.0' } });
+async function fpl(path, ttl) {
+  // Edge-cache upstream responses so every visitor does not wait on a fresh
+  // round-trip to the FPL servers (site-wide slowness fix, 2026-12-14).
+  const r = await fetch(API + path, { headers: { 'User-Agent': 'KurdishLiveFPLPoint/1.0' }, cf: { cacheTtl: ttl || 30, cacheEverything: true } });
   if (!r.ok) throw new Error('FPL ' + r.status);
   return r.json();
 }
@@ -67,10 +69,12 @@ const outCached = (code, obj) => new Response(JSON.stringify(obj), {
 // hour before kickoff; matches further away return no team lists yet.
 async function lineups(gw) {
   const H = { 'User-Agent': 'KurdishLiveFPLPoint/1.0', Origin: 'https://www.premierleague.com' };
-  const cf = { cacheTtl: 60, cacheEverything: true };
+  const cf = { cacheTtl: 120, cacheEverything: true };
   const get = async u => { const r = await fetch(u, { headers: H, cf }); if (!r.ok) throw new Error('lineups ' + r.status); return r.json(); };
-  const season = await get('https://footballapi.pulselive.com/football/competitions/1/compseasons/current');
-  const fixtures = await fpl(`/fixtures/?event=${gw}`);
+  const [season, fixtures] = await Promise.all([
+    get('https://footballapi.pulselive.com/football/competitions/1/compseasons/current'),
+    fpl(`/fixtures/?event=${gw}`, 60),
+  ]);
   if (!fixtures.length) return { gameweek: gw, matches: [] };
   const days = fixtures.map(f => f.kickoff_time.slice(0, 10)).sort();
   const list = await get(`https://footballapi.pulselive.com/football/fixtures?comps=1&compSeasons=${season.id}&page=0&pageSize=20&sort=asc&startDate=${days[0]}&endDate=${days[days.length - 1]}`);
@@ -101,10 +105,10 @@ export async function onRequest(context) {
     const seg = path.split('/');
     if (path === 'solio') return outCached(200, await solio());
     if (seg[0] === 'lineups' && seg[1] && /^\d+$/.test(seg[1])) return outLineups(200, await lineups(+seg[1]));
-    if (path === 'bootstrap') return out(200, await fpl('/bootstrap-static/'));
-    if (path === 'fixtures-all') return out(200, await fpl('/fixtures/'));
-    if (seg[0] === 'fixtures' && seg[1]) return out(200, await fpl(`/fixtures/?event=${seg[1]}`));
-    if (seg[0] === 'live' && seg[1]) return out(200, await fpl(`/event/${seg[1]}/live/`));
+    if (path === 'bootstrap') return out(200, await fpl('/bootstrap-static/', 60));
+    if (path === 'fixtures-all') return out(200, await fpl('/fixtures/', 60));
+    if (seg[0] === 'fixtures' && seg[1]) return out(200, await fpl(`/fixtures/?event=${seg[1]}`, 20));
+    if (seg[0] === 'live' && seg[1]) return out(200, await fpl(`/event/${seg[1]}/live/`, 8));
     if (seg[0] === 'entry' && seg[1]) return out(200, await fpl(`/entry/${seg[1]}/`));
     if (seg[0] === 'picks' && seg[1] && seg[2]) return out(200, await fpl(`/entry/${seg[1]}/event/${seg[2]}/picks/`));
     if (seg[0] === 'transfers' && seg[1]) return out(200, await fpl(`/entry/${seg[1]}/transfers/`));

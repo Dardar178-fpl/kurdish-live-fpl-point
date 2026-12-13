@@ -195,6 +195,14 @@ async function route(context) {
     if (path === 'bundle') return out(200, await bundle(url.origin), 60, context.request);
     if (path === 'bootstrap') return out(200, trimBootstrap(await fpl('/bootstrap-static/', 60)), 60, context.request);
     if (path === 'fixtures-all') return out(200, trimFixtures(await fpl('/fixtures/', 60), ['goals_scored']), 60, context.request);
+    if (seg[0] === 'livepack' && seg[1]) {
+      // Capacity for 10,000 visitors/day (owner, 2026-12-14): Live Points
+      // polling asks ONCE for fixtures+live together, shared 30s edge copy
+      // + ETag/304, instead of two requests every poll per watcher.
+      const [fx, lv] = await Promise.all([
+        fpl(`/fixtures/?event=${seg[1]}`, 30), fpl(`/event/${seg[1]}/live/`, 30)]);
+      return out(200, { fixtures: trimFixtures(fx, ['goals_scored','assists','yellow_cards','red_cards']), live: trimLive(lv) }, 25, context.request);
+    }
     if (seg[0] === 'fixtures' && seg[1]) return out(200, trimFixtures(await fpl(`/fixtures/?event=${seg[1]}`, 20), ['goals_scored','assists','yellow_cards','red_cards']), 20, context.request);
     if (seg[0] === 'live' && seg[1]) {
       // Matchday crowd protection (owner, 2026-12-14): the assistant test
@@ -221,7 +229,8 @@ async function route(context) {
 // (site-wide slowness fix, 2026-12-14).
 export async function onRequest(context) {
   const pathname = new URL(context.request.url).pathname;
-  const liveShared = pathname.startsWith('/api/live/') && new URL(context.request.url).searchParams.has('shared');
+  const liveShared = (pathname.startsWith('/api/live/') && new URL(context.request.url).searchParams.has('shared'))
+    || pathname.startsWith('/api/livepack/');
   const secs = (pathname === '/api/bootstrap' || pathname === '/api/fixtures-all' || pathname === '/api/bundle') ? 60
     : liveShared ? 30
     : pathname.startsWith('/api/lineups/') ? 60

@@ -9,10 +9,26 @@ async function fpl(path, ttl) {
   if (!r.ok) throw new Error('FPL ' + r.status);
   return r.json();
 }
-const out = (code, obj, maxAge) => new Response(JSON.stringify(obj), {
-  status: code,
-  headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=' + (maxAge || 8) + ', s-maxage=' + (maxAge || 8) + ', stale-while-revalidate=30' },
-});
+// Idea 5 (owner-approved 2026-12-14): ETag on every JSON answer. A phone
+// that already has this exact data sends If-None-Match and gets a near-empty
+// 304 back instead of re-downloading the whole feed — live polling becomes
+// almost free when nothing changed.
+const etagOf = body => {
+  let h = 5381;
+  for (let i = 0; i < body.length; i++) h = ((h << 5) + h + body.charCodeAt(i)) >>> 0;
+  return '"' + body.length.toString(36) + '-' + h.toString(36) + '"';
+};
+const out = (code, obj, maxAge, req) => {
+  const body = JSON.stringify(obj);
+  const etag = etagOf(body);
+  const cc = 'public, max-age=' + (maxAge || 8) + ', s-maxage=' + (maxAge || 8) + ', stale-while-revalidate=30';
+  if (req && code === 200 && req.headers.get('If-None-Match') === etag)
+    return new Response(null, { status: 304, headers: { ETag: etag, 'Cache-Control': cc } });
+  return new Response(body, {
+    status: code,
+    headers: { 'Content-Type': 'application/json', 'Cache-Control': cc, ETag: etag },
+  });
+};
 
 
 // Payload trimming (site-wide slowness, 2026-12-14): bootstrap-static is
@@ -143,11 +159,12 @@ async function bundle(origin) {
       return r.ok ? await r.json() : null;
     } catch (e) { return null; }
   };
-  const [rawBoot, rawFx, picks, news, settings] = await Promise.all([
+  const [rawBoot, rawFx, picks, news, coach, settings] = await Promise.all([
     fpl('/bootstrap-static/', 60),
     fpl('/fixtures/', 60),
     statik('/picks.json'),
     statik('/news.json'),
+    statik('/coachnews.json'),
     statik('/settings.json'),
   ]);
   const bootstrap = trimBootstrap(rawBoot);
@@ -165,7 +182,7 @@ async function bundle(origin) {
   const fixtures = trimFixtures(rawFx.filter(f => f.event === gw), ['goals_scored', 'assists', 'yellow_cards', 'red_cards']);
   let live = null;
   try { live = trimLive(await fpl(`/event/${gw}/live/`, 8)); } catch (e) { /* client refresh will retry via /api/live */ }
-  return { gw, bootstrap, fixturesAll, fixtures, live, picks, news, settings };
+  return { gw, bootstrap, fixturesAll, fixtures, live, picks, news, coach, settings };
 }
 
 async function route(context) {
@@ -175,11 +192,11 @@ async function route(context) {
     const seg = path.split('/');
     if (path === 'solio') return outCached(200, await solio());
     if (seg[0] === 'lineups' && seg[1] && /^\d+$/.test(seg[1])) return outLineups(200, await lineups(+seg[1]));
-    if (path === 'bundle') return out(200, await bundle(url.origin), 60);
-    if (path === 'bootstrap') return out(200, trimBootstrap(await fpl('/bootstrap-static/', 60)));
-    if (path === 'fixtures-all') return out(200, trimFixtures(await fpl('/fixtures/', 60), ['goals_scored']));
-    if (seg[0] === 'fixtures' && seg[1]) return out(200, trimFixtures(await fpl(`/fixtures/?event=${seg[1]}`, 20), ['goals_scored','assists','yellow_cards','red_cards']));
-    if (seg[0] === 'live' && seg[1]) return out(200, trimLive(await fpl(`/event/${seg[1]}/live/`, 8)), 5);
+    if (path === 'bundle') return out(200, await bundle(url.origin), 60, context.request);
+    if (path === 'bootstrap') return out(200, trimBootstrap(await fpl('/bootstrap-static/', 60)), 60, context.request);
+    if (path === 'fixtures-all') return out(200, trimFixtures(await fpl('/fixtures/', 60), ['goals_scored']), 60, context.request);
+    if (seg[0] === 'fixtures' && seg[1]) return out(200, trimFixtures(await fpl(`/fixtures/?event=${seg[1]}`, 20), ['goals_scored','assists','yellow_cards','red_cards']), 20, context.request);
+    if (seg[0] === 'live' && seg[1]) return out(200, trimLive(await fpl(`/event/${seg[1]}/live/`, 8)), 5, context.request);
     if (seg[0] === 'entry' && seg[1]) return out(200, await fpl(`/entry/${seg[1]}/`, 60));
     if (seg[0] === 'picks' && seg[1] && seg[2]) return out(200, await fpl(`/entry/${seg[1]}/event/${seg[2]}/picks/`, 60));
     if (seg[0] === 'transfers' && seg[1]) return out(200, await fpl(`/entry/${seg[1]}/transfers/`, 60));
@@ -205,7 +222,12 @@ export async function onRequest(context) {
   if (!secs || context.request.method !== 'GET') return route(context);
   const cache = caches.default;
   const hit = await cache.match(context.request);
-  if (hit) return hit;
+  if (hit) {
+    const et = hit.headers.get('ETag');
+    if (et && context.request.headers.get('If-None-Match') === et)
+      return new Response(null, { status: 304, headers: { ETag: et, 'Cache-Control': hit.headers.get('Cache-Control') || 'public, max-age=60' } });
+    return hit;
+  }
   const res = await route(context);
   if (res.status === 200) {
     const cc = 'public, max-age=' + secs + ', s-maxage=' + secs + ', stale-while-revalidate=' + secs;

@@ -190,7 +190,6 @@ footer{text-align:center;color:var(--muted);padding:24px;font-size:13px}
 .cdnum{display:block;font-size:clamp(26px,7vw,42px);font-weight:900;line-height:1;color:var(--green);font-variant-numeric:tabular-nums}
 .cdlab{display:block;margin-top:5px;font-size:11px;font-weight:700;letter-spacing:1.6px;text-transform:uppercase;color:#e6d9ff}
 @media (max-width:640px){.cdwrap{max-width:100%}.cdboxes{gap:6px}.cdbox{border-radius:12px;padding:8px 2px 7px}.cdlab{font-size:10px;letter-spacing:1px}}
-html.lite .dot{animation:none}
 @keyframes klfpPulse{0%{opacity:1}50%{opacity:.2}100%{opacity:1}}
 </style>
 <script type="application/ld+json">
@@ -240,13 +239,13 @@ html.lite .dot{animation:none}
 </nav>
 <main>
   <section id="tab-live">
-    <picture><source srcset="/hero.webp" type="image/webp"><img src="/hero.jpg" width="1440" height="617" loading="lazy" decoding="async" fetchpriority="low" alt="Haaland, Raya, João Pedro and Calvert-Lewin" style="width:100%;height:auto;border-radius:16px;display:block;margin:4px 0 14px;box-shadow:0 8px 30px rgba(0,0,0,.45)"></picture>
+    <picture><source srcset="/hero.webp" type="image/webp"><img src="/hero.jpg" width="1440" height="617" decoding="async" fetchpriority="low" alt="Haaland, Raya, João Pedro and Calvert-Lewin" style="width:100%;height:auto;border-radius:16px;display:block;margin:4px 0 14px;box-shadow:0 8px 30px rgba(0,0,0,.45)"></picture>
     <div class="gwrow" id="gws"></div>
     <div id="matches"></div>
     <div id="detail"></div>
   </section>
   <section id="tab-games" hidden>
-    <h2 data-i18n="h.games"><img class="trophyicon" loading="lazy" decoding="async" src="/trophy.png" alt="Premier League trophy">Live Games — Premier League</h2>
+    <h2 data-i18n="h.games"><img class="trophyicon" decoding="async" src="/trophy.png" alt="Premier League trophy">Live Games — Premier League</h2>
     <p class="note" style="text-align:left">Every Premier League match — yesterday, today and tomorrow — with <b>live scores, match minutes and goalscorers</b> from the official FPL feed, re-checked every 30 seconds while you keep this page open. To watch a match, tap <b>📺 Watch on beIN Sports</b> — beIN is the official Premier League broadcaster for our region, and the button takes you to beIN's own live page.</p>
     <div class="gwrow" id="gamesDays">
       <button data-day="-1" data-i18n="day.-1">Yesterday</button>

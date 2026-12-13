@@ -60,12 +60,47 @@ const outCached = (code, obj) => new Response(JSON.stringify(obj), {
   headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=1800' },
 });
 
+
+// Official confirmed lineups, trimmed hard before leaving the proxy: match,
+// kickoff, clubs, formation, and player names/positions only. Edge-cached so
+// visitor count never multiplies upstream calls. Lineups appear about an
+// hour before kickoff; matches further away return no team lists yet.
+async function lineups(gw) {
+  const H = { 'User-Agent': 'KurdishLiveFPLPoint/1.0', Origin: 'https://www.premierleague.com' };
+  const cf = { cacheTtl: 60, cacheEverything: true };
+  const get = async u => { const r = await fetch(u, { headers: H, cf }); if (!r.ok) throw new Error('lineups ' + r.status); return r.json(); };
+  const season = await get('https://footballapi.pulselive.com/football/competitions/1/compseasons/current');
+  const fixtures = await fpl(`/fixtures/?event=${gw}`);
+  if (!fixtures.length) return { gameweek: gw, matches: [] };
+  const days = fixtures.map(f => f.kickoff_time.slice(0, 10)).sort();
+  const list = await get(`https://footballapi.pulselive.com/football/fixtures?comps=1&compSeasons=${season.id}&page=0&pageSize=20&sort=asc&startDate=${days[0]}&endDate=${days[days.length - 1]}`);
+  const now = Date.now();
+  const trim = p => ({ name: p.name && p.name.display, first: p.name && p.name.first, last: p.name && p.name.last, pos: p.matchPosition || (p.info && p.info.position) || '', shirt: p.matchShirtNumber || (p.info && p.info.shirtNum) || null, captain: !!p.captain });
+  const matches = await Promise.all((list.content || []).map(async m => {
+    const base = { kickoff: m.kickoff.millis, status: m.status, home: m.teams[0].team.name, away: m.teams[1].team.name, homeScore: m.teams[0].score, awayScore: m.teams[1].score, lists: null };
+    if (m.kickoff.millis > now + 2 * 3600 * 1000) return base; // lineups not out yet
+    try {
+      const d = await get(`https://footballapi.pulselive.com/football/fixtures/${Math.round(m.id)}`);
+      if (d.teamLists && d.teamLists.length === 2 && d.teamLists[0].lineup && d.teamLists[0].lineup.length) {
+        base.lists = d.teamLists.map(tl => ({ formation: tl.formation && tl.formation.label, xi: (tl.lineup || []).map(trim), subs: (tl.substitutes || []).map(trim) }));
+      }
+    } catch (e) { /* one match failing never breaks the rest */ }
+    return base;
+  }));
+  return { gameweek: gw, matches };
+}
+const outLineups = (code, obj) => new Response(JSON.stringify(obj), {
+  status: code,
+  headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=60' },
+});
+
 export async function onRequest(context) {
   try {
     const url = new URL(context.request.url);
     const path = url.pathname.replace(/^\/api/, '').replace(/^\/+|\/+$/g, '');
     const seg = path.split('/');
     if (path === 'solio') return outCached(200, await solio());
+    if (seg[0] === 'lineups' && seg[1] && /^\d+$/.test(seg[1])) return outLineups(200, await lineups(+seg[1]));
     if (path === 'bootstrap') return out(200, await fpl('/bootstrap-static/'));
     if (path === 'fixtures-all') return out(200, await fpl('/fixtures/'));
     if (seg[0] === 'fixtures' && seg[1]) return out(200, await fpl(`/fixtures/?event=${seg[1]}`));

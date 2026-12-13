@@ -1913,6 +1913,8 @@ const MTA = (() => {
       captainChoices, captain, vice,
       plan, hitMove, transferPlan, differentials, differentialCombo, live,
       liveMode: isLiveNow, liveGW,
+      liveFx: liveFx.map(f => ({ kickoff: f.kickoff_time,
+        finished: !!(f.finished || f.finished_provisional), started: !!f.started })),
       predicted, score, fxText, teamOf, sellPrice, unavailable,
       expertScore, expertLabel, hasConsensus: !!consensus,
       newsOf, newsStatus, newsHeadline, newsWarning, newsRisky, squadNews, coachNotes,
@@ -2302,6 +2304,7 @@ if (typeof document !== 'undefined' && document.querySelector('#teamGo')) {
       localStorage.setItem(planCacheKey(id), JSON.stringify({
         savedAt: Date.now(), planGW: model.planGW, deadline: model.deadline,
         liveMode: !!model.liveMode, liveGW: model.liveGW, manualSig: manualSig(id),
+        liveFx: model.liveFx || null, liveEtag: liveEtag || null,
         liveRows: model.live && model.live.rows
           ? model.live.rows.map(r => ({ id: r.p.id, mult: r.mult })) : null,
         html,
@@ -2328,10 +2331,24 @@ if (typeof document !== 'undefined' && document.querySelector('#teamGo')) {
     + new Date(ts).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
   // Live matches: ONE small request updates live points inside the saved
   // plan — the plan itself is not re-read from the server.
-  const refreshLiveOnly = async (id, cache) => {
+  let liveInFlight = null;
+  let liveEtag = null;
+  const refreshLiveOnly = (id, cache) => {
+    if (liveInFlight) return liveInFlight; // dedupe concurrent checks
+    liveInFlight = (async () => {
     try {
-      const r = await fetch('/api/live/' + cache.liveGW);
+      if (!liveEtag && cache.liveEtag) liveEtag = cache.liveEtag;
+      // ?shared=1 = one shared 30s edge copy for every matchday checker;
+      // If-None-Match answers 304 (0 bytes) when points have not changed.
+      const r = await fetch('/api/live/' + cache.liveGW + '?shared=1',
+        liveEtag ? { headers: { 'If-None-Match': liveEtag } } : undefined);
+      if (r.status === 304) {
+        const lab = document.querySelector('#planSavedLabel');
+        if (lab) lab.textContent = savedLabel(Date.now());
+        return true;
+      }
       if (!r.ok) return false;
+      liveEtag = r.headers.get('ETag') || liveEtag;
       const d = await r.json();
       const pts = {};
       for (const e of d.elements || []) pts[e.id] = (e.stats && e.stats.total_points) || 0;
@@ -2346,24 +2363,60 @@ if (typeof document !== 'undefined' && document.querySelector('#teamGo')) {
       if (lab) lab.textContent = savedLabel(Date.now());
       return true;
     } catch (e) { return false; /* offline: saved plan stays */ }
+    })().finally(() => { liveInFlight = null; });
+    return liveInFlight;
   };
   const escHtml = s => String(s == null ? '' : s).replace(/[&<>"']/g,
     c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   let liveTimer = null;
   let lastLiveMode = false;
+  let currentLiveId = null;
+  let finalRefreshDone = false;
+  // Matchday crowd protection (owner, 2026-12-14): people check squad
+  // points again and again — that must stay cheap even with 1,000 of
+  // them. Adaptive: 60s while matches play, 30s in the final ~15
+  // minutes, nothing while the tab is hidden, stop when every match is
+  // finished (one final full refresh flips the page out of live mode).
+  // No periodic full re-analysis during live (was every 10 min = the
+  // real burn): live-points-only until finished or manual Refresh.
+  const liveTiming = cache => {
+    const fx = (cache && cache.liveFx) || [];
+    if (!fx.length) return { interval: 60000, allFinished: false };
+    const now = Date.now();
+    const kick = fx.map(f => new Date(f.kickoff).getTime()).filter(isFinite);
+    const allFinished = fx.every(f => f.finished)
+      || (kick.length && now > Math.max(...kick) + 130 * 60 * 1000);
+    const final15 = kick.some(k => now >= k + 100 * 60 * 1000 && now < k + 130 * 60 * 1000);
+    return { interval: final15 ? 30000 : 60000, allFinished };
+  };
   const scheduleLiveRefresh = (id, isLive) => {
     if (liveTimer) { clearTimeout(liveTimer); liveTimer = null; }
-    // While the gameweek is live, refresh quietly every minute so live
-    // points (and the early test suggestions below them) stay current.
-    if (isLive) liveTimer = setTimeout(() => {
-      const cache = loadPlanCache(id);
-      if (cache && cache.liveRows && Date.now() - cache.savedAt < 10 * 60 * 1000) {
-        refreshLiveOnly(id, cache).then(() => scheduleLiveRefresh(id, true));
-      } else run(id, true, true);
-    }, 60000);
+    if (!isLive) { currentLiveId = null; return; }
+    currentLiveId = id;
+    const cache = loadPlanCache(id);
+    const timing = liveTiming(cache);
+    liveTimer = setTimeout(() => {
+      if (document.hidden) { scheduleLiveRefresh(id, true); return; } // hidden: zero requests
+      const c = loadPlanCache(id);
+      if (!c || !c.liveRows) { run(id, true, true); return; }
+      if (liveTiming(c).allFinished && !finalRefreshDone) {
+        finalRefreshDone = true;
+        run(id, true, true); // one final refresh, then live mode ends
+        return;
+      }
+      if (Date.now() - c.savedAt >= 2 * 60 * 60 * 1000) { run(id, true, true); return; } // safety only
+      refreshLiveOnly(id, c).then(() => scheduleLiveRefresh(id, true));
+    }, timing.interval);
   };
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden || !lastLiveMode || !currentLiveId) return;
+    const cache = loadPlanCache(currentLiveId);
+    if (cache && cache.liveRows) refreshLiveOnly(currentLiveId, cache);
+    scheduleLiveRefresh(currentLiveId, true);
+  });
   const paint = (id, model, cached) => {
     lastLiveMode = !!model.liveMode;
+    if (!cached && model.liveMode && !liveTiming({ liveFx: model.liveFx }).allFinished) finalRefreshDone = false;
     const html = cached ? cached.html : MTA.render(model);
     if (!cached) savePlanCache(id, model, html);
     out.innerHTML = '<div class="note" id="planSavedLabel" style="text-align:center;margin:4px 0 10px">'

@@ -13,7 +13,8 @@ const $ = s => document.querySelector(s);
 // bootstrap/fixtures payloads every time (slowness fix, 2026-12-14).
 const apiCache = new Map();
 const apiTtl = p => p.includes('fixtures-all') ? 60000 : p.includes('/lineups/') ? 60000
-  : p.includes('bootstrap') ? 60000 : p.includes('/fixtures/') ? 9000 : p.includes('/live/') ? 9000 : 0;
+  : p.includes('bootstrap') ? 60000 : p.includes('/livepack/') ? 20000
+  : p.includes('/fixtures/') ? 20000 : p.includes('/live/') ? 20000 : 0;
 // Static JSON (picks/news/coach/europe) shared + deduped for 30s in memory;
 // browser cache headers in _headers do the same across page loads.
 const jsonCache = new Map();
@@ -168,14 +169,19 @@ function retentionFloorGW() {
 }
 function retainedGW(gw) { return gw != null && gw >= retentionFloorGW(); }
 
-let liveState = { playing: false, late: false, soon: false };
+let liveState = { playing: false, late: false, soon: false, finished: false };
 let lastLiveHash = '';
 async function refresh() {
   try {
-    const [fixtures, live] = await Promise.all([api('/api/fixtures/' + selGW), api('/api/live/' + selGW)]);
+    // One combined shared request per poll (10k/day capacity, 2026-12-14);
+    // fall back to the separate routes if the pack ever fails.
+    let fixtures, live;
+    try { const pack = await api('/api/livepack/' + selGW); fixtures = pack.fixtures; live = pack.live; }
+    catch (e) { [fixtures, live] = await Promise.all([api('/api/fixtures/' + selGW), api('/api/live/' + selGW)]); }
     const nowMs = Date.now();
     liveState = {
       playing: fixtures.some(f => f.started && !f.finished && !f.finished_provisional),
+      finished: fixtures.length > 0 && fixtures.every(f => f.finished || f.finished_provisional),
       late: fixtures.some(f => f.started && !f.finished && (f.minutes || 0) >= 75),
       soon: fixtures.some(f => !f.started && f.kickoff_time && new Date(f.kickoff_time).getTime() - nowMs < 15 * 60 * 1000 && new Date(f.kickoff_time).getTime() > nowMs),
     };
@@ -1255,7 +1261,9 @@ function confirmedGroupHtml(cards, gw) {
 async function renderBench() {
   const out = $('#benchOut');
   try {
-    const [fixtures, live] = await Promise.all([api('/api/fixtures/' + currentGW), api('/api/live/' + currentGW)]);
+    let fixtures, live;
+    try { const pack = await api('/api/livepack/' + currentGW); fixtures = pack.fixtures; live = pack.live; }
+    catch (e) { [fixtures, live] = await Promise.all([api('/api/fixtures/' + currentGW), api('/api/live/' + currentGW)]); }
     const startedTeams = new Set();
     for (const f of fixtures) if (f.started) { startedTeams.add(f.team_h); startedTeams.add(f.team_a); }
     if (!startedTeams.size) {
@@ -1787,14 +1795,16 @@ if (shareBtn) shareBtn.addEventListener('click', async () => {
 
 // Auto refresh
 setInterval(() => { $('#updated').textContent = lastUpdate ? tt('updated').replace('{s}', Math.max(0, Math.round((Date.now() - lastUpdate) / 1000))) : '—'; }, 1000);
-// Live refresh: 10s while daily Cloudflare usage is comfortable. Daryan's rule (2026-12-06):
-// when the day's Requests usage gets close to 60% (60,000 / 100,000), flip this to 30000.
-const LIVE_REFRESH_MS = 10000;
-// Idea 5 adaptive polling: ask often only while matches actually play
-// (10s live, 5s in the late minutes), gently near kickoff (15s), and
-// rarely when nothing is on (60s). Hidden tabs ask nothing at all.
+// Live refresh tuned for 10,000 visitors/day (owner, 2026-12-14): one
+// shared livepack request per poll, 30s while playing, 20s late minutes,
+// 30s near kickoff, 2 min quiet, 10 min once every match finished (just
+// enough to catch the next gameweek). Points can lag up to ~30s — the
+// honest trade for crowd capacity. Hidden tabs ask nothing at all.
+// Daryan's older rule still stands: near 60% daily usage, slow further.
+const LIVE_REFRESH_MS = 30000;
 function scheduleRefresh() {
-  const ms = document.hidden ? 60000 : liveState.late ? 5000 : liveState.playing ? LIVE_REFRESH_MS : liveState.soon ? 15000 : 60000;
+  const ms = document.hidden ? 60000 : liveState.late ? 20000 : liveState.playing ? LIVE_REFRESH_MS
+    : liveState.soon ? 30000 : liveState.finished ? 600000 : 120000;
   setTimeout(() => { if (!document.hidden) refresh().catch(() => {}); scheduleRefresh(); }, ms);
 }
 async function buildTicker() {

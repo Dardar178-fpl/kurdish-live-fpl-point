@@ -9,9 +9,9 @@ async function fpl(path, ttl) {
   if (!r.ok) throw new Error('FPL ' + r.status);
   return r.json();
 }
-const out = (code, obj) => new Response(JSON.stringify(obj), {
+const out = (code, obj, maxAge) => new Response(JSON.stringify(obj), {
   status: code,
-  headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=8' },
+  headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=' + (maxAge || 8) + ', s-maxage=' + (maxAge || 8) + ', stale-while-revalidate=30' },
 });
 
 
@@ -139,11 +139,11 @@ async function route(context) {
     if (path === 'bootstrap') return out(200, trimBootstrap(await fpl('/bootstrap-static/', 60)));
     if (path === 'fixtures-all') return out(200, trimFixtures(await fpl('/fixtures/', 60), ['goals_scored']));
     if (seg[0] === 'fixtures' && seg[1]) return out(200, trimFixtures(await fpl(`/fixtures/?event=${seg[1]}`, 20), ['goals_scored','assists','yellow_cards','red_cards']));
-    if (seg[0] === 'live' && seg[1]) return out(200, trimLive(await fpl(`/event/${seg[1]}/live/`, 8)));
-    if (seg[0] === 'entry' && seg[1]) return out(200, await fpl(`/entry/${seg[1]}/`));
-    if (seg[0] === 'picks' && seg[1] && seg[2]) return out(200, await fpl(`/entry/${seg[1]}/event/${seg[2]}/picks/`));
-    if (seg[0] === 'transfers' && seg[1]) return out(200, await fpl(`/entry/${seg[1]}/transfers/`));
-    if (seg[0] === 'history' && seg[1]) return out(200, await fpl(`/entry/${seg[1]}/history/`));
+    if (seg[0] === 'live' && seg[1]) return out(200, trimLive(await fpl(`/event/${seg[1]}/live/`, 8)), 5);
+    if (seg[0] === 'entry' && seg[1]) return out(200, await fpl(`/entry/${seg[1]}/`, 60));
+    if (seg[0] === 'picks' && seg[1] && seg[2]) return out(200, await fpl(`/entry/${seg[1]}/event/${seg[2]}/picks/`, 60));
+    if (seg[0] === 'transfers' && seg[1]) return out(200, await fpl(`/entry/${seg[1]}/transfers/`, 60));
+    if (seg[0] === 'history' && seg[1]) return out(200, await fpl(`/entry/${seg[1]}/history/`, 60));
     if (seg[0] === 'league' && seg[1]) return out(200, await fpl(`/leagues-classic/${seg[1]}/standings/`));
     if (seg[0] === 'statistico' && seg[1]) return out(200, await statistico(seg[1]));
     return out(404, { error: 'unknown route', path });
@@ -158,16 +158,23 @@ async function route(context) {
 export async function onRequest(context) {
   const pathname = new URL(context.request.url).pathname;
   const secs = (pathname === '/api/bootstrap' || pathname === '/api/fixtures-all') ? 60
-    : pathname.startsWith('/api/lineups/') ? 120 : 0;
+    : pathname.startsWith('/api/lineups/') ? 60
+    // Personal team routes: 60s edge cache per Team ID (URL is the key), so
+    // repeat opens / many visitors never multiply upstream calls.
+    : /^\/api\/(entry|picks|transfers|history)\//.test(pathname) ? 60 : 0;
   if (!secs || context.request.method !== 'GET') return route(context);
   const cache = caches.default;
   const hit = await cache.match(context.request);
   if (hit) return hit;
   const res = await route(context);
   if (res.status === 200) {
+    const cc = 'public, max-age=' + secs + ', s-maxage=' + secs + ', stale-while-revalidate=' + secs;
     const copy = new Response(res.clone().body, res);
-    copy.headers.set('Cache-Control', 'public, max-age=' + secs);
+    copy.headers.set('Cache-Control', cc);
     context.waitUntil(cache.put(context.request, copy));
+    const mine = new Response(res.body, res);
+    mine.headers.set('Cache-Control', cc);
+    return mine;
   }
   return res;
 }

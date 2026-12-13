@@ -1225,7 +1225,7 @@ const MTA = (() => {
       for (const c of queuePool.slice(0, 4)) {
         const outP = c.p;
         const budget = sellPrice(outP) + proj.bank;
-        const rep = bootstrap.elements
+        const ranked = bootstrap.elements
           .filter(e => e.element_type === outP.element_type && !proj.ids.has(e.id)
             && !manualSoldIds.has(e.id) && !pointlessSidewaysSwap(outP, e)
             && !unavailable(e) && !newsRisky(e) && !hardRunOf(e) && e.now_cost <= budget
@@ -1233,9 +1233,33 @@ const MTA = (() => {
           .sort((x, y) => (score(y) - clubRiskPenalty(proj.clubs, outP, y)
               - doubleDefencePenalty(proj.ids, outP, y))
             - (score(x) - clubRiskPenalty(proj.clubs, outP, x)
-              - doubleDefencePenalty(proj.ids, outP, x)))[0] || null;
-        const goodRep = rep && (unavailable(outP)
-          || predicted(rep) - predicted(outP) >= 0.5) ? rep : null;
+              - doubleDefencePenalty(proj.ids, outP, x)));
+        // Club-stacking rules bind here exactly as everywhere else
+        // (owner's catch, 2026-12-13: Hall -> Hill would have been a
+        // third Bournemouth player beside Tavernier + Evanilson). A
+        // penalty alone is not enough — a high-form third-from-club or
+        // double-defence buy can still outscore it. So a CLEAN good
+        // replacement (neither risk, judged against the projected squad
+        // after this week's and earlier next-week moves) always wins;
+        // a risky buy is used only when no clean good alternative
+        // exists, and then its warning is computed BEFORE the projected
+        // squad is updated (afterwards the count has already moved and
+        // the warning vanishes — or appears when it should not).
+        // A hard-run seller's predicted points flatter him (this week's
+        // number, not the run): swapping him for a similar-predicted
+        // player WITHOUT a hard run is exactly the point of the queue,
+        // so that counts as good too — otherwise the only "good"
+        // replacement can be a third-from-club stack while clean
+        // alternatives sit just under the 0.5 bar.
+        const isGood = e => unavailable(outP)
+          || predicted(e) - predicted(outP) >= 0.5
+          || (!!hardRunOf(outP) && predicted(e) - predicted(outP) >= -0.5);
+        const stackRisk = e => thirdFromClub(proj.clubs, outP, e)
+          || !!doubleDefencePartner(proj.ids, outP, e);
+        const goodRep = ranked.find(e => isGood(e) && !stackRisk(e))
+          || ranked.find(e => isGood(e)) || null;
+        const warning = goodRep
+          ? buyWarning(proj.clubs, proj.ids, outP, goodRep) : '';
         if (goodRep) {
           proj.ids.delete(outP.id); proj.ids.add(goodRep.id);
           proj.bank += sellPrice(outP) - goodRep.now_cost;
@@ -1243,7 +1267,7 @@ const MTA = (() => {
           proj.clubs[goodRep.team] = (proj.clubs[goodRep.team] || 0) + 1;
         }
         nextWeek.push({ outP, rep: goodRep, priority: c.priority,
-          clubWarning: goodRep ? buyWarning(proj.clubs, proj.ids, outP, goodRep) : '',
+          clubWarning: warning,
           reason: unavailable(outP) ? 'he is out — sell him next week if still out'
             : newsRisky(outP) ? 'news risk on him — sell next week if it stays bad'
             : hardRunOf(outP) ? 'hard games: ' + hardRunOf(outP).fixtures

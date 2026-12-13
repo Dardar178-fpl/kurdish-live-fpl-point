@@ -165,6 +165,18 @@ table.pltable tr.rel td:first-child{box-shadow:inset 3px 0 0 #e33}
 .d1{background:#0a7d3b;color:#fff}.d2{background:#00c853;color:#04150a}.d3{background:#e8e8e8;color:#222}.d4{background:#ff5a76;color:#fff}.d5{background:#8e1030;color:#fff}.dnone{background:var(--card2);color:var(--muted)}
 .benchstrip{background:#0d2f1c;border:2px solid #ffffff22;border-radius:14px;padding:10px 6px 4px;margin:0 0 12px}
 .benchstrip h3{margin:2px 0 4px;text-align:center;color:#dfffe9;font-size:15px}
+.lucard{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin:0 0 12px}
+.luhead{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-weight:800;font-size:16px}
+.luhead img{width:26px;height:26px;object-fit:contain}
+.luhead .ko{margin-inline-start:auto;color:var(--muted);font-size:12.5px;font-weight:600;text-align:end}
+.luteam{margin-top:10px;border-top:1px solid var(--line);padding-top:8px}
+.luteam h4{margin:0 0 6px;font-size:14.5px}
+.luxi{color:var(--muted);font-size:13px;line-height:1.55;overflow-wrap:anywhere}
+.luchips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.luchip{display:inline-flex;align-items:center;gap:6px;background:var(--card2);border:1px solid var(--line);border-radius:999px;padding:3px 10px 3px 3px;font-size:13px;font-weight:700;max-width:100%}
+.luchip img{width:26px;height:33px;object-fit:cover;object-position:top;border-radius:999px;background:#fff;flex:none}
+.luchip .own{color:var(--muted);font-weight:600;font-size:11.5px}
+.lubench{border-color:#ffd54a66}
 .newscard{display:flex;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin:0 0 10px;align-items:flex-start}
 .newscard img.face{width:58px;height:73px;object-fit:cover;object-position:top;border-radius:8px;background:#232a47;flex:none}
 .newscard .hd{font-weight:700;font-size:15.5px}
@@ -303,7 +315,9 @@ footer{text-align:center;color:var(--muted);padding:24px;font-size:13px}
   </section>
   <section id="tab-teamnews" hidden>
     <h2 data-i18n="h.teamnews">📰 Bench News — who starts, who is benched</h2>
-    <p class="note" style="text-align:left">Two kinds of news here. <b>Latest news</b> is checked by our team from X and the other platforms before each deadline — leaks and reports about players starting or sitting on the bench, each with the player's real photo. <b>Confirmed benches</b> is fully automatic: the moment matches kick off, the official lineups are known and this page lists the popular players who did <b>not</b> start — it re-checks live every 30 seconds while you keep it open.</p>
+    <p class="note" style="text-align:left">Two kinds of news here. <b>Latest news</b> is checked by our team before each deadline — leaks and reports about players starting or sitting on the bench, each with the player's real photo. <b>Confirmed lineups</b> is fully automatic: official team lineups appear here about <b>1 hour before kickoff</b> — who starts ✅ and which popular players are on the bench ⚠️ — and it re-checks live every 30 seconds while you keep it open.</p>
+    <h2 data-i18n="h.lineups">✅ Confirmed lineups</h2>
+    <div id="lineupsOut">Loading…</div>
     <h2 data-i18n="h.benchlatest">🚨 Latest bench &amp; starting news</h2>
     <div id="newsFeed">Loading…</div>
     <h2 data-i18n="h.benchlive">✅ Confirmed benches — live</h2>

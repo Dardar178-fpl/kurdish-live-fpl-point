@@ -196,7 +196,14 @@ async function route(context) {
     if (path === 'bootstrap') return out(200, trimBootstrap(await fpl('/bootstrap-static/', 60)), 60, context.request);
     if (path === 'fixtures-all') return out(200, trimFixtures(await fpl('/fixtures/', 60), ['goals_scored']), 60, context.request);
     if (seg[0] === 'fixtures' && seg[1]) return out(200, trimFixtures(await fpl(`/fixtures/?event=${seg[1]}`, 20), ['goals_scored','assists','yellow_cards','red_cards']), 20, context.request);
-    if (seg[0] === 'live' && seg[1]) return out(200, trimLive(await fpl(`/event/${seg[1]}/live/`, 8)), 5, context.request);
+    if (seg[0] === 'live' && seg[1]) {
+      // Matchday crowd protection (owner, 2026-12-14): the assistant test
+      // page polls with ?shared=1 — one shared 30s edge copy for every
+      // checker, ETag/304 when unchanged. The main site's adaptive live
+      // polling keeps the plain route (5s) untouched.
+      const shared = url.searchParams.has('shared');
+      return out(200, trimLive(await fpl(`/event/${seg[1]}/live/`, shared ? 30 : 8)), shared ? 25 : 5, context.request);
+    }
     if (seg[0] === 'entry' && seg[1]) return out(200, await fpl(`/entry/${seg[1]}/`, 60));
     if (seg[0] === 'picks' && seg[1] && seg[2]) return out(200, await fpl(`/entry/${seg[1]}/event/${seg[2]}/picks/`, 60));
     if (seg[0] === 'transfers' && seg[1]) return out(200, await fpl(`/entry/${seg[1]}/transfers/`, 60));
@@ -214,19 +221,26 @@ async function route(context) {
 // (site-wide slowness fix, 2026-12-14).
 export async function onRequest(context) {
   const pathname = new URL(context.request.url).pathname;
+  const liveShared = pathname.startsWith('/api/live/') && new URL(context.request.url).searchParams.has('shared');
   const secs = (pathname === '/api/bootstrap' || pathname === '/api/fixtures-all' || pathname === '/api/bundle') ? 60
+    : liveShared ? 30
     : pathname.startsWith('/api/lineups/') ? 60
     // Personal team routes: 60s edge cache per Team ID (URL is the key), so
     // repeat opens / many visitors never multiply upstream calls.
     : /^\/api\/(entry|picks|transfers|history)\//.test(pathname) ? 60 : 0;
   if (!secs || context.request.method !== 'GET') return route(context);
   const cache = caches.default;
+  const clientCc = liveShared
+    ? 'public, max-age=25, s-maxage=30, stale-while-revalidate=30'
+    : 'public, max-age=' + secs + ', s-maxage=' + secs + ', stale-while-revalidate=' + secs;
   const hit = await cache.match(context.request);
   if (hit) {
     const et = hit.headers.get('ETag');
     if (et && context.request.headers.get('If-None-Match') === et)
-      return new Response(null, { status: 304, headers: { ETag: et, 'Cache-Control': hit.headers.get('Cache-Control') || 'public, max-age=60' } });
-    return hit;
+      return new Response(null, { status: 304, headers: { ETag: et, 'Cache-Control': clientCc } });
+    const mine = new Response(hit.body, hit);
+    mine.headers.set('Cache-Control', clientCc);
+    return mine;
   }
   const res = await route(context);
   if (res.status === 200) {
@@ -235,7 +249,7 @@ export async function onRequest(context) {
     copy.headers.set('Cache-Control', cc);
     context.waitUntil(cache.put(context.request, copy));
     const mine = new Response(res.body, res);
-    mine.headers.set('Cache-Control', cc);
+    mine.headers.set('Cache-Control', clientCc);
     return mine;
   }
   return res;

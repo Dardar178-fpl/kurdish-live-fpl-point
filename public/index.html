@@ -176,7 +176,6 @@ table.pltable tr.rel td:first-child{box-shadow:inset 3px 0 0 #e33}
 footer{text-align:center;color:var(--muted);padding:24px;font-size:13px}
 #ticker{overflow:hidden;background:linear-gradient(90deg,#37003c,#5b0a63);border-top:1px solid #ffffff26;border-bottom:1px solid #ffffff26;padding:8px 0}
 #tickerTrack{display:inline-flex;align-items:center;white-space:nowrap;animation:tickmove 60s linear infinite;will-change:transform}
-#ticker:hover #tickerTrack{animation-play-state:paused}
 @keyframes tickmove{from{transform:translateX(0)}to{transform:translateX(-50%)}}
 .titem{display:inline-flex;align-items:center;gap:7px;margin:0 16px;font-size:13.5px;font-weight:600;color:#fff}
 .titem img{width:22px;height:27px;object-fit:cover;object-position:top;border-radius:4px;background:#fff}
@@ -191,8 +190,7 @@ footer{text-align:center;color:var(--muted);padding:24px;font-size:13px}
 .cdnum{display:block;font-size:clamp(26px,7vw,42px);font-weight:900;line-height:1;color:var(--green);font-variant-numeric:tabular-nums}
 .cdlab{display:block;margin-top:5px;font-size:11px;font-weight:700;letter-spacing:1.6px;text-transform:uppercase;color:#e6d9ff}
 @media (max-width:640px){.cdwrap{max-width:100%}.cdboxes{gap:6px}.cdbox{border-radius:12px;padding:8px 2px 7px}.cdlab{font-size:10px;letter-spacing:1px}}
-@media (prefers-reduced-motion: reduce){#tickerTrack{animation:none}}
-html.lite #tickerTrack{animation:none}html.lite .dot{animation:none}
+html.lite .dot{animation:none}
 @keyframes klfpPulse{0%{opacity:1}50%{opacity:.2}100%{opacity:1}}
 </style>
 <script type="application/ld+json">

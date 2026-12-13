@@ -947,6 +947,19 @@ async function renderNewsFeed() {
       return !(p && startedIds.has(p.id));
     });
   } catch (e) { /* live feed unavailable — show the published news as-is */ }
+  // Confirmed not-playing cards (automatic): once official lineups drop (~1h before
+  // kickoff), popular players on the bench / not in the squad get a card at the top
+  // of the groups. A doubt/bench news card disappears if he is confirmed starting.
+  let confCards = [];
+  try {
+    const conf = await confirmedNotPlaying(news);
+    if (conf.startedIds.size) items = items.filter(it => {
+      if (it.status !== 'doubt' && it.status !== 'bench') return true;
+      const p = B.elements.find(x => x.web_name === it.player);
+      return !(p && conf.startedIds.has(p.id));
+    });
+    confCards = conf.cards;
+  } catch (e) { /* lineups unavailable — news as-is */ }
   // Big banner: when the NEXT gameweek's bench news will be published (main check is
   // 2.5 hours before the deadline, then live updates until the deadline itself).
   let banner = '';
@@ -958,7 +971,8 @@ async function renderNewsFeed() {
     const liveNow = new Date() >= pub && new Date() <= dl;
     banner = `<div class="side" style="text-align:center;padding:16px;margin-bottom:14px"><div style="font-size:19px;font-weight:800">${tt(liveNow ? 'n.title.live' : 'n.title.pub').replace('{gw}', currentGW)}</div><div style="margin-top:6px">${tt('n.main')}<b>${fmt(pub)}</b>${tt('n.until')}${currentGW}${tt('n.deadlineat')}<b>${fmt(dl)}</b>${tt('n.yourtime')}</div></div>`;
   }
-  if (!items.length) {
+  const confHtml = confirmedGroupHtml(confCards, news.gameweek);
+  if (!items.length && !confCards.length) {
     out.innerHTML = banner + `<div class="side"><p style="margin:0">${tt('n.none').replace('{gw}', news.gameweek)}</p><p class="note" style="text-align:left;margin:8px 0 0">${news.note}${ttEn('n.lastchecked')}${news.updated}.</p></div>`;
     return;
   }
@@ -978,13 +992,13 @@ async function renderNewsFeed() {
     ['back', tt('g.back')],
     ['suspended', tt('g.susp')],
   ];
-  out.innerHTML = banner + `<p class="note" style="text-align:left;margin-top:0">${ttEn('n.allfor').replaceAll('{gw}', news.gameweek)}</p>` + groups.map(([st, title]) => {
+  out.innerHTML = banner + `<p class="note" style="text-align:left;margin-top:0">${ttEn('n.allfor').replaceAll('{gw}', news.gameweek)}</p>` + confHtml + groups.map(([st, title]) => {
     const g = items.filter(it => groupOf(it) === st);
     if (!g.length) return '';
     return `<h3 style="margin:16px 0 8px">${title} <span style="color:var(--muted);font-size:13px">(${g.length})</span></h3>` + g.map(cardFor).join('');
   }).join('') + `<p class="note" style="text-align:left">${news.note}${ttEn('n.lastchecked')}${news.updated}.</p>`;
 }
-// ---------- Confirmed lineups (automatic, official team lists) ----------
+// ---------- Confirmed not-playing (automatic, official team lists) ----------
 // Official lineups drop about 1 hour before kickoff. The proxy trims them to
 // names/positions; here each name is matched to an FPL player at the same club
 // for his real photo — unmatched names show as plain text, never a wrong photo.
@@ -1006,63 +1020,74 @@ function luMatch(p, teamId) {
   }
   return bestScore >= 2 && !tie ? best : null;
 }
-async function renderLineups() {
-  const out = $('#lineupsOut'); if (!out) return;
-  try {
-    const [fixtures, data, news] = await Promise.all([
-      api('/api/fixtures/' + currentGW),
-      api('/api/lineups/' + currentGW).catch(() => ({ matches: [] })),
-      fetch('/news.json').then(r => r.json()).catch(() => null),
-    ]);
-    const newsNames = new Set(((news && news.items) || []).map(it => it.player));
-    // Several matches can share one kickoff time — pair by kickoff AND club names.
-    const luPair = f => {
-      const ko = +new Date(f.kickoff_time);
-      const cands = (data.matches || []).filter(m => m.kickoff === ko);
-      if (cands.length <= 1) return cands[0] || null;
-      const toks = n => new Set(luNorm(n).split(' ').filter(w => w.length > 2));
-      const score = (a, b) => { const A = toks(a), B = toks(b); let n = 0; for (const w of A) if (B.has(w)) n++; return n; };
-      let best = null, bestScore = -1;
-      for (const m of cands) {
-        const sc = score(m.home, teams[f.team_h].name) + score(m.away, teams[f.team_a].name);
-        if (sc > bestScore) { bestScore = sc; best = m; }
+async function confirmedNotPlaying(news) {
+  const startedIds = new Set(), cards = [];
+  const [fixtures, data] = await Promise.all([
+    api('/api/fixtures/' + currentGW),
+    api('/api/lineups/' + currentGW).catch(() => ({ matches: [] })),
+  ]);
+  const newsNames = new Set(((news && news.gameweek === currentGW && news.items) || []).map(it => it.player));
+  // Several matches can share one kickoff time — pair by kickoff AND club names.
+  const luPair = f => {
+    const ko = +new Date(f.kickoff_time);
+    const cands = (data.matches || []).filter(m => m.kickoff === ko);
+    if (cands.length <= 1) return cands[0] || null;
+    const toks = n => new Set(luNorm(n).split(' ').filter(w => w.length > 2));
+    const score = (a, b) => { const A = toks(a), B = toks(b); let n = 0; for (const w of A) if (B.has(w)) n++; return n; };
+    let best = null, bestScore = -1;
+    for (const m of cands) {
+      const sc = score(m.home, teams[f.team_h].name) + score(m.away, teams[f.team_a].name);
+      if (sc > bestScore) { bestScore = sc; best = m; }
+    }
+    return bestScore > 0 ? best : null;
+  };
+  const now = Date.now(), seen = new Set();
+  for (const f of fixtures) {
+    const m = luPair(f);
+    if (!m || !m.lists) continue;
+    const ko = +new Date(f.kickoff_time);
+    const fresh = ko > now - 4 * 3600e3 && ko < now + 30 * 3600e3; // today's matches, not old news
+    [[f.team_h, f.team_a, m.lists[0]], [f.team_a, f.team_h, m.lists[1]]].forEach(([teamId, oppId, list]) => {
+      if (!list) return;
+      const xiIds = new Set(), squadIds = new Set();
+      for (const p of list.xi) { const e = luMatch(p, teamId); if (e) { xiIds.add(e.id); squadIds.add(e.id); startedIds.add(e.id); } }
+      const benchEls = [];
+      for (const p of list.subs) { const e = luMatch(p, teamId); if (e) { squadIds.add(e.id); benchEls.push(e); } }
+      if (!fresh) return;
+      const notable = e => parseFloat(e.selected_by_percent) >= 2 || newsNames.has(e.web_name);
+      for (const e of benchEls) {
+        if (!notable(e) || newsNames.has(e.web_name) || seen.has(e.id)) continue; // no double card
+        seen.add(e.id); cards.push({ p: e, kind: 'bench', opp: teams[oppId].short_name });
       }
-      return bestScore > 0 ? best : null;
-    };
-    const now = Date.now();
-    let show = fixtures.filter(f => { const ko = +new Date(f.kickoff_time); return ko > now - 4 * 3600e3 && ko < now + 30 * 3600e3; });
-    if (!show.length) show = fixtures.filter(f => +new Date(f.kickoff_time) > now).slice(0, 3);
-    if (!show.length) { out.innerHTML = `<div class="side"><p style="margin:0">${tt('lu.none')}</p></div>`; return; }
-    const posRank = { G: 0, D: 1, M: 2, F: 3 };
-    const chip = (p, e, mark) => `<span class="luchip${mark === '⚠️' ? ' lubench' : ''}">${e ? `<img src="${photoOf(e)}" onerror="this.onerror=null;this.src='${shirtOf(e)}'" alt="">` : ''}<span>${mark} ${e ? e.web_name : p.name}${e ? ` <span class="own">${e.selected_by_percent}% ${tt('lu.owned')}</span>` : ''}</span></span>`;
-    const teamBlock = (teamId, list) => {
-      const t = teams[teamId];
-      if (!list) return '';
-      const xi = [...list.xi].sort((a, b) => (posRank[a.pos] ?? 9) - (posRank[b.pos] ?? 9));
-      const matched = arr => arr.map(p => [p, luMatch(p, teamId)]);
-      const notable = (arr, minOwn) => matched(arr).filter(([, e]) => e && (parseFloat(e.selected_by_percent) >= minOwn || newsNames.has(e.web_name)))
-        .sort((a, b) => parseFloat(b[1].selected_by_percent) - parseFloat(a[1].selected_by_percent));
-      const startChips = notable(xi, 2), benchChips = notable(list.subs, 1); // bench bar lower: a popular player benched is the news
-      const xiText = matched(xi).map(([p, e]) => e ? e.web_name : p.name).join(', ');
-      const subsText = matched(list.subs).map(([p, e]) => e ? e.web_name : p.name).join(', ');
-      return `<div class="luteam"><h4>${t.name}${list.formation ? ' · ' + list.formation : ''}</h4>`
-        + (startChips.length ? `<div class="luchips">${startChips.map(([p, e]) => chip(p, e, '✅')).join('')}</div>` : '')
-        + (benchChips.length ? `<div class="luchips">${benchChips.map(([p, e]) => chip(p, e, '⚠️')).join('')}</div>` : '')
-        + `<div class="luxi"><b>${tt('lu.xi')}:</b> ${xiText}</div>`
-        + `<div class="luxi"><b>${tt('lu.subs')}:</b> ${subsText}</div></div>`;
-    };
-    out.innerHTML = show.map(f => {
-      const h = teams[f.team_h], a = teams[f.team_a];
-      const m = luPair(f);
-      const ko = new Date(f.kickoff_time);
-      const when = ko.toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' }) + ' · ' + ko.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-      const state = f.finished ? tt('ft') : f.started ? '● LIVE' : (m && m.lists ? tt('lu.confirmed') : tt('lu.drop'));
-      const score = f.started && f.team_h_score !== null ? ` ${f.team_h_score} - ${f.team_a_score}` : '';
-      return `<div class="lucard"><div class="luhead"><img src="${badge(h)}" alt=""><span>${h.name} vs ${a.name}${score}</span><img src="${badge(a)}" alt=""><span class="ko">${when}<br>${state}</span></div>`
-        + (m && m.lists ? teamBlock(f.team_h, m.lists[0]) + teamBlock(f.team_a, m.lists[1]) : '')
-        + `</div>`;
-    }).join('');
-  } catch (e) { out.innerHTML = '<div class="err">' + tt('lu.err') + '</div>'; }
+      // Not in the matchday squad at all — only when the official list is complete,
+      // and never for a player already known injured/suspended or in our news.
+      if (list.xi.length === 11 && list.subs.length >= 5) {
+        for (const e of B.elements) {
+          if (e.team !== teamId || squadIds.has(e.id) || seen.has(e.id)) continue;
+          if (!notable(e) || newsNames.has(e.web_name)) continue;
+          if (e.status === 'i' || e.status === 's' || e.status === 'u') continue;
+          seen.add(e.id); cards.push({ p: e, kind: 'out', opp: teams[oppId].short_name });
+        }
+      }
+    });
+  }
+  cards.sort((a, b) => parseFloat(b.p.selected_by_percent) - parseFloat(a.p.selected_by_percent));
+  return { startedIds, cards };
+}
+function confirmedGroupHtml(cards, gw) {
+  if (!cards.length) return '';
+  const show = cards.slice(0, 12), more = cards.length - show.length;
+  const card = c => {
+    const p = c.p;
+    const badge = c.kind === 'bench'
+      ? '<span class="flag f-i">' + tt('cb.benchbadge') + '</span>'
+      : '<span class="flag f-s">' + tt('cb.outbadge') + '</span>';
+    const text = (c.kind === 'bench' ? tt('cb.benchtext') : tt('cb.outtext')).replace('{opp}', c.opp);
+    return `<div class="newscard"><img class="face" src="${photoOf(p)}" onerror="this.onerror=null;this.src='${shirtOf(p)}'" alt=""><div><div>${shirtImg(p)}<b>${p.web_name}</b> (${teams[p.team].short_name}) ${badge} <span class="flag" style="background:#37003c;color:#fff">GW${gw}</span></div><div class="hd" dir="auto">${text}</div><div class="src">${tt('bn.owned').replace('{x}', p.selected_by_percent)}</div></div></div>`;
+  };
+  return `<h3 style="margin:16px 0 8px">${tt('g.confirmedbench')} <span style="color:var(--muted);font-size:13px">(${cards.length})</span></h3>`
+    + show.map(card).join('')
+    + (more > 0 ? `<p class="note" style="text-align:left">+${more} ${tt('cb.more')}</p>` : '');
 }
 async function renderBench() {
   const out = $('#benchOut');
@@ -1290,7 +1315,7 @@ async function openTab(name) {
   if (b.dataset.tab === 'ban') { try { await renderBan(); } catch (e) { /* handled inside */ } }
   if (b.dataset.tab === 'prices') { try { await renderPrices(); } catch (e) { /* handled inside */ } pricesTimer = setInterval(renderPrices, LIVE_REFRESH_MS); }
   if (b.dataset.tab === 'totw' && !totwDone) { totwDone = true; try { await renderTOTW(); } catch (e) { /* handled inside */ } }
-  if (b.dataset.tab === 'teamnews') { try { await renderLineups(); await renderNewsFeed(); await renderBench(); } catch (e) { /* handled inside */ } newsTimer = setInterval(async () => { try { await renderLineups(); } catch (e) { /* keep last render */ } try { await renderNewsFeed(); } catch (e) { /* keep last render */ } try { await renderBench(); } catch (e) { /* handled inside */ } }, 30000); }
+  if (b.dataset.tab === 'teamnews') { try { await renderNewsFeed(); await renderBench(); } catch (e) { /* handled inside */ } newsTimer = setInterval(async () => { try { await renderNewsFeed(); } catch (e) { /* keep last render */ } try { await renderBench(); } catch (e) { /* handled inside */ } }, 30000); }
 }
 document.querySelectorAll('nav button').forEach(b => b.onclick = () => openTab(b.dataset.tab));
 // If a #tab link is followed while the site is already open, switch to that tab.
@@ -1385,6 +1410,11 @@ const STR = {
   'n.lastchecked': [' Last checked: ', ' دوایین پشکنین: '],
   'b.bench': ['🚨 ON THE BENCH', '🚨 لەسەر کورسی یەدەگ'], 'b.start': ['✅ STARTS', '✅ یاری دەکات'],
   'b.back': ['✅ BACK', '✅ گەڕاوەتەوە'], 'b.doubt': ['❓ DOUBT', '❓ گومانلێکراو'], 'b.susp': ['⛔ SUSPENDED', '⛔ سڕکراوە'],
+  'g.confirmedbench': ['⚠️ Confirmed bench — not starting', '⚠️ یەدەگی پشتڕاستکراوە — یاری ناکەن'],
+  'cb.benchbadge': ['⚠️ BENCH', '⚠️ یەدەگە'], 'cb.outbadge': ['❌ NOT IN SQUAD', '❌ لە پێکهاتەکەدا نییە'],
+  'cb.benchtext': ['⚠️ BENCH — confirmed not starting vs {opp} today. Lineups are out.', '⚠️ یەدەگە — پشتڕاست کراوەتەوە کە ئەمڕۆ بەرامبەر {opp} یاری ناکات. پێکهاتەکان دەرچوون.'],
+  'cb.outtext': ['❌ Not in the squad vs {opp} today. Lineups are out.', '❌ ئەمڕۆ بەرامبەر {opp} لە پێکهاتەکەدا نییە. پێکهاتەکان دەرچوون.'],
+  'cb.more': ['more confirmed not starting', 'یاریزانی تر پشتڕاست کراوەتەوە یاری ناکەن'],
   'g.bench': ['🚨 On the bench', '🚨 لەسەر کورسی یەدەگ'], 'g.start': ['✅ Starts', '✅ یاری دەکەن'],
   'g.doubt': ['❓ Doubts — may not start', '❓ گومانلێکراوەکان — لەوانەیە یاری نەکەن'],
   'g.back': ['✅ Back — available again', '✅ گەڕاونەتەوە — دیسان بەردەستن'], 'g.susp': ['⛔ Suspended', '⛔ سڕکراوەکان'],
@@ -1454,16 +1484,6 @@ const STR = {
   'tk.up': ['📈 <b>{n}</b> price up to ', '📈 نرخی <b>{n}</b> بەرز بووەوە بۆ '],
   'tk.down': ['📉 <b>{n}</b> price down to ', '📉 نرخی <b>{n}</b> دابەزی بۆ '],
   'tk.scorer': ['Top scorer this season: <b>{n}</b> ({g})', 'باشترین گۆڵکاری ئەم وەرزە: <b>{n}</b> ({g})'],
-  'h.lineups': ['✅ Confirmed lineups', '✅ پێکهاتە سەرەکییەکان'],
-  'lu.drop': ['⏳ Lineups drop about 1 hour before kickoff', '⏳ پێکهاتەکان نزیکەی ١ کاتژمێر پێش دەستپێکردن دەردەکەون'],
-  'lu.confirmed': ['✅ Lineups confirmed', '✅ پێکهاتەکان پشتڕاست کرانەوە'],
-  'lu.starts': ['✅ Starts', '✅ سەرەکییە'],
-  'lu.bench': ['⚠️ On the bench', '⚠️ یەدەگە'],
-  'lu.xi': ['Starting XI', 'یازدە سەرەکییەکە'],
-  'lu.subs': ['Substitutes', 'یەدەگەکان'],
-  'lu.owned': ['owned', 'خاوەندارێتی'],
-  'lu.none': ['No matches coming up right now — confirmed lineups will appear here about 1 hour before the next kickoff.', 'لە ئێستادا هیچ یارییەک نییە — پێکهاتە سەرەکییەکان نزیکەی ١ کاتژمێر پێش یاریی داهاتوو لێرە دەردەکەون.'],
-  'lu.err': ['Confirmed lineups could not load right now — retrying…', 'پێکهاتە سەرەکییەکان نەتوانران باربکرێن — هەوڵدەدرێتەوە…'],
   'share.text': ['Live FPL points & bonus, weekly picks, team news and injuries — updated live ⚽', 'خاڵ و بۆنەسی زیندووی FPL، هەڵبژاردنەکانی هەفتە، هەواڵی یەدەگ و پێکان — بە زیندوویی نوێ دەکرێتەوە']
 };
 function tt(key) { const s = STR[key]; if (!s) return key; return siteLang === 'ku' ? (s[1] || s[0]) : s[0]; }
@@ -1477,7 +1497,7 @@ const KU = {
   "nav.games": "پەخشی یاریەکان",
   "nav.picks": "هەڵبژاردەکانی هەفتە",
   "nav.injuries": "هەواڵی پێکانی یاریزانان",
-  "nav.teamnews": "هەواڵی یەدەگەکان", "h.lineups": "✅ پێکهاتە سەرەکییەکان",
+  "nav.teamnews": "هەواڵی یەدەگەکان",
   "nav.fixtures": "یارییەکان",
   "nav.table": "خشتەی ڕیزبەندی",
   "nav.target": "ئامانجەکان",

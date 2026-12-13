@@ -1286,6 +1286,24 @@ const MTA = (() => {
       // his own games are hard or his form is quiet — and never the captain
       // pick, a player he just bought himself, an easy-run keeper, or a
       // player our experts are picking.
+      // Affordability is sequential, not just today's bank (found
+      // 2026-12-13): Rudoni -> Dewsbury-Hall was £0.3m short on bank
+      // alone, while the first main road (N.Jackson -> Calvert-Lewin)
+      // frees £0.8m and he has 2 free transfers — so the easy-games
+      // pair vanished for a money reason that was not real. A seller
+      // short on bank alone may be funded by earlier main-plan moves
+      // that free money, provided the differential still fits inside
+      // his free transfers; the card states the funding move plainly.
+      const fundingPrefixes = [];
+      for (let k = 1; k <= Math.min(plan.length, ftLeft - 1); k++) {
+        const moves = plan.slice(0, k);
+        const freed = moves.reduce((sum, mv) => sum + sellPrice(mv.outP) - mv.rep.now_cost, 0);
+        if (freed > 0) fundingPrefixes.push({ moves, freed });
+      }
+      const fundingFor = (o, rep, shortfall) => fundingPrefixes.find(f =>
+        f.freed >= shortfall
+        && !f.moves.some(mv => mv.outP.id === o.id || mv.rep.id === rep.id
+          || mv.outP.team === rep.team || mv.rep.team === rep.team)) || null;
       const sellerFor = rep => squad
         .filter(o => o.element_type === rep.element_type
           && !manualBoughtIds.has(o.id) && !unavailable(o)
@@ -1294,9 +1312,11 @@ const MTA = (() => {
           && !expertCore.has(o.web_name) && !easyRunKeeper(o)
           && (teamFx[o.team].next >= 4 || teamFx[o.team].next3 >= 3.3 || hardRunOf(o) || (+o.form || 0) < 4.0)
           && predicted(rep) - predicted(o) >= -1.25
-          && sellPrice(o) + bank >= rep.now_cost
           && ((clubCounts[rep.team] || 0) - (rep.team === o.team ? 1 : 0)) < 3)
         .map(o => {
+          const shortfall = rep.now_cost - (sellPrice(o) + bank);
+          const funding = shortfall > 0 ? fundingFor(o, rep, shortfall) : null;
+          if (shortfall > 0 && !funding) return null;
           let s = (teamFx[o.team].next >= 4 ? 0.9 : teamFx[o.team].next === 3 ? 0.25 : 0)
             + (teamFx[o.team].next3 >= 3.3 ? 0.7 : teamFx[o.team].next3 >= 3 ? 0.25 : 0)
             + ((+o.form || 0) < 3 ? 0.55 : (+o.form || 0) < 4 ? 0.3 : 0)
@@ -1308,13 +1328,19 @@ const MTA = (() => {
             - Math.max(0, predicted(o) - predicted(rep)) * 0.5
             // Hard-run seller: selling before the run is the point.
             + hardSellPressure(o) * 0.9
-            - score(o) * 0.12;
+            - score(o) * 0.12
+            // Needing a funding move first is a small extra cost: a
+            // directly affordable seller is preferred.
+            - (funding ? 0.4 : 0);
           return { outP: o, sellerScore: s,
+            fundingMoves: funding ? funding.moves : null,
+            fundingFreed: funding ? funding.freed : 0,
             thirdFromClub: thirdFromClub(clubCounts, o, rep),
             doubleDefence: !!doubleDefencePartner(squad, o, rep),
             doubleDefenceWarning: doubleDefenceWarning(squad, o, rep),
             clubWarning: buyWarning(clubCounts, squad, o, rep) };
         })
+        .filter(Boolean)
         // A seller who creates neither a third-from-club stack nor a
         // double defence always beats one who does, whatever the seller
         // scores say. Selling the existing defender from the buy's club
@@ -1352,6 +1378,7 @@ const MTA = (() => {
           return { rep: p, outP: seller.outP, baseDiffScore, easyRun,
             actualReturns: actualReturns(p), minutesPenalty: minutesPenalty(p),
             cleanSheet: cleanSheetCheck(p),
+            fundingMoves: seller.fundingMoves, fundingFreed: seller.fundingFreed,
             thirdFromClub: seller.thirdFromClub,
             doubleDefence: seller.doubleDefence,
             doubleDefenceWarning: seller.doubleDefenceWarning,
@@ -1615,7 +1642,16 @@ const MTA = (() => {
                 + teamFx[outP.team].next3.toFixed(1) + ')'
               : 'quiet form';
         const strongTeam = c.teamStrength >= 3.5;
+        const fundingText = c.fundingMoves
+          ? c.fundingMoves.map(mv => mv.outP.web_name + ' → ' + mv.rep.web_name).join(', ')
+          : '';
+        const fundingNote = c.fundingMoves
+          ? ' Money works after ' + fundingText + ' frees ' + money(c.fundingFreed)
+            + ' — together they use ' + (c.fundingMoves.length + 1) + ' free transfers.'
+          : '';
         differentials.push({
+          fundingMoves: c.fundingMoves || null, fundingFreed: c.fundingFreed || 0,
+          fundingNote,
           outP, rep, position: rep.element_type, cleanSheet: c.cleanSheet || null,
           cleanSheetPick: !!(bestCleanSheetDef && rep.id === bestCleanSheetDef.rep.id),
           diffScore: c.diffScore, baseDiffScore: c.baseDiffScore,
@@ -1638,7 +1674,7 @@ const MTA = (() => {
             + (c.cleanSheet ? ' · ' + cleanSheetText(c) : '')
             + ' · ' + ownText(rep)
             + ' of managers own him' + (strongTeam ? ' · plays for a strong team' : '')
-            + ' · ' + predText + '.',
+            + ' · ' + predText + '.' + fundingNote,
           fullReason: 'Sell ' + outP.web_name + ' — ' + sellerWhy.replace(/\.$/, '') + ', form ' + outP.form
             + ', predicted ' + predicted(outP).toFixed(1) + ' pts. '
             + 'Buy ' + rep.web_name + ' — next games ' + fxListText(rep)
@@ -1649,7 +1685,7 @@ const MTA = (() => {
             + (consensus ? '; he is not in our experts\' team this week, so this is a true difference from the consensus' : '')
             + '. Higher risk, higher reward: if he blanks you lose a little ground, '
             + 'if he returns in his easy games you gain on the managers who do not own him.'
-            + (c.clubWarning ? ' ' + c.clubWarning : ''),
+            + (c.clubWarning ? ' ' + c.clubWarning : '') + fundingNote,
         });
       }
     }

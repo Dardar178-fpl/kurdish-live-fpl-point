@@ -42,7 +42,7 @@ function trimFixtures(list, statIds) {
 }
 const LIVE_FIELDS = ['total_points','bps','minutes','starts','goals_scored','assists','clean_sheets','bonus','defensive_contribution','saves','yellow_cards','red_cards','goals_conceded','own_goals','penalties_saved','penalties_missed'];
 function trimLive(d) {
-  return { elements: (d.elements || []).map(e => ({ id: e.id, stats: pick(e.stats || {}, LIVE_FIELDS), explain: e.explain || [] })) };
+  return { elements: (d.elements || []).map(e => ({ id: e.id, stats: pick(e.stats || {}, LIVE_FIELDS) })) };
 }
 
 async function statistico(id) {

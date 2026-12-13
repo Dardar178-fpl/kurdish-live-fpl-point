@@ -13,7 +13,7 @@ const $ = s => document.querySelector(s);
 // bootstrap/fixtures payloads every time (slowness fix, 2026-12-14).
 const apiCache = new Map();
 const apiTtl = p => p.includes('fixtures-all') ? 60000 : p.includes('/lineups/') ? 60000
-  : p.includes('bootstrap') ? 60000 : p.includes('/livepack/') ? 20000
+  : p.includes('bootstrap') ? 60000 : p.includes('/livepack/') ? 55000
   : p.includes('/fixtures/') ? 20000 : p.includes('/live/') ? 20000 : 0;
 // Static JSON (picks/news/coach/europe) shared + deduped for 30s in memory;
 // browser cache headers in _headers do the same across page loads.
@@ -1471,7 +1471,7 @@ async function openTab(name) {
   if (tableTimer) { clearInterval(tableTimer); tableTimer = null; }
   if (statsTimer) { clearInterval(statsTimer); statsTimer = null; }
   if (pricesTimer) { clearInterval(pricesTimer); pricesTimer = null; }
-  if (b.dataset.tab === 'games') { try { await renderGames(); } catch (e) { /* handled inside */ } gamesTimer = every(renderGames, 30000); }
+  if (b.dataset.tab === 'games') { try { await renderGames(); } catch (e) { /* handled inside */ } gamesTimer = every(renderGames, 60000); }
   if (b.dataset.tab === 'injuries') { try { await renderInjuries(); } catch (e) { /* handled inside */ } injTimer = every(renderInjuries, 30000); }
   if (b.dataset.tab === 'coach') { try { await renderCoach(); } catch (e) { /* handled inside */ } coachTimer = every(renderCoach, 30000); }
   if (b.dataset.tab === 'fixtures') { try { await renderFixtures(); } catch (e) { /* handled inside */ } }
@@ -1795,16 +1795,19 @@ if (shareBtn) shareBtn.addEventListener('click', async () => {
 
 // Auto refresh
 setInterval(() => { $('#updated').textContent = lastUpdate ? tt('updated').replace('{s}', Math.max(0, Math.round((Date.now() - lastUpdate) / 1000))) : '—'; }, 1000);
-// Live refresh tuned for 10,000 visitors/day (owner, 2026-12-14): one
-// shared livepack request per poll, 30s while playing, 20s late minutes,
-// 30s near kickoff, 2 min quiet, 10 min once every match finished (just
-// enough to catch the next gameweek). Points can lag up to ~30s — the
-// honest trade for crowd capacity. Hidden tabs ask nothing at all.
+// CROWD MODE (owner, 2026-12-14): 20,000 live users target. One shared
+// livepack request per poll, 60s while playing, 30s late minutes, 60s
+// near kickoff, 2 min quiet, 10 min once every match finished. Points
+// can lag up to ~60s — honest trade for crowd capacity. Hidden tabs ask
+// nothing. NOTE: pages.dev has no CDN shelf for Function routes (no
+// cf-cache-status observed); each poll still invokes the Function, so
+// true 20k-simultaneous needs custom domain + Cache Rule (shelf HIT)
+// or Workers Paid. Headers are shelf-ready for that day.
 // Daryan's older rule still stands: near 60% daily usage, slow further.
-const LIVE_REFRESH_MS = 30000;
+const LIVE_REFRESH_MS = 60000;
 function scheduleRefresh() {
-  const ms = document.hidden ? 60000 : liveState.late ? 20000 : liveState.playing ? LIVE_REFRESH_MS
-    : liveState.soon ? 30000 : liveState.finished ? 600000 : 120000;
+  const ms = document.hidden ? 60000 : liveState.late ? 30000 : liveState.playing ? LIVE_REFRESH_MS
+    : liveState.soon ? 60000 : liveState.finished ? 600000 : 120000;
   setTimeout(() => { if (!document.hidden) refresh().catch(() => {}); scheduleRefresh(); }, ms);
 }
 async function buildTicker() {

@@ -1,10 +1,24 @@
 /app.js
   Cache-Control: public, max-age=60, stale-while-revalidate=300
 /*.png
-  Cache-Control: public, max-age=86400
+  Cache-Control: public, max-age=604800, stale-while-revalidate=86400
 /*.jpg
-  Cache-Control: public, max-age=86400
+  Cache-Control: public, max-age=604800, stale-while-revalidate=86400
 /*.webp
+  Cache-Control: public, max-age=604800, stale-while-revalidate=86400
+/*.html
+  Cache-Control: public, max-age=0, must-revalidate
+/picks.json
+  Cache-Control: public, max-age=30, stale-while-revalidate=120
+/news.json
+  Cache-Control: public, max-age=15, stale-while-revalidate=60
+/coachnews.json
+  Cache-Control: public, max-age=30, stale-while-revalidate=120
+/europe.json
+  Cache-Control: public, max-age=300, stale-while-revalidate=600
+/settings.json
+  Cache-Control: no-cache
+/manifest.json
   Cache-Control: public, max-age=86400
 /sw.js
   Cache-Control: no-cache

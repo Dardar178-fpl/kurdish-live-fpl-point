@@ -447,11 +447,23 @@ function pickSquad(scoreFn, counts, budget, seedList) {
   // the budget — never to squeeze them out (the GW15 bug: Haaland and Raya vanished).
   // tryTake still enforces position counts, the 3-per-team cap and the budget reserve,
   // so a core name that cannot fit is skipped gracefully, in priority order.
-  // Seeding is strictly in priority order and never displaces: a name that cannot
-  // fit is skipped, and the greedy fill spends the leftover money on the best
-  // available players instead. (An earlier displacement retry sacrificed
-  // B.Fernandes to fit Isak — a priority inversion.)
-  if (seedList) for (const n of seedList) { const p = sorted.find(x => x.web_name === n); if (p) tryTake(p); }
+  // Seeding never displaces: a name that cannot fit is skipped, and the greedy
+  // fill spends the leftover money on the best available players instead. (An
+  // earlier displacement retry sacrificed B.Fernandes to fit Isak — a priority
+  // inversion.) Priority is NOT the core list's written order: cores are written
+  // grouped by position (GK, DEF, MID, FWD), so list-order seeding spent the
+  // budget on defenders/midfielders first and starved the forwards last —
+  // GW16 Wildcard seeded £77.5m of core, then the budget reserve blocked
+  // Calvert-Lewin, Thiago and expert-backed Barry (by £0.7m), none of whom
+  // appeared in the 15 despite being in the core. So: the two captain seeds
+  // go first, then the rest of the core seeds by score (expert-consensus boost
+  // + model), so the strongest core names claim their places before the money
+  // runs out, whichever position they play.
+  if (seedList) {
+    const seedPlayers = seedList.map(n => sorted.find(x => x.web_name === n)).filter(Boolean);
+    const ordered = [...seedPlayers.slice(0, 2), ...seedPlayers.slice(2).sort((a, b) => scoreFn(b) - scoreFn(a))];
+    for (const p of ordered) tryTake(p);
+  }
   for (const p of sorted) tryTake(p);
   // Any slot still open: fill cheapest-first, still always inside the budget.
   for (const p of [...B.elements].filter(eligible).sort((a, b) => a.now_cost - b.now_cost)) tryTake(p);

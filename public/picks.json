@@ -4,9 +4,9 @@
   "Groß",
   "Wirtz",
   "Calvert-Lewin",
+  "Ødegaard",
   "Tavernier",
   "Gibbs-White",
-  "Thiago",
   "Evanilson"
  ],
  "freeHitCore": [
@@ -19,14 +19,14 @@
   "Wirtz",
   "Gibbs-White",
   "Tavernier",
-  "Enzo",
+  "Ødegaard",
   "Haaland",
   "Calvert-Lewin"
  ],
  "gameweek": 16,
- "note": "Early suggestions for GW16 collected by our team from experts, then combined with the official FPL data (form, expected points, minutes, price, fixture difficulty). Haaland is the clear early consensus captain at home to Hull City, with Groß at home to Ipswich Town and in-form Wirtz at home to Spurs the leading alternatives, followed by Calvert-Lewin at home to Fulham and Tavernier at home to Coventry City. The Free Hit core leans into the best home fixtures for Manchester City, Brighton, Bournemouth and Leeds, while the Wildcard core also keeps players with strong runs through the Christmas fixtures. Saka and João Pedro remain out, and Virgil is only 50% to play, so check the final update before the deadline.",
+ "note": "Early suggestions for GW16 collected by our team from experts, then combined with the official FPL data (form, expected points, minutes, price, fixture difficulty). Haaland is the clear early consensus captain at home to Hull City, with Groß at home to Ipswich Town and in-form Wirtz at home to Spurs the leading alternatives, followed by Calvert-Lewin at home to Fulham and Ødegaard, who joins the list after his big GW15 return, at home to Manchester United. The Free Hit core leans into the best home fixtures for Manchester City, Brighton, Bournemouth and Leeds, while the Wildcard core also keeps players with strong runs through the Christmas fixtures. Saka and João Pedro remain out, Virgil is only 50% to play, and Van Hecke is expected to be available after illness though still flagged, so check the final update before the deadline.",
  "sources": [],
- "updated": "2026-12-13",
+ "updated": "2026-12-15",
  "wildcardCore": [
   "Raya",
   "Gabriel",
@@ -37,7 +37,7 @@
   "Groß",
   "Wirtz",
   "Gibbs-White",
-  "Rogers",
+  "Ødegaard",
   "Szoboszlai",
   "Haaland",
   "Calvert-Lewin",

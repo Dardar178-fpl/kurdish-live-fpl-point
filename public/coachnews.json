@@ -104,6 +104,154 @@
     "Bobb",
     "Lecomte"
    ]
+  },
+  {
+   "club": "Liverpool",
+   "coach": "Andoni Iraola",
+   "text": "Iraola says it will be difficult for Virgil to be fit to face Spurs, though he is improving and not definitely ruled out. Gravenberch, Ekitiké and Endo remain out, Bradley and Leoni are still building fitness after returning to training, and Barcola and Mac Allister are available again after suspension.",
+   "players": [
+    "Virgil",
+    "Gravenberch",
+    "Ekitiké",
+    "Endo",
+    "Bradley",
+    "Leoni",
+    "Barcola",
+    "Mac Allister"
+   ]
+  },
+  {
+   "club": "Arsenal",
+   "coach": "Mikel Arteta",
+   "text": "Saka is close to returning to training, but Arteta does not yet have a date for his playing comeback, so he remains out.",
+   "players": [
+    "Saka"
+   ]
+  },
+  {
+   "club": "Man City",
+   "coach": "Enzo Maresca",
+   "text": "Kovačić is the only absentee and everyone else is fit, including Haaland after his midweek rest. Maresca praised Cherki but said selection depends on the game plan.",
+   "players": [
+    "Kovačić",
+    "Haaland",
+    "Cherki"
+   ]
+  },
+  {
+   "club": "Spurs",
+   "coach": "Roberto De Zerbi",
+   "text": "Van Hecke and Tonali are both fit and available for the trip to Liverpool. Williams-Barnett misses out with fatigue, Tosin has joined the injury list, and Mudryk, Xavi, Sávio and Odobert remain sidelined.",
+   "players": [
+    "Van Hecke",
+    "Tonali",
+    "Williams-Barnett",
+    "Tosin",
+    "Mudryk",
+    "Xavi",
+    "Sávio",
+    "Odobert"
+   ]
+  },
+  {
+   "club": "Brighton",
+   "coach": "Fabian Hurzeler",
+   "text": "Struijk will be assessed after a small issue from the Everton game, with Hurzeler hoping he is available. Wieffer and Minteh only missed the midweek European game because they are not in that squad. Dunk, Ferguson and Yalcouyé remain out, and Andrés is available again after suspension.",
+   "players": [
+    "Struijk",
+    "Wieffer",
+    "Minteh",
+    "Dunk",
+    "Ferguson",
+    "Yalcouyé",
+    "Andrés"
+   ]
+  },
+  {
+   "club": "Aston Villa",
+   "coach": "Unai Emery",
+   "text": "Lindelöf (about two weeks) and Goretzka (three to four weeks) miss the trip to Chelsea, and Onana remains a long-term absentee. Garnacho cannot face his parent club, and everyone else is available and training normally.",
+   "players": [
+    "Lindelöf",
+    "Goretzka",
+    "Onana",
+    "Garnacho"
+   ]
+  },
+  {
+   "club": "Man Utd",
+   "coach": "Mauricio Pochettino",
+   "text": "Cunha, De Ligt and Martinez are at different stages of recovery and will be assessed day by day. Heaven is training normally and available, while Yoro, Baleba, Ugarte and Šeško remain out.",
+   "players": [
+    "Cunha",
+    "De Ligt",
+    "Martinez",
+    "Heaven",
+    "Yoro",
+    "Baleba",
+    "Ugarte",
+    "Šeško"
+   ]
+  },
+  {
+   "club": "Everton",
+   "coach": "David Moyes",
+   "text": "Nørgaard is a long-term absentee and Hackney faces a late check after a knock. Branthwaite's minutes are being managed after his return, and Barry started and scored twice in midweek despite carrying a small ankle issue in recent weeks.",
+   "players": [
+    "Nørgaard",
+    "Hackney",
+    "Branthwaite",
+    "Barry"
+   ]
+  },
+  {
+   "club": "Brentford",
+   "coach": "Keith Andrews",
+   "text": "Ajer is okay after illness and has trained, and Yarmoliuk is fine after his head knock. Schuster has had ankle surgery and will be out for weeks, while Henry, Wilson, Hickey and Collins remain sidelined.",
+   "players": [
+    "Ajer",
+    "Yarmoliuk",
+    "Schuster",
+    "Henry",
+    "Wilson",
+    "Hickey",
+    "Collins"
+   ]
+  },
+  {
+   "club": "Nott'm Forest",
+   "coach": "Oliver Glasner",
+   "text": "Murillo is suspended for one match. Igor Jesus is back after illness, but Wood is out for two to three weeks with a hamstring injury. McAtee, Dominguez and Savona remain out while building fitness.",
+   "players": [
+    "Murillo",
+    "Igor Jesus",
+    "Wood",
+    "McAtee",
+    "Dominguez",
+    "Savona"
+   ]
+  },
+  {
+   "club": "Crystal Palace",
+   "coach": "Thomas Frank",
+   "text": "Sarr has yet to return to team training and misses out again, along with Chadi Riad. Mitchell is progressing but this game may come too soon. Ahanor is out for weeks with a hamstring injury, Timber for two to three weeks with an ankle ligament sprain, and Doucouré has a minor muscle injury.",
+   "players": [
+    "Sarr",
+    "Chadi Riad",
+    "Mitchell",
+    "Ahanor",
+    "Timber",
+    "Doucouré"
+   ]
+  },
+  {
+   "club": "Ipswich Town",
+   "coach": "Gary O'Neil",
+   "text": "Palacios and Furlong remain out. Illness is going around the camp and a couple of unnamed players missed training, but O'Neil hopes they will be fit and that he will have a strong team to choose from.",
+   "players": [
+    "Palacios",
+    "Furlong"
+   ]
   }
  ],
  "lastWeek": {

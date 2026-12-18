@@ -3,8 +3,8 @@
   "Haaland",
   "Groß",
   "Wirtz",
-  "Calvert-Lewin",
   "Ødegaard",
+  "Calvert-Lewin",
   "Tavernier",
   "Gibbs-White",
   "Evanilson"
@@ -24,9 +24,9 @@
   "Calvert-Lewin"
  ],
  "gameweek": 16,
- "note": "Early suggestions for GW16 collected by our team from experts, then combined with the official FPL data (form, expected points, minutes, price, fixture difficulty). Haaland is the clear early consensus captain at home to Hull City, with Groß at home to Ipswich Town and in-form Wirtz at home to Spurs the leading alternatives, followed by Calvert-Lewin at home to Fulham and Ødegaard, who joins the list after his big GW15 return, at home to Manchester United. The Free Hit core leans into the best home fixtures for Manchester City, Brighton, Bournemouth and Leeds, while the Wildcard core also keeps players with strong runs through the Christmas fixtures. Saka and João Pedro remain out, Virgil is only 50% to play, and Van Hecke is expected to be available after illness though still flagged, so check the final update before the deadline.",
+ "note": "Final suggestions for GW16 collected by our team from experts, then combined with the official FPL data (form, expected points, minutes, price, fixture difficulty). Haaland is the clear consensus captain at home to Hull City, who are without McBurnie, with Groß at home to Ipswich Town and in-form Wirtz at home to Spurs the leading alternatives, followed by Ødegaard at home to Manchester United. Calvert-Lewin stays in the cores at home to Fulham but drops in the captain order: he took a hit to his foot, missed some training and faces a late call, though his coach is carefully optimistic he will be available. The Free Hit core leans into the best home fixtures for Manchester City, Brighton, Bournemouth and Leeds, while the Wildcard core also keeps players with strong runs through the Christmas fixtures. Saka remains out, Virgil is only 50% to play, Van Hecke is still flagged after illness, and João Pedro is back in training and could return on Monday, though his minutes may be managed after so long out.",
  "sources": [],
- "updated": "2026-12-15",
+ "updated": "2026-12-18",
  "wildcardCore": [
   "Raya",
   "Gabriel",
@@ -44,5 +44,5 @@
   "Thiago",
   "Barry"
  ],
- "stage": "early"
+ "stage": "final"
 }

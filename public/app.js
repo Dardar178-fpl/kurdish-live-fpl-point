@@ -424,8 +424,8 @@ function pickSquad(scoreFn, counts, budget, seedList) {
   // Reserve a realistic STARTER price per open slot, not the cheapest body in the game:
   // cheapest-price reserve let an expensive seeded core starve the forward slots into
   // £4.2m non-players (GW16 Wildcard). A regular = 450+ minutes this season.
-  const cheapestExcl = t => { let m = Infinity, reg = Infinity; for (const e of B.elements) { if (e.element_type !== t || !eligible(e) || squad.includes(e)) continue; if (e.now_cost < m) m = e.now_cost; if ((e.minutes || 0) >= 450 && e.now_cost < reg) reg = e.now_cost; } return reg !== Infinity ? reg : (m === Infinity ? 40 : m); };
-  const reserveFor = need => Object.entries(need).reduce((s, [t, n]) => s + n * cheapestExcl(+t), 0);
+  const cheapestExcl = (t, starter = true) => { let m = Infinity, reg = Infinity; for (const e of B.elements) { if (e.element_type !== t || !eligible(e) || squad.includes(e)) continue; if (e.now_cost < m) m = e.now_cost; if ((e.minutes || 0) >= 450 && e.now_cost < reg) reg = e.now_cost; } return starter && reg !== Infinity ? reg : (m === Infinity ? 40 : m); };
+  const reserveFor = (need, starter = true) => Object.entries(need).reduce((s, [t, n]) => s + n * cheapestExcl(+t, starter), 0);
   const squad = [], perTeam = {}, defClubs = {}; let cost = 0;
   const need = { ...counts };
   // Daryan's whole-system rule (My Team, 2026-12-12; Weekly Picks, 2026-12-14):
@@ -433,12 +433,16 @@ function pickSquad(scoreFn, counts, budget, seedList) {
   // GK + defender from the same club is fine. Applies to seeded core too:
   // the GW16 core seeded De Cuyper + Vuskovic (both Brighton) with no check.
   const doubleDef = p => p.element_type === 2 && defClubs[p.team];
-  const tryTake = p => {
+  const tryTake = (p, seedPhase = false) => {
     if (!need[p.element_type] || squad.includes(p)) return false;
     if ((perTeam[p.team] || 0) >= 3) return false;
     if (doubleDef(p)) return false;
     const needAfter = { ...need, [p.element_type]: need[p.element_type] - 1 };
-    if (cost + p.now_cost + reserveFor(needAfter) > budget) return false;
+    // Expert-core seeding reserves only the true cheapest floor for remaining slots:
+    // starter-price reserve during seeding blocked core forwards (GW16 final:
+    // Calvert-Lewin in wildcardCore but invisible in the 15, £76.4m seeded before him).
+    // Greedy fill still reserves starter prices so non-core slots are not fodder.
+    if (cost + p.now_cost + reserveFor(needAfter, !seedPhase) > budget) return false;
     squad.push(p); perTeam[p.team] = (perTeam[p.team] || 0) + 1; if (p.element_type === 2) defClubs[p.team] = 1; cost += p.now_cost; need[p.element_type]--;
     return true;
   };
@@ -462,7 +466,7 @@ function pickSquad(scoreFn, counts, budget, seedList) {
   if (seedList) {
     const seedPlayers = seedList.map(n => sorted.find(x => x.web_name === n)).filter(Boolean);
     const ordered = [...seedPlayers.slice(0, 2), ...seedPlayers.slice(2).sort((a, b) => scoreFn(b) - scoreFn(a))];
-    for (const p of ordered) tryTake(p);
+    for (const p of ordered) tryTake(p, true);
   }
   for (const p of sorted) tryTake(p);
   // Any slot still open: fill cheapest-first, still always inside the budget.

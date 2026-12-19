@@ -288,16 +288,25 @@ function renderMatches(fixtures, pts, bpsMap) {
 }
 
 function teamPitch(teamId, liveById) {
-  const played = B.elements.filter(e => e.team === teamId && liveById[e.id] && liveById[e.id].stats.minutes > 0);
-  const byPos = { 1: [], 2: [], 3: [], 4: [] };
-  for (const p of played) byPos[p.element_type].push(p);
-  for (const k in byPos) byPos[k].sort((a, b) => (liveById[b.id].stats.starts - liveById[a.id].stats.starts) || (liveById[b.id].stats.minutes - liveById[a.id].stats.minutes));
-  const starters = [byPos[1][0], ...byPos[2].slice(0, 5), ...byPos[3].slice(0, 5), ...byPos[4].slice(0, 3)].filter(Boolean).slice(0, 11);
-  // Ensure exactly the 11 with most minutes if formation slicing missed someone
+  // Formation rows = the actual starting XI only (stats.starts > 0).
+  // Bug fixed 2026-12-19: substitutes who came on were merged into the
+  // position rows and the old GK+5DEF+5MID+3FWD slice(0,11) then dropped
+  // the forwards entirely (5-5-0 pitch, names squeezed). Subs now get
+  // their own labelled row under the XI, points/minutes/BPS still visible.
+  const played = B.elements.filter(e => e.team === teamId && liveById[e.id] && liveById[e.id].stats.minutes > 0)
+    .sort((a, b) => (liveById[b.id].stats.minutes - liveById[a.id].stats.minutes));
+  let starters = played.filter(p => liveById[p.id].stats.starts > 0);
+  if (starters.length > 11) starters = starters.slice(0, 11); // double-GW cumulative guard
+  if (starters.length < 11) { // starts flag lagging: fill by minutes, never merge blindly
+    for (const p of played) { if (starters.length >= 11) break; if (!starters.includes(p)) starters.push(p); }
+  }
+  const subs = played.filter(p => !starters.includes(p));
   const rows = { 1: [], 2: [], 3: [], 4: [] };
   for (const p of starters) rows[p.element_type].push(p);
-  const cell = p => { const s = liveById[p.id].stats; return `<div class="player"><img decoding='async' src="${shirt(p.id)}" alt=""><div class="nm">${p.web_name}</div><span class="pt">${s.total_points}</span><div class="min">${s.minutes}′ · BPS ${s.bps}</div></div>`; };
-  return [1, 2, 3, 4].map(k => rows[k].length ? `<div class="prow">${rows[k].map(cell).join('')}</div>` : '').join('');
+  const cell = p => { const s = liveById[p.id].stats; return `<div class="player"><img decoding='async' src="${shirt(p.id)}" alt=""><div class="nm" title="${p.web_name}">${p.web_name}</div><span class="pt">${s.total_points}</span><div class="min">${s.minutes}′ · BPS ${s.bps}</div></div>`; };
+  const xi = [1, 2, 3, 4].map(k => rows[k].length ? `<div class="prow">${rows[k].map(cell).join('')}</div>` : '').join('');
+  const bench = subs.length ? `<div class="subslabel">${tt('subs')}</div><div class="prow subsrow">${subs.map(cell).join('')}</div>` : '';
+  return xi + bench;
 }
 
 function statList(fixture, identifier, label) {

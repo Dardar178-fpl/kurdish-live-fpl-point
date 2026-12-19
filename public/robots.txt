@@ -2,3 +2,4 @@ User-agent: *
 Allow: /
 
 Sitemap: https://kurdish-live-fpl-point.pages.dev/sitemap.xml
+Sitemap: https://kurdish-live-fpl-point.pages.dev/sitemap.txt

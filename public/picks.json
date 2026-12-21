@@ -2,18 +2,18 @@
  "captains": [
   "Haaland",
   "B.Fernandes",
-  "Palmer",
   "Wirtz",
+  "Palmer",
   "Rogers",
-  "Gibbs-White",
-  "Thiago"
+  "Thiago",
+  "Gibbs-White"
  ],
  "freeHitCore": [
-  "Pickford",
+  "Verbruggen",
   "Gabriel",
   "Branthwaite",
   "Jacquet",
-  "Vuskovic",
+  "De Cuyper",
   "B.Fernandes",
   "Palmer",
   "Wirtz",
@@ -22,14 +22,15 @@
   "Thiago"
  ],
  "gameweek": 17,
- "note": "Early suggestions for GW17 collected by our team from experts, then combined with the official FPL data (form, expected points, minutes, price, fixture difficulty). Haaland is the clear consensus captain away to Newcastle, with B.Fernandes at home to Nottingham Forest and Palmer away to Coventry City the leading alternatives, followed by in-form Wirtz away to Hull City and Rogers away to Coventry City. The Free Hit core leans into the kindest Boxing Day fixtures for Chelsea, Liverpool, Arsenal, Everton and Brentford, while the Wildcard core keeps players with strong runs through the Christmas fixtures for Arsenal, Liverpool and Brighton. Virgil is only 25% to play, so Jacquet keeps his place in both cores, Saka is still a doubt with an expected return around 27 December, Kelleher is suspended until 30 December, and João Pedro is back in training at 75% but his minutes may be managed after so long out. These are early suggestions and will be checked again before the deadline.",
+ "note": "Early suggestions for GW17 collected by our team from experts, then combined with the official FPL data (form, expected points, minutes, price, fixture difficulty). Haaland is the clear consensus captain away to Newcastle, with B.Fernandes at home to Nottingham Forest next and in-form Wirtz away to Hull City now third: Palmer missed Chelsea's GW16 start with a cold and stayed unused, so he drops one place even though he should recover in time for Coventry City away, with Rogers in the same match the next alternative. The Free Hit core leans into the kindest Boxing Day fixtures for Chelsea, Liverpool, Arsenal, Brighton, Everton and Brentford, with Verbruggen and De Cuyper earning their places on form. The Wildcard core keeps strong Christmas runs for Liverpool, Brighton, Arsenal and Brentford, spreading the defensive money so the bench is made of regular starters too. Virgil is only 25% to play, so Jacquet keeps his place in both cores, Saka is still out with an expected return around 27 December, Kelleher is suspended until 30 December, and João Pedro is back in the Chelsea squad but was unused in GW16 and his minutes may be managed after so long out. These are early suggestions and will be checked again before the deadline.",
  "sources": [],
- "updated": "2026-12-20",
+ "updated": "2026-12-22",
  "wildcardCore": [
   "Verbruggen",
-  "Gabriel",
+  "Muharemović",
   "Jacquet",
-  "Vuskovic",
+  "De Cuyper",
+  "Ajer",
   "B.Fernandes",
   "Wirtz",
   "Groß",

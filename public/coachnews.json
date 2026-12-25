@@ -1,150 +1,108 @@
 {
- "gameweek": 16,
- "updated": "2026-12-18",
+ "gameweek": 17,
+ "updated": "2026-12-25",
  "items": [
   {
    "club": "Chelsea",
    "coach": "Xabi Alonso",
-   "text": "João Pedro has trained well for three days and Alonso is optimistic he can face Aston Villa on Monday, though his minutes will be assessed after so long out. Caicedo is fine after his knock, Emegha is out for a few weeks, and Hato, Anselmino and James remain out.",
+   "text": "Palmer is okay and has trained okay. João Pedro felt fine on his return but Alonso will make a late assessment, probably on Saturday, on whether he starts at Coventry City. Hato and James will probably only be back after the festive period, in 2027, and Emegha and Anselmino remain out.",
    "players": [
+    "Palmer",
     "João Pedro",
-    "Caicedo",
-    "Emegha",
     "Hato",
-    "Anselmino",
-    "James"
-   ]
-  },
-  {
-   "club": "Leeds",
-   "coach": "Daniel Farke",
-   "text": "Okafor and Aaronson remain out. Calvert-Lewin, Justin and Gudmundsson picked up knocks and missed some sessions, so late decisions are needed, but Farke is carefully optimistic all three will be available. Stach trained every day this week and is edging closer to full fitness.",
-   "players": [
-    "Okafor",
-    "Aaronson",
-    "Calvert-Lewin",
-    "Justin",
-    "Gudmundsson",
-    "Stach"
-   ]
-  },
-  {
-   "club": "Bournemouth",
-   "coach": "Marco Rose",
-   "text": "No new injuries from the midweek cup game, only some fatigue, and Rose says he has the whole squad available to use. Tóth.A, Sanchez and J.Araujo are the three longer-term absentees.",
-   "players": [
-    "Tóth.A",
-    "Sanchez",
-    "J.Araujo"
-   ]
-  },
-  {
-   "club": "Hull City",
-   "coach": "Sergej Jakirovic",
-   "text": "McBurnie is out for at least three to four weeks with his thigh injury. Belloumi trained normally despite his calf/Achilles problem and will be in the squad. Giles is out this game with a calf problem, and Iroegbunam, Stroud, Targett, Matazo and Morita remain unavailable.",
-   "players": [
-    "McBurnie",
-    "Belloumi",
-    "Giles",
-    "Iroegbunam",
-    "Stroud",
-    "Targett",
-    "Matazo",
-    "Morita"
-   ]
-  },
-  {
-   "club": "Newcastle",
-   "coach": "Matthias Jaissle",
-   "text": "Dedić is back from his one-match ban, and Elanga and Willock have returned to training after illness and are considered part of the squad again. Livramento and Jaouen remain sidelined.",
-   "players": [
-    "Dedić",
-    "Elanga",
-    "Willock",
-    "Livramento",
-    "Jaouen"
-   ]
-  },
-  {
-   "club": "Coventry City",
-   "coach": "Frank Lampard",
-   "text": "No fresh concerns. Eccles remains out and Awoniyi's foot tendon injury is expected to keep him out until around February. Wright is integrating into training but is still some way from a playing return, and Lampard gave Rushworth his full support.",
-   "players": [
-    "Eccles",
-    "Awoniyi",
-    "Wright",
-    "Rushworth"
-   ]
-  },
-  {
-   "club": "Sunderland",
-   "coach": "Regis Le Bris",
-   "text": "Talbi is out for two to four weeks with a hamstring injury and Isidor's hamstring issue is minor but needs caution. Xhaka has had a setback and will continue rehab in Germany for a few weeks, and Mundle remains out. Meunier is back from his ban, Le Bris is optimistic Sadiki can feature, and E.Le Fée and Ballard are closing in on returns.",
-   "players": [
-    "Talbi",
-    "Isidor",
-    "Xhaka",
-    "Mundle",
-    "Meunier",
-    "Sadiki",
-    "E.Le Fée",
-    "Ballard"
-   ]
-  },
-  {
-   "club": "Fulham",
-   "coach": "Alvaro Arbeloa",
-   "text": "Bassey is back from his one-match ban. Larsson and Smith Rowe have started training with the team but may only be ready for Boxing Day. King, Sessegnon, Bobb and Lecomte remain out for the medium to long term.",
-   "players": [
-    "Bassey",
-    "Larsson",
-    "Smith Rowe",
-    "King",
-    "Sessegnon",
-    "Bobb",
-    "Lecomte"
-   ]
-  },
-  {
-   "club": "Liverpool",
-   "coach": "Andoni Iraola",
-   "text": "Iraola says it will be difficult for Virgil to be fit to face Spurs, though he is improving and not definitely ruled out. Gravenberch, Ekitiké and Endo remain out, Bradley and Leoni are still building fitness after returning to training, and Barcola and Mac Allister are available again after suspension.",
-   "players": [
-    "Virgil",
-    "Gravenberch",
-    "Ekitiké",
-    "Endo",
-    "Bradley",
-    "Leoni",
-    "Barcola",
-    "Mac Allister"
-   ]
-  },
-  {
-   "club": "Arsenal",
-   "coach": "Mikel Arteta",
-   "text": "Saka is close to returning to training, but Arteta does not yet have a date for his playing comeback, so he remains out.",
-   "players": [
-    "Saka"
+    "James",
+    "Emegha",
+    "Anselmino"
    ]
   },
   {
    "club": "Man City",
    "coach": "Enzo Maresca",
-   "text": "Kovačić is the only absentee and everyone else is fit, including Haaland after his midweek rest. Maresca praised Cherki but said selection depends on the game plan.",
+   "text": "Kovačić is getting better but is not training with the team yet and remains out at Newcastle. Maresca says City need to think about giving Haaland some rest at some point because he cannot play every game, without naming a match, and Semenyo being back gives another option.",
    "players": [
     "Kovačić",
     "Haaland",
-    "Cherki"
+    "Semenyo"
+   ]
+  },
+  {
+   "club": "Liverpool",
+   "coach": "Andoni Iraola",
+   "text": "Virgil has not trained with the team this week, only individually, so Iraola must wait on him for Hull City. Gravenberch is not expected to be available despite good progress, Araújo is suspended, and Ekitiké, Bradley and Endo remain sidelined, though Bradley and Leoni are building fitness. Illness has affected several players in the camp this week.",
+   "players": [
+    "Virgil",
+    "Gravenberch",
+    "Araujo",
+    "Ekitiké",
+    "Bradley",
+    "Endo",
+    "Leoni"
+   ]
+  },
+  {
+   "club": "Arsenal",
+   "coach": "Mikel Arteta",
+   "text": "Saka is ahead of schedule and should return to training at the end of the week if all goes to plan, but Arteta will not rush him back and gave no guarantee he plays before the end of 2026. Otherwise Arsenal have everyone available.",
+   "players": [
+    "Saka"
+   ]
+  },
+  {
+   "club": "Brighton",
+   "coach": "Fabian Hurzeler",
+   "text": "Mitoma returns to training next week but needs patience after a long absence. Dunk will miss the Boxing Day games and should be back in early January, while Ferguson and Yalcouyé remain out. Tzimas is building fitness with the under-21s, and Hurzeler praised Vuskovic and said Minteh is getting back to his highest level after scoring in Gameweek 16.",
+   "players": [
+    "Mitoma",
+    "Dunk",
+    "Ferguson",
+    "Yalcouyé",
+    "Tzimas",
+    "Vuskovic",
+    "Minteh"
+   ]
+  },
+  {
+   "club": "Leeds",
+   "coach": "Daniel Farke",
+   "text": "Gudmundsson and Stach are both very doubtful for Aston Villa, Bahoya has a groin problem but Farke hopes he is at least available, and Okafor returned to team training and could make the travelling squad if there is no reaction. Aaronson remains out and Ampadu is suspended.",
+   "players": [
+    "Gudmundsson",
+    "Stach",
+    "Bahoya",
+    "Okafor",
+    "Aaronson",
+    "Ampadu"
+   ]
+  },
+  {
+   "club": "Bournemouth",
+   "coach": "Marco Rose",
+   "text": "Tóth.A and J.Araujo are the only two absentees for Spurs, with Rose otherwise having a full squad. Scott has trained two days in a row after an eye hit and has no problems, and Rose says rotation and minute management will continue through the busy schedule.",
+   "players": [
+    "Tóth.A",
+    "J.Araujo",
+    "Scott"
+   ]
+  },
+  {
+   "club": "Brentford",
+   "coach": "Keith Andrews",
+   "text": "No fresh injuries for Ipswich Town, but Kelleher serves a one-match suspension and Andrews backed Valdimarsson to deputise. Schuster, Henry, Wilson, Hickey and Collins remain sidelined.",
+   "players": [
+    "Kelleher",
+    "Valdimarsson",
+    "Schuster",
+    "Henry",
+    "Wilson",
+    "Hickey",
+    "Collins"
    ]
   },
   {
    "club": "Spurs",
    "coach": "Roberto De Zerbi",
-   "text": "Van Hecke and Tonali are both fit and available for the trip to Liverpool. Williams-Barnett misses out with fatigue, Tosin has joined the injury list, and Mudryk, Xavi, Sávio and Odobert remain sidelined.",
+   "text": "Williams-Barnett is available again after missing Gameweek 16 with fatigue. Tosin needs at least another 10 days, and Mudryk, Xavi, Sávio and Odobert remain out, with everyone else available.",
    "players": [
-    "Van Hecke",
-    "Tonali",
     "Williams-Barnett",
     "Tosin",
     "Mudryk",
@@ -154,104 +112,389 @@
    ]
   },
   {
-   "club": "Brighton",
-   "coach": "Fabian Hurzeler",
-   "text": "Struijk will be assessed after a small issue from the Everton game, with Hurzeler hoping he is available. Wieffer and Minteh only missed the midweek European game because they are not in that squad. Dunk, Ferguson and Yalcouyé remain out, and Andrés is available again after suspension.",
+   "club": "Newcastle",
+   "coach": "Matthias Jaissle",
+   "text": "Burn is a big question mark for Man City with his ankle, though Jaissle still has hope. Dedić looks better and will hopefully be in the Boxing Day squad, Botman has no issue, Livramento and Jaouen remain out, and Wissa is suspended.",
    "players": [
-    "Struijk",
-    "Wieffer",
-    "Minteh",
-    "Dunk",
-    "Ferguson",
-    "Yalcouyé",
-    "Andrés"
-   ]
-  },
-  {
-   "club": "Aston Villa",
-   "coach": "Unai Emery",
-   "text": "Lindelöf (about two weeks) and Goretzka (three to four weeks) miss the trip to Chelsea, and Onana remains a long-term absentee. Garnacho cannot face his parent club, and everyone else is available and training normally.",
-   "players": [
-    "Lindelöf",
-    "Goretzka",
-    "Onana",
-    "Garnacho"
-   ]
-  },
-  {
-   "club": "Man Utd",
-   "coach": "Mauricio Pochettino",
-   "text": "Cunha, De Ligt and Martinez are at different stages of recovery and will be assessed day by day. Heaven is training normally and available, while Yoro, Baleba, Ugarte and Šeško remain out.",
-   "players": [
-    "Cunha",
-    "De Ligt",
-    "Martinez",
-    "Heaven",
-    "Yoro",
-    "Baleba",
-    "Ugarte",
-    "Šeško"
-   ]
-  },
-  {
-   "club": "Everton",
-   "coach": "David Moyes",
-   "text": "Nørgaard is a long-term absentee and Hackney faces a late check after a knock. Branthwaite's minutes are being managed after his return, and Barry started and scored twice in midweek despite carrying a small ankle issue in recent weeks.",
-   "players": [
-    "Nørgaard",
-    "Hackney",
-    "Branthwaite",
-    "Barry"
-   ]
-  },
-  {
-   "club": "Brentford",
-   "coach": "Keith Andrews",
-   "text": "Ajer is okay after illness and has trained, and Yarmoliuk is fine after his head knock. Schuster has had ankle surgery and will be out for weeks, while Henry, Wilson, Hickey and Collins remain sidelined.",
-   "players": [
-    "Ajer",
-    "Yarmoliuk",
-    "Schuster",
-    "Henry",
-    "Wilson",
-    "Hickey",
-    "Collins"
+    "Burn",
+    "Dedić",
+    "Botman",
+    "Livramento",
+    "Jaouen",
+    "Wissa"
    ]
   },
   {
    "club": "Nott'm Forest",
    "coach": "Oliver Glasner",
-   "text": "Murillo is suspended for one match. Igor Jesus is back after illness, but Wood is out for two to three weeks with a hamstring injury. McAtee, Dominguez and Savona remain out while building fitness.",
+   "text": "Murillo is back from his ban, and McAtee and Dominguez returned to training, looked good and could be in the matchday squad at Man Utd. Wood and Savona will not be available, with Glasner hoping Wood could return for the later home game against Fulham.",
    "players": [
     "Murillo",
-    "Igor Jesus",
-    "Wood",
     "McAtee",
     "Dominguez",
+    "Wood",
     "Savona"
+   ]
+  },
+  {
+   "club": "Coventry City",
+   "coach": "Frank Lampard",
+   "text": "Rudoni took a sore bang on his shoulder and is being monitored away from contact before Chelsea. Eccles and Awoniyi remain out, and Wright is training more but is still not ready for a playing comeback.",
+   "players": [
+    "Rudoni",
+    "Eccles",
+    "Awoniyi",
+    "Wright"
    ]
   },
   {
    "club": "Crystal Palace",
    "coach": "Thomas Frank",
-   "text": "Sarr has yet to return to team training and misses out again, along with Chadi Riad. Mitchell is progressing but this game may come too soon. Ahanor is out for weeks with a hamstring injury, Timber for two to three weeks with an ankle ligament sprain, and Doucouré has a minor muscle injury.",
+   "text": "Mateta is definitely out against Arsenal with a hamstring injury that will hopefully only take some weeks, and Chilwell is out with a minor calf injury. Mitchell has trained two days and is hopefully a possibility, Frank is positive Strand Larsen will be available, and Sarr, Chadi Riad, Ahanor, Timber and Doucouré remain out with no change in diagnosis.",
    "players": [
+    "Mateta",
+    "Chilwell",
+    "Mitchell",
+    "Strand Larsen",
     "Sarr",
     "Chadi Riad",
-    "Mitchell",
     "Ahanor",
     "Timber",
     "Doucouré"
    ]
   },
   {
+   "club": "Sunderland",
+   "coach": "Regis Le Bris",
+   "text": "Brobbey has a significant injury and will be out for some time. Talbi, Xhaka and Alderete remain sidelined, E.Le Fée is making progress but still has knee pain, and Rigg is still fatigued. Isidor is back training and should be close to the team, while Ballard and Mundle are back in training building fitness.",
+   "players": [
+    "Brobbey",
+    "Talbi",
+    "Xhaka",
+    "Alderete",
+    "E.Le Fée",
+    "Rigg",
+    "Isidor",
+    "Ballard",
+    "Mundle"
+   ]
+  },
+  {
+   "club": "Hull City",
+   "coach": "Sergej Jakirovic",
+   "text": "Coyle is in concussion protocol and will skip Liverpool, possibly Leeds too, and Giles is still not back, doing individual sessions with calf symptoms and a late decision needed. Stroud, Targett, McBurnie, Iroegbunam, Matazo and Morita are also unavailable.",
+   "players": [
+    "Coyle",
+    "Giles",
+    "Stroud",
+    "Targett",
+    "McBurnie",
+    "Iroegbunam",
+    "Matazo",
+    "Morita"
+   ]
+  },
+  {
+   "club": "Aston Villa",
+   "coach": "Unai Emery",
+   "text": "Lindelöf is closing in on a return but Leeds comes too soon, possibly joining after Saturday. Goretzka and Onana remain out with the same injuries as Monday, and Gomes is suspended.",
+   "players": [
+    "Lindelöf",
+    "Goretzka",
+    "Onana",
+    "Gomes"
+   ]
+  },
+  {
+   "club": "Everton",
+   "coach": "David Moyes",
+   "text": "Garner is suspended against Sunderland and Nørgaard is a long-term absentee after Achilles surgery. Moyes said Barry is fine after their private conversation and has done a great job, getting into good goalscoring positions.",
+   "players": [
+    "Garner",
+    "Nørgaard",
+    "Barry"
+   ]
+  },
+  {
+   "club": "Fulham",
+   "coach": "Alvaro Arbeloa",
+   "text": "Smith Rowe and Larsson have trained over the last few days and Arbeloa thinks both will be available and fully fit for Brighton, with no fresh injury concerns. Charles and Robinson are suspended, and King, Sessegnon, Bobb and Lecomte remain out.",
+   "players": [
+    "Smith Rowe",
+    "Larsson",
+    "Charles",
+    "Robinson",
+    "King",
+    "Sessegnon",
+    "Bobb",
+    "Lecomte"
+   ]
+  },
+  {
    "club": "Ipswich Town",
-   "coach": "Gary O'Neil",
-   "text": "Palacios and Furlong remain out. Illness is going around the camp and a couple of unnamed players missed training, but O'Neil hopes they will be fit and that he will have a strong team to choose from.",
+   "coach": "Sone Aluko",
+   "text": "Palacios and Furlong remain out but Aluko expects both fit at some point over the festive programme. Lukić is fit again after illness and the camp is hopefully over the bug that affected a handful of players.",
    "players": [
     "Palacios",
-    "Furlong"
+    "Furlong",
+    "Lukić"
    ]
   }
- ]
+ ],
+ "lastWeek": {
+  "gameweek": 16,
+  "items": [
+   {
+    "club": "Chelsea",
+    "coach": "Xabi Alonso",
+    "text": "João Pedro has trained well for three days and Alonso is optimistic he can face Aston Villa on Monday, though his minutes will be assessed after so long out. Caicedo is fine after his knock, Emegha is out for a few weeks, and Hato, Anselmino and James remain out.",
+    "players": [
+     "João Pedro",
+     "Caicedo",
+     "Emegha",
+     "Hato",
+     "Anselmino",
+     "James"
+    ]
+   },
+   {
+    "club": "Leeds",
+    "coach": "Daniel Farke",
+    "text": "Okafor and Aaronson remain out. Calvert-Lewin, Justin and Gudmundsson picked up knocks and missed some sessions, so late decisions are needed, but Farke is carefully optimistic all three will be available. Stach trained every day this week and is edging closer to full fitness.",
+    "players": [
+     "Okafor",
+     "Aaronson",
+     "Calvert-Lewin",
+     "Justin",
+     "Gudmundsson",
+     "Stach"
+    ]
+   },
+   {
+    "club": "Bournemouth",
+    "coach": "Marco Rose",
+    "text": "No new injuries from the midweek cup game, only some fatigue, and Rose says he has the whole squad available to use. Tóth.A, Sanchez and J.Araujo are the three longer-term absentees.",
+    "players": [
+     "Tóth.A",
+     "Sanchez",
+     "J.Araujo"
+    ]
+   },
+   {
+    "club": "Hull City",
+    "coach": "Sergej Jakirovic",
+    "text": "McBurnie is out for at least three to four weeks with his thigh injury. Belloumi trained normally despite his calf/Achilles problem and will be in the squad. Giles is out this game with a calf problem, and Iroegbunam, Stroud, Targett, Matazo and Morita remain unavailable.",
+    "players": [
+     "McBurnie",
+     "Belloumi",
+     "Giles",
+     "Iroegbunam",
+     "Stroud",
+     "Targett",
+     "Matazo",
+     "Morita"
+    ]
+   },
+   {
+    "club": "Newcastle",
+    "coach": "Matthias Jaissle",
+    "text": "Dedić is back from his one-match ban, and Elanga and Willock have returned to training after illness and are considered part of the squad again. Livramento and Jaouen remain sidelined.",
+    "players": [
+     "Dedić",
+     "Elanga",
+     "Willock",
+     "Livramento",
+     "Jaouen"
+    ]
+   },
+   {
+    "club": "Coventry City",
+    "coach": "Frank Lampard",
+    "text": "No fresh concerns. Eccles remains out and Awoniyi's foot tendon injury is expected to keep him out until around February. Wright is integrating into training but is still some way from a playing return, and Lampard gave Rushworth his full support.",
+    "players": [
+     "Eccles",
+     "Awoniyi",
+     "Wright",
+     "Rushworth"
+    ]
+   },
+   {
+    "club": "Sunderland",
+    "coach": "Regis Le Bris",
+    "text": "Talbi is out for two to four weeks with a hamstring injury and Isidor's hamstring issue is minor but needs caution. Xhaka has had a setback and will continue rehab in Germany for a few weeks, and Mundle remains out. Meunier is back from his ban, Le Bris is optimistic Sadiki can feature, and E.Le Fée and Ballard are closing in on returns.",
+    "players": [
+     "Talbi",
+     "Isidor",
+     "Xhaka",
+     "Mundle",
+     "Meunier",
+     "Sadiki",
+     "E.Le Fée",
+     "Ballard"
+    ]
+   },
+   {
+    "club": "Fulham",
+    "coach": "Alvaro Arbeloa",
+    "text": "Bassey is back from his one-match ban. Larsson and Smith Rowe have started training with the team but may only be ready for Boxing Day. King, Sessegnon, Bobb and Lecomte remain out for the medium to long term.",
+    "players": [
+     "Bassey",
+     "Larsson",
+     "Smith Rowe",
+     "King",
+     "Sessegnon",
+     "Bobb",
+     "Lecomte"
+    ]
+   },
+   {
+    "club": "Liverpool",
+    "coach": "Andoni Iraola",
+    "text": "Iraola says it will be difficult for Virgil to be fit to face Spurs, though he is improving and not definitely ruled out. Gravenberch, Ekitiké and Endo remain out, Bradley and Leoni are still building fitness after returning to training, and Barcola and Mac Allister are available again after suspension.",
+    "players": [
+     "Virgil",
+     "Gravenberch",
+     "Ekitiké",
+     "Endo",
+     "Bradley",
+     "Leoni",
+     "Barcola",
+     "Mac Allister"
+    ]
+   },
+   {
+    "club": "Arsenal",
+    "coach": "Mikel Arteta",
+    "text": "Saka is close to returning to training, but Arteta does not yet have a date for his playing comeback, so he remains out.",
+    "players": [
+     "Saka"
+    ]
+   },
+   {
+    "club": "Man City",
+    "coach": "Enzo Maresca",
+    "text": "Kovačić is the only absentee and everyone else is fit, including Haaland after his midweek rest. Maresca praised Cherki but said selection depends on the game plan.",
+    "players": [
+     "Kovačić",
+     "Haaland",
+     "Cherki"
+    ]
+   },
+   {
+    "club": "Spurs",
+    "coach": "Roberto De Zerbi",
+    "text": "Van Hecke and Tonali are both fit and available for the trip to Liverpool. Williams-Barnett misses out with fatigue, Tosin has joined the injury list, and Mudryk, Xavi, Sávio and Odobert remain sidelined.",
+    "players": [
+     "Van Hecke",
+     "Tonali",
+     "Williams-Barnett",
+     "Tosin",
+     "Mudryk",
+     "Xavi",
+     "Sávio",
+     "Odobert"
+    ]
+   },
+   {
+    "club": "Brighton",
+    "coach": "Fabian Hurzeler",
+    "text": "Struijk will be assessed after a small issue from the Everton game, with Hurzeler hoping he is available. Wieffer and Minteh only missed the midweek European game because they are not in that squad. Dunk, Ferguson and Yalcouyé remain out, and Andrés is available again after suspension.",
+    "players": [
+     "Struijk",
+     "Wieffer",
+     "Minteh",
+     "Dunk",
+     "Ferguson",
+     "Yalcouyé",
+     "Andrés"
+    ]
+   },
+   {
+    "club": "Aston Villa",
+    "coach": "Unai Emery",
+    "text": "Lindelöf (about two weeks) and Goretzka (three to four weeks) miss the trip to Chelsea, and Onana remains a long-term absentee. Garnacho cannot face his parent club, and everyone else is available and training normally.",
+    "players": [
+     "Lindelöf",
+     "Goretzka",
+     "Onana",
+     "Garnacho"
+    ]
+   },
+   {
+    "club": "Man Utd",
+    "coach": "Mauricio Pochettino",
+    "text": "Cunha, De Ligt and Martinez are at different stages of recovery and will be assessed day by day. Heaven is training normally and available, while Yoro, Baleba, Ugarte and Šeško remain out.",
+    "players": [
+     "Cunha",
+     "De Ligt",
+     "Martinez",
+     "Heaven",
+     "Yoro",
+     "Baleba",
+     "Ugarte",
+     "Šeško"
+    ]
+   },
+   {
+    "club": "Everton",
+    "coach": "David Moyes",
+    "text": "Nørgaard is a long-term absentee and Hackney faces a late check after a knock. Branthwaite's minutes are being managed after his return, and Barry started and scored twice in midweek despite carrying a small ankle issue in recent weeks.",
+    "players": [
+     "Nørgaard",
+     "Hackney",
+     "Branthwaite",
+     "Barry"
+    ]
+   },
+   {
+    "club": "Brentford",
+    "coach": "Keith Andrews",
+    "text": "Ajer is okay after illness and has trained, and Yarmoliuk is fine after his head knock. Schuster has had ankle surgery and will be out for weeks, while Henry, Wilson, Hickey and Collins remain sidelined.",
+    "players": [
+     "Ajer",
+     "Yarmoliuk",
+     "Schuster",
+     "Henry",
+     "Wilson",
+     "Hickey",
+     "Collins"
+    ]
+   },
+   {
+    "club": "Nott'm Forest",
+    "coach": "Oliver Glasner",
+    "text": "Murillo is suspended for one match. Igor Jesus is back after illness, but Wood is out for two to three weeks with a hamstring injury. McAtee, Dominguez and Savona remain out while building fitness.",
+    "players": [
+     "Murillo",
+     "Igor Jesus",
+     "Wood",
+     "McAtee",
+     "Dominguez",
+     "Savona"
+    ]
+   },
+   {
+    "club": "Crystal Palace",
+    "coach": "Thomas Frank",
+    "text": "Sarr has yet to return to team training and misses out again, along with Chadi Riad. Mitchell is progressing but this game may come too soon. Ahanor is out for weeks with a hamstring injury, Timber for two to three weeks with an ankle ligament sprain, and Doucouré has a minor muscle injury.",
+    "players": [
+     "Sarr",
+     "Chadi Riad",
+     "Mitchell",
+     "Ahanor",
+     "Timber",
+     "Doucouré"
+    ]
+   },
+   {
+    "club": "Ipswich Town",
+    "coach": "Gary O'Neil",
+    "text": "Palacios and Furlong remain out. Illness is going around the camp and a couple of unnamed players missed training, but O'Neil hopes they will be fit and that he will have a strong team to choose from.",
+    "players": [
+     "Palacios",
+     "Furlong"
+    ]
+   }
+  ]
+ }
 }

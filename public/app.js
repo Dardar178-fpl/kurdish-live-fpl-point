@@ -421,7 +421,7 @@ function nextFixtureText(allFixtures, gw, teamId) {
   if (!f) return '—';
   return f.team_h === teamId ? teams[f.team_a].short_name + ' (H)' : teams[f.team_h].short_name + ' (A)';
 }
-function pickSquad(scoreFn, counts, budget, seedList) {
+function pickSquad(scoreFn, counts, budget, seedList, protectNames) {
   // Greedy by score with max 3 per team and a HARD budget: before taking a player we
   // always keep enough money in reserve to fill the remaining slots at the cheapest
   // prices for those positions — a suggested team must never cost more than £100.0m.
@@ -473,20 +473,22 @@ function pickSquad(scoreFn, counts, budget, seedList) {
   // + model), so the strongest core names claim their places before the money
   // runs out, whichever position they play.
   if (seedList) {
-    const seedPlayers = seedList.map(n => sorted.find(x => x.web_name === n)).filter(Boolean);
+    // Duplicate web_names exist (Palmer the midfielder and Palmer the goalkeeper):
+    // a seeded name means the outfield player when both exist.
+    const seedPlayers = seedList.map(n => { const c = sorted.filter(x => x.web_name === n); return c.find(x => x.element_type > 1) || c[0]; }).filter(Boolean);
     const ordered = [...seedPlayers.slice(0, 2), ...seedPlayers.slice(2).sort((a, b) => scoreFn(b) - scoreFn(a))];
     for (const p of ordered) tryTake(p, true);
   }
   for (const p of sorted) tryTake(p);
   // Any slot still open: fill cheapest-first, still always inside the budget.
-  for (const p of [...B.elements].filter(eligible).sort((a, b) => a.now_cost - b.now_cost)) tryTake(p);
+  for (const p of [...B.elements].filter(eligible).sort((a, b) => a.now_cost - b.now_cost)) tryTake(p, true); // true-floor reserve: a full 15 inside £100m beats starter-price reserve
   // Last resort (per-team cap blocked everything): relax the cap, keep the budget
   // and keep the no-double-defence rule — it is a hard rule, not a preference.
   if (Object.values(need).some(n => n > 0)) {
     for (const p of [...B.elements].filter(eligible).sort((a, b) => a.now_cost - b.now_cost)) {
       if (!need[p.element_type] || squad.includes(p) || doubleDef(p)) continue;
       const needAfter = { ...need, [p.element_type]: need[p.element_type] - 1 };
-      if (cost + p.now_cost + reserveFor(needAfter) > budget) continue;
+      if (cost + p.now_cost + reserveFor(needAfter, false) > budget) continue;
       squad.push(p); cost += p.now_cost; need[p.element_type]--;
     }
   }
@@ -505,7 +507,7 @@ function pickSquad(scoreFn, counts, budget, seedList) {
     if (filled) continue;
     let bestSwap = null;
     for (const outP of squad) {
-      if (seedList && seedList.includes(outP.web_name)) continue; // core players are never swapped out
+      if ((seedList && seedList.slice(0, 2).includes(outP.web_name)) || (protectNames && protectNames.includes(outP.web_name) && outP.element_type > 1)) continue; // captains never swapped out; other core may downgrade so the 15 fits £100m
       const alt = B.elements.filter(e => e.element_type === outP.element_type && !squad.includes(e) && eligible(e) && e.now_cost < outP.now_cost && !(e.element_type === 2 && squad.some(q => q !== outP && q.element_type === 2 && q.team === e.team))).sort((a, b) => scoreFn(b) - scoreFn(a))[0];
       if (!alt) continue;
       const loss = (scoreFn(outP) - scoreFn(alt)) / (outP.now_cost - alt.now_cost);
@@ -539,6 +541,55 @@ function trimToBudget(squadObj, scoreFn, budget, protect) {
     squadObj.squad[squadObj.squad.indexOf(bestSwap.outP)] = bestSwap.alt;
     squadObj.cost -= bestSwap.saving;
   }
+}
+// Daryan's rule (2026-12-25): Free Hit and Wildcard suggestions are FULL 15-player
+// squads built on the full £100.0m — never an 11 with money left unused. After the
+// greedy build, spend leftover budget on same-position upgrades (best score gain
+// first) until no affordable upgrade improves the squad. Seeded expert-core names
+// are never upgraded away; club cap and no-double-defence still hold.
+function upgradeSquad(squadObj, scoreFn, budget, seedList) {
+  const eligible = e => (e.status !== 'u' && e.status !== 'i') || e.chance_of_playing_next_round > 25;
+  let guard = 0;
+  while (guard++ < 30) {
+    let best = null;
+    for (const outP of squadObj.squad) {
+      if (seedList && seedList.includes(outP.web_name)) continue;
+      for (const inP of B.elements) {
+        if (inP.element_type !== outP.element_type || squadObj.squad.includes(inP) || !eligible(inP)) continue;
+        const extra = inP.now_cost - outP.now_cost;
+        if (extra <= 0 || squadObj.cost + extra > budget) continue;
+        const gain = scoreFn(inP) - scoreFn(outP);
+        if (gain <= 0) continue;
+        if (squadObj.squad.filter(q => q !== outP && q.team === inP.team).length >= 3) continue;
+        if (inP.element_type === 2 && squadObj.squad.some(q => q !== outP && q.element_type === 2 && q.team === inP.team)) continue;
+        if (!best || gain > best.gain) best = { outP, inP, extra, gain };
+      }
+    }
+    if (!best) break;
+    squadObj.squad[squadObj.squad.indexOf(best.outP)] = best.inP;
+    squadObj.cost += best.extra;
+  }
+  return squadObj;
+}
+// Best valid XI from a 15: who starts follows the full score (expert consensus
+// included), formation judged on the un-boosted base score. #1 captain starts.
+function bestXIFor(squad, scoreFn, baseFn, topCap) {
+  const byScore = (a, b) => scoreFn(b) - scoreFn(a);
+  const pool = t => squad.filter(p => p.element_type === t).sort(byScore);
+  const [gkP, defP, midP, fwdP] = [pool(1), pool(2), pool(3), pool(4)];
+  let best = null;
+  for (const [d, m, f] of [[3, 4, 3], [3, 5, 2], [4, 4, 2], [4, 3, 3], [5, 3, 2], [5, 4, 1], [4, 5, 1]]) {
+    const xi = [gkP[0], ...defP.slice(0, d), ...midP.slice(0, m), ...fwdP.slice(0, f)];
+    if (xi.length < 11 || xi.includes(undefined)) continue;
+    const tot = xi.reduce((s, p) => s + baseFn(p), 0);
+    if (!best || tot > best.tot) best = { xi, tot };
+  }
+  if (topCap && squad.includes(topCap) && best && !best.xi.includes(topCap)) {
+    const samePos = best.xi.filter(p => p.element_type === topCap.element_type).sort((a, b) => scoreFn(a) - scoreFn(b));
+    if (samePos.length) best.xi[best.xi.indexOf(samePos[0])] = topCap;
+  }
+  const bench = squad.filter(p => !best.xi.includes(p)).sort((a, b) => (a.element_type - b.element_type) || byScore(a, b));
+  return { xi: best.xi, bench };
 }
 const ADBOARD = '<header class="adboard"><span class="adside"><img decoding="async" class="adlion" src="header-lion.png" alt=""><span class="adword">Fantasy</span></span><span class="goalnet"></span><span class="adside"><span class="adword">Fantasy</span><img decoding="async" class="adlion" src="header-lion.png" alt=""></span></header>';
 function squadHtml(title, squad, cost, scoreFn, fxFn, bench) {
@@ -598,39 +649,21 @@ async function renderPicks() {
   $('#captains').innerHTML = `<h2 class="ctitle">${tt('p.caps')}${gw}</h2><div class="side" dir="ltr">${caps.map((p, i) => `<div style="display:flex;gap:9px;align-items:flex-start;margin:8px 0">${shirtImg(p)}<div style="flex:1;min-width:0"><b>${i + 1}. ${p.web_name}</b> (${teams[p.team].short_name}) vs ${nextFixtureText(all, gw, p.team)} — ${ttEn('p.form')} ${p.form}, ${ttEn('p.exp')} ${p.ep_next}, ${money(p.now_cost)}${picks && picks.captains && picks.captains.includes(p.web_name) ? ttEn('p.consensus') : ''}</div></div>`).join('')}</div>`;
   $('#consensusBox').innerHTML = srcHtml;
   const topCap = picks && picks.captains && picks.captains.length ? B.elements.find(p => p.web_name === picks.captains[0]) : null;
+  // Full 15-player squads on the full £100.0m for BOTH chips (Daryan, 2026-12-25):
+  // best XI on the pitch, other 4 as substitutes, leftover budget spent on upgrades.
   const fhSeed = picks ? [...picks.captains.slice(0, 2), ...picks.freeHitCore.filter(n => !picks.captains.slice(0, 2).includes(n))] : null;
-  const fh = pickSquad(score1, { 1: 1, 2: 4, 3: 4, 4: 2 }, 1000, fhSeed);
-  // Guarantee: the #1 captain is always in the Free Hit XI (swap out the weakest player in his position).
+  const fh = upgradeSquad(pickSquad(score1, { 1: 2, 2: 5, 3: 5, 4: 3 }, 1000, fhSeed, picks && picks.captains), score1, 1000, fhSeed);
   if (topCap && !fh.squad.includes(topCap)) {
     const samePos = fh.squad.filter(p => p.element_type === topCap.element_type).sort((a, b) => score1(a) - score1(b));
     if (samePos.length) { const outP = samePos[0]; fh.squad[fh.squad.indexOf(outP)] = topCap; fh.cost += topCap.now_cost - outP.now_cost; }
     if (fh.cost > 1000) trimToBudget(fh, score1, 1000, topCap);
   }
-  // Best valid formation may vary; the XI above uses 4-4-2 as a balanced default.
-  $('#freehit').innerHTML = squadHtml(tt('p.fhTitle') + iso('GW' + gw), fh.squad, fh.cost, score1, p => nextFixtureText(all, gw, p.team));
+  const fhBest = bestXIFor(fh.squad, score1, base1, topCap);
+  $('#freehit').innerHTML = squadHtml(tt('p.fhTitle') + iso('GW' + gw), fhBest.xi, fh.cost, score1, p => nextFixtureText(all, gw, p.team), fhBest.bench);
   const wcSeed = picks ? [...picks.captains.slice(0, 2), ...picks.wildcardCore.filter(n => !picks.captains.slice(0, 2).includes(n))] : null;
-  const wc = pickSquad(score5, { 1: 2, 2: 5, 3: 5, 4: 3 }, 1000, wcSeed);
-  // Show the Wildcard like a real FPL team: best starting XI on the pitch, the other 4 as substitutes below.
-  // Who starts in each position follows the full score (expert consensus included,
-  // so a seeded core goalkeeper is not benched for a filler), but the FORMATION is
-  // judged on the un-boosted base score — boosted seeded defenders used to force
-  // a 5-at-the-back XI (GW16: 5-4-1 with two £4.2m forwards benched).
-  const byScore5 = (a, b) => score5(b) - score5(a);
-  const pool = t => wc.squad.filter(p => p.element_type === t).sort(byScore5);
-  const [gkP, defP, midP, fwdP] = [pool(1), pool(2), pool(3), pool(4)];
-  let bestXI = null;
-  for (const [d, m, f] of [[3, 4, 3], [3, 5, 2], [4, 4, 2], [4, 3, 3], [5, 3, 2], [5, 4, 1], [4, 5, 1]]) {
-    const xi = [gkP[0], ...defP.slice(0, d), ...midP.slice(0, m), ...fwdP.slice(0, f)];
-    const tot = xi.reduce((s, p) => s + base5(p), 0);
-    if (!bestXI || tot > bestXI.tot) bestXI = { xi, tot };
-  }
-  // Guarantee: if the #1 captain is in the 15 he starts — swap out the weakest XI player in his position.
-  if (topCap && wc.squad.includes(topCap) && !bestXI.xi.includes(topCap)) {
-    const samePos = bestXI.xi.filter(p => p.element_type === topCap.element_type).sort((a, b) => score5(a) - score5(b));
-    if (samePos.length) { const outP = samePos[0]; bestXI.xi[bestXI.xi.indexOf(outP)] = topCap; }
-  }
-  const wcBench = wc.squad.filter(p => !bestXI.xi.includes(p)).sort((a, b) => (a.element_type - b.element_type) || byScore5(a, b));
-  $('#wildcard').innerHTML = squadHtml(tt('p.wcTitle') + iso('GW' + gw + '–' + (gw + 4)), bestXI.xi, wc.cost, score5, p => nextFixtureText(all, gw, p.team), wcBench);
+  const wc = upgradeSquad(pickSquad(score5, { 1: 2, 2: 5, 3: 5, 4: 3 }, 1000, wcSeed, picks && picks.captains), score5, 1000, wcSeed);
+  const wcBest = bestXIFor(wc.squad, score5, base5, topCap);
+  $('#wildcard').innerHTML = squadHtml(tt('p.wcTitle') + iso('GW' + gw + '–' + (gw + 4)), wcBest.xi, wc.cost, score5, p => nextFixtureText(all, gw, p.team), wcBest.bench);
 }
 
 // ---------- Injuries & News ----------

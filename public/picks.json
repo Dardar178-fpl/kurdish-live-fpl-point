@@ -2,40 +2,39 @@
  "captains": [
   "Haaland",
   "B.Fernandes",
+  "Barnes",
   "Thiago",
   "Palmer",
   "Rogers",
-  "Wirtz",
-  "Groß"
+  "Calvert-Lewin"
  ],
  "freeHitCore": [
   "Haaland",
   "B.Fernandes",
+  "Barnes",
   "Thiago",
-  "Verbruggen",
-  "Jacquet",
-  "De Cuyper",
+  "Calvert-Lewin",
+  "O.Dango",
   "Rogers",
-  "Wirtz",
-  "Groß",
-  "O.Dango"
+  "De Cuyper",
+  "Silva",
+  "Verbruggen"
  ],
- "gameweek": 17,
- "note": "Final suggestions for GW17 collected by our team from experts, then combined with the official FPL data (form, expected points, minutes, price, fixture difficulty) and checked again after the latest team news. Haaland stays the clear consensus captain away to Newcastle: his coach talked about rest at some point over Christmas but named no match, so B.Fernandes at home to Nottingham Forest is the strong alternative and the vice-captain to have behind him. Thiago away to Ipswich Town moves up to third captain, ahead of Palmer, who is okay and has trained but still has little recent form, and Rogers, both away to Coventry City; Wirtz away to Hull City and Groß away to Fulham complete the captain options. Both chip teams are now full 15-player squads built on the full £100.0m: the Free Hit leans into Brighton at Fulham, Brentford at Ipswich Town, Chelsea at Coventry City and Liverpool at Hull City, with O.Dango's attacking form earning the last midfield place, while the Wildcard keeps the kind Christmas runs for Brentford, Liverpool, Brighton and Leeds, with Thiago joining Haaland and Calvert-Lewin up front. Jacquet has had illness in the Liverpool camp this week, so both squads carry a playing defender on the bench as cover. Virgil is only 25% to play and Araújo is suspended, Saka is still out, Kelleher and Colwill are suspended until 30 December, and João Pedro faces a late decision on starting after so long out. Groß, De Cuyper and Thiago are all on four yellow cards, so one more booking means a ban next gameweek.",
+ "gameweek": 18,
+ "note": "Early suggestions for GW18 collected by our team from experts, then combined with the official FPL data (form, expected points, minutes, price and fixture difficulty). Haaland away to Everton stays the clear consensus captain, with B.Fernandes at home to Sunderland the strong alternative and the vice-captain to have behind him. Barnes at home to Nottingham Forest is third on his outstanding recent form, ahead of Thiago away to Coventry City, Palmer and Rogers away to Ipswich Town, and Calvert-Lewin away to Hull City. Both chip teams are full 15-player squads built on the full £100.0m: the Free Hit leans into Man Utd at home to Sunderland, Newcastle at home to Nottingham Forest, Brentford and Chelsea away to Coventry City's and Ipswich Town's defences respectively, and Brighton at Spurs, while the Wildcard keeps the kind Christmas runs for Brighton, Liverpool, Brentford and Leeds, with Wirtz and Groß in midfield and Thiago joining Haaland and Calvert-Lewin up front. Virgil is only 25% to play, Saka is expected back on 30 December but his minutes may be managed after so long out, and Kelleher, Araujo and Wissa return from their one-match bans. De Cuyper, Groß, Silva and Thiago are all on four yellow cards, so one more booking means a ban next gameweek. Sunday's GW17 matches are still to play, so these early suggestions will be checked again after the latest team news before the deadline; remember the first-half chips expire at the GW19 deadline.",
  "sources": [],
- "stage": "final",
- "updated": "2026-12-25",
+ "stage": "early",
+ "updated": "2026-12-27",
  "wildcardCore": [
   "Haaland",
   "B.Fernandes",
-  "Thiago",
-  "Verbruggen",
-  "Muharemović",
-  "Jacquet",
-  "De Cuyper",
-  "Ajer",
   "Wirtz",
   "Groß",
-  "Calvert-Lewin"
+  "De Cuyper",
+  "Verbruggen",
+  "Silva",
+  "Calvert-Lewin",
+  "Thiago",
+  "Barnes"
  ]
 }

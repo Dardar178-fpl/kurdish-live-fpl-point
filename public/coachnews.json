@@ -49,9 +49,10 @@
    "club": "Man City",
    "coach": "Enzo Maresca",
    "players": [
-    "Donnarumma"
+    "Donnarumma",
+    "Gvardiol"
    ],
-   "text": "Maresca said City probably need to start thinking about giving Donnarumma some rest after his mistakes, but stressed it is not a decision and he was not saying Donnarumma will be out at Everton."
+   "text": "Maresca said City need to think about resting players because they cannot play every game every three days, so rotation is possible at Everton. He also said they probably need to start thinking about giving Donnarumma some rest after his mistakes, but stressed it is not a decision and he was not saying Donnarumma will be out. Kovacic is the only known absentee."
   },
   {
    "club": "Ipswich Town",
@@ -78,7 +79,47 @@
    "players": [
     "Jair Cunha"
    ],
-   "text": "Jair Cunha took a knock to his knee at Man Utd, had treatment at half-time and had to come off, and Glasner said they will see how he is before Newcastle."
+   "text": "Jair Cunha, Munoz and Schlager all picked up knee knocks against Man Utd, and Glasner said they will see how they are before Newcastle. Dominguez is fit and ready after ten weeks out, and Glasner hinted fresh players may be needed in the tight schedule."
+  },
+  {
+   "club": "Leeds",
+   "coach": "Daniel Farke",
+   "players": [
+    "Ampadu",
+    "Gudmundsson",
+    "Stach",
+    "Aaronson",
+    "Okafor"
+   ],
+   "text": "Ampadu returns from suspension for the trip to Hull City. Gudmundsson and Stach are late decisions and Farke hopes they can at least travel, while Aaronson remains out. Okafor is progressing well after his substitute return, and Farke said he will not make seven or eight changes."
+  },
+  {
+   "club": "Spurs",
+   "coach": "Roberto De Zerbi",
+   "players": [
+    "Maddison",
+    "Udogie",
+    "Dubravka"
+   ],
+   "text": "De Zerbi said he does not yet know the players' condition and will check tomorrow before deciding his first XI. Maddison is improving but may only be ready for part of a game rather than two or three starts in a row, Udogie is available but could be managed, Dubravka is injured, and Marmoush returns to the squad."
+  },
+  {
+   "club": "Everton",
+   "coach": "David Moyes",
+   "players": [
+    "Grealish",
+    "Garner"
+   ],
+   "text": "Grealish is ineligible to face his parent club Manchester City, but Garner returns from a one-match suspension. Moyes said Everton miss Grealish but hope they have enough, with a small squad to choose from."
+  },
+  {
+   "club": "Hull City",
+   "coach": "Dean Holden",
+   "players": [
+    "Norton-Cuffy",
+    "Coyle"
+   ],
+   "text": "Norton-Cuffy and Gourna-Douath are suspended against Leeds United. Coyle is unlikely to return from concussion in time, Giles faces a race to be fit and has not trained with the group yet, and McBurnie remains out."
   }
  ],
  "lastWeek": {

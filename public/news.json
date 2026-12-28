@@ -1,135 +1,143 @@
 {
- "gameweek": 17,
+ "gameweek": 18,
  "items": [
   {
-   "headline": "DOUBT — only a 25% chance of playing at Hull City. He has not trained with the team this week, only individually, so have a playing defender on your bench.",
-   "headline_ku": "گومان — تەنها 25% ئەگەری یاریکردنی هەیە لە Hull City. ئەم هەفتەیە لەگەڵ تیمەکە ڕاهێنانی نەکردووە، تەنها بە تەنیا، بۆیە بەرگریکارێکی یاریکەر لەسەر کورسی یەدەگەکەت دابنێ.",
+   "headline": "DOUBT — only a 75% chance of playing at Ipswich Town. He scored a hat-trick on Sunday but limped off with a right-knee problem and his coach said they need to wait, so keep a playing forward first on your bench.",
+   "headline_ku": "گومان — تەنها 75% ئەگەری یاریکردنی هەیە لە Ipswich Town. ڕۆژی یەکشەممە هاتریکێکی کرد بەڵام بە کێشەی ئەژنۆی ڕاستی دەرچوو و ڕاهێنەرەکەی وتی دەبێت چاوەڕوان بکەین، بۆیە هێرشبەرێکی یاریکەر لە یەکەم شوێنی کورسی یەدەگەکەت دابنێ.",
+   "player": "João Pedro",
+   "source": "Chelsea press conference (Alonso) + official FPL flag",
+   "status": "doubt",
+   "time": "Sun 27 Dec"
+  },
+  {
+   "headline": "DOUBT — only a 25% chance of playing at Aston Villa. His coach said he is not ready yet and Liverpool are giving his knee more time, so have a playing defender on your bench.",
+   "headline_ku": "گومان — تەنها 25% ئەگەری یاریکردنی هەیە لە Aston Villa. ڕاهێنەرەکەی وتی هێشتا ئامادە نییە و Liverpool کاتی زیاتر بە ئەژنۆی دەدەن، بۆیە بەرگریکارێکی یاریکەر لەسەر کورسی یەدەگەکەت دابنێ.",
    "player": "Virgil",
    "source": "Liverpool press conference (Iraola) + official FPL flag",
    "status": "doubt",
-   "time": "Wed 24 Dec"
+   "time": "Sat 26 Dec"
   },
   {
-   "headline": "DOUBT — illness has been in the Liverpool camp this week and Jacquet is among those affected, though his coach hopes everyone is ready for Hull City and FPL carries no flag on him. Bench cover is wise.",
-   "headline_ku": "گومان — ئەم هەفتەیە نەخۆشی لە کەمپی Liverpool هەبووە و Jacquet یەکێکە لەوانەی تووش بوون، هەرچەندە ڕاهێنەرەکەی هیوادارە هەمووان بۆ Hull City ئامادە بن و FPL هیچ ئاڵایەکی لەسەر نییە. یەدەگێکی ئامادە باشە.",
-   "player": "Jacquet",
-   "source": "Liverpool press conference (Iraola)",
-   "status": "doubt",
-   "time": "Wed 24 Dec"
-  },
-  {
-   "headline": "BACK — okay and has trained okay after a difficult week off the pitch, and available for Chelsea at Coventry City.",
-   "headline_ku": "گەڕاوەتەوە — باشە و بە باشی ڕاهێنانی کردووە دوای هەفتەیەکی قورس لە دەرەوەی یاریگا، و بۆ Chelsea لە Coventry City بەردەستە.",
-   "player": "Palmer",
-   "source": "Chelsea press conference (Alonso)",
-   "status": "back",
-   "time": "Wed 24 Dec"
-  },
-  {
-   "headline": "DOUBT — back and feeling fine, but his coach will make a late assessment, probably on Saturday, on whether he starts at Coventry City after so long out.",
-   "headline_ku": "گومان — گەڕاوەتەوە و هەست بە باشی دەکات، بەڵام ڕاهێنەرەکەی هەڵسەنگاندنێکی درەنگ دەکات، لەوانەیە ڕۆژی شەممە، لەسەر ئەوەی ئایا لە Coventry City دەستپێدەکات دوای ماوەیەکی زۆر دەرەوەبوون.",
-   "player": "João Pedro",
-   "source": "Chelsea press conference (Alonso)",
-   "status": "doubt",
-   "time": "Wed 24 Dec"
-  },
-  {
-   "headline": "DOUBT — 75% chance of playing at home to Chelsea. He took a sore bang on his shoulder and is being monitored away from contact.",
-   "headline_ku": "گومان — 75% ئەگەری یاریکردنی هەیە لە ماڵەوە بەرامبەر Chelsea. لێدانێکی بە ئازاری لە شانیدا وەرگرتووە و دوور لە بەرکەوتن چاودێری دەکرێت.",
+   "headline": "DOUBT — bad bone bruising on his operated shoulder, still in some pain and has not trained properly. His coach said it is concerning for the Brentford game.",
+   "headline_ku": "گومان — برینێکی خراپی ئێسک لە شانی نەشتەرگەریکراویدا هەیە، هێشتا ئازاری هەیە و بە باشی ڕاهێنانی نەکردووە. ڕاهێنەرەکەی وتی بۆ یاریی Brentford جێی نیگەرانییە.",
    "player": "Rudoni",
-   "source": "Coventry City press conference (Lampard) + official FPL flag",
+   "source": "Coventry City press conference (Lampard)",
    "status": "doubt",
-   "time": "Wed 24 Dec"
+   "time": "Sun 27 Dec"
   },
   {
-   "headline": "DOUBT — 50% chance of playing at home to Arsenal. He has trained two days on the grass and his coach hopes he is a possibility.",
-   "headline_ku": "گومان — 50% ئەگەری یاریکردنی هەیە لە ماڵەوە بەرامبەر Arsenal. دوو ڕۆژە لەسەر گژوگیا ڕاهێنانی کردووە و ڕاهێنەرەکەی هیوادارە ئەگەرێک بێت.",
-   "player": "Mitchell",
-   "source": "Crystal Palace press conference (Frank) + official FPL flag",
+   "headline": "DOUBT — 75% chance of playing at home to Sunderland. He missed Sunday's game with a small injury and a virus and was not risked.",
+   "headline_ku": "گومان — 75% ئەگەری یاریکردنی هەیە لە ماڵەوە بەرامبەر Sunderland. یاریی ڕۆژی یەکشەممەی لەدەست دا بەهۆی پێکانێکی بچووک و ڤایرۆسێکەوە و مەترسی لەسەر نەکرا.",
+   "player": "Cunha",
+   "source": "Man Utd press conference (Pochettino) + official FPL flag",
    "status": "doubt",
-   "time": "Wed 24 Dec"
+   "time": "Sun 27 Dec"
   },
   {
-   "headline": "DOUBT — 50% chance of playing at home to Man City. His coach calls him a big question mark with his ankle, though there is still hope.",
-   "headline_ku": "گومان — 50% ئەگەری یاریکردنی هەیە لە ماڵەوە بەرامبەر Man City. ڕاهێنەرەکەی بە پرسیارێکی گەورە ناوی دەبات بەهۆی پاژنەی پێیەوە، هەرچەندە هێشتا هیوا هەیە.",
-   "player": "Burn",
-   "source": "Newcastle press conference (Jaissle) + official FPL flag",
+   "headline": "DOUBT — 75% chance of playing at Aston Villa after missing Hull City. His coach said one of Gakpo and Barcola was ill and the other had niggles.",
+   "headline_ku": "گومان — 75% ئەگەری یاریکردنی هەیە لە Aston Villa دوای لەدەستدانی یاریی Hull City. ڕاهێنەرەکەی وتی یەکێک لە Gakpo و Barcola نەخۆش بووە و ئەوی تر کێشەی بچووکی هەبووە.",
+   "player": "Gakpo",
+   "source": "Liverpool press conference (Iraola) + official FPL flag",
    "status": "doubt",
-   "time": "Wed 24 Dec"
+   "time": "Sat 26 Dec"
   },
   {
-   "headline": "BACK — back from his one-match ban and available for Nottingham Forest at Man Utd.",
-   "headline_ku": "گەڕاوەتەوە — لە سزای یەک یارییەکەی گەڕاوەتەوە و بۆ Nottingham Forest لە Man Utd بەردەستە.",
-   "player": "Murillo",
-   "source": "Nottingham Forest press conference (Glasner)",
+   "headline": "DOUBT — 75% chance of playing at home to Liverpool after missing the Leeds game.",
+   "headline_ku": "گومان — 75% ئەگەری یاریکردنی هەیە لە ماڵەوە بەرامبەر Liverpool دوای لەدەستدانی یاریی Leeds.",
+   "player": "Alysson",
+   "source": "Official FPL flag",
+   "status": "doubt",
+   "time": "Sat 26 Dec"
+  },
+  {
+   "headline": "DOUBT — his coach said City probably need to think about giving him some rest after his mistakes, but stressed it is not a decision yet for Everton.",
+   "headline_ku": "گومان — ڕاهێنەرەکەی وتی لەوانەیە City پێویست بێت بیر لە پشوودانی بکەنەوە دوای هەڵەکانی، بەڵام جەختی کردەوە کە هێشتا بڕیار نییە بۆ یاریی Everton.",
+   "player": "Donnarumma",
+   "source": "Man City press conference (Maresca)",
+   "status": "doubt",
+   "time": "Sat 26 Dec"
+  },
+  {
+   "headline": "START — his coach said if he trains well in the next couple of days he is going to start again on Wednesday at Crystal Palace, after being benched as a reset.",
+   "headline_ku": "دەستپێدەکات — ڕاهێنەرەکەی وتی ئەگەر لە چەند ڕۆژی داهاتوودا بە باشی ڕاهێنان بکات، ڕۆژی چوارشەممە لە Crystal Palace دیسان دەستپێدەکات، دوای ئەوەی وەک پشوودانێک لەسەر کورسی یەدەگ دانرا.",
+   "player": "Evanilson",
+   "source": "Bournemouth press conference (Rose)",
+   "status": "start",
+   "time": "Sat 26 Dec"
+  },
+  {
+   "headline": "BACK — back from his one-match ban and available for Brentford at Coventry City.",
+   "headline_ku": "گەڕاوەتەوە — لە سزای یەک یارییەکەی گەڕاوەتەوە و بۆ Brentford لە Coventry City بەردەستە.",
+   "player": "Kelleher",
+   "source": "Official FPL data",
    "status": "back",
-   "time": "Wed 24 Dec"
+   "time": "Mon 28 Dec"
   },
   {
-   "headline": "BACK — has trained over the last few days and his coach thinks he will be available and fully fit at home to Brighton.",
-   "headline_ku": "گەڕاوەتەوە — لە چەند ڕۆژی ڕابردوودا ڕاهێنانی کردووە و ڕاهێنەرەکەی پێی وایە لە ماڵەوە بەرامبەر Brighton بەردەست و بە تەواوی تەندروست دەبێت.",
-   "player": "Smith Rowe",
-   "source": "Fulham press conference (Arbeloa)",
+   "headline": "BACK — back from his one-match ban and available for Newcastle at home to Nottingham Forest.",
+   "headline_ku": "گەڕاوەتەوە — لە سزای یەک یارییەکەی گەڕاوەتەوە و بۆ Newcastle لە ماڵەوە بەرامبەر Nottingham Forest بەردەستە.",
+   "player": "Wissa",
+   "source": "Official FPL data",
    "status": "back",
-   "time": "Thu 24 Dec"
+   "time": "Mon 28 Dec"
   },
   {
-   "headline": "OUT — still out at Crystal Palace. He is ahead of schedule and should return to training at the end of the week, but his coach will not rush him back.",
-   "headline_ku": "دەرەوە — هێشتا لە Crystal Palace دەرەوەیە. لە پێش خشتەکەیەوەیە و دەبێت لە کۆتایی هەفتەدا بگەڕێتەوە بۆ ڕاهێنان، بەڵام ڕاهێنەرەکەی بە پەلە نایگەڕێنێتەوە.",
+   "headline": "OUT — still out with his thigh injury at Fulham, even though his expected return date is 30 December. His coach said he will not rush him back.",
+   "headline_ku": "دەرەوە — هێشتا بەهۆی پێکانی ڕانی لە Fulham دەرەوەیە، هەرچەندە کاتی چاوەڕوانکراوی گەڕانەوەی 30ی کانوونی یەکەمە. ڕاهێنەرەکەی وتی بە پەلە نایگەڕێنێتەوە.",
    "player": "Saka",
    "source": "Arsenal press conference (Arteta) + official FPL injury list",
    "status": "out",
-   "time": "Wed 24 Dec"
+   "time": "Mon 28 Dec"
   },
   {
-   "headline": "OUT — hamstring injury, definitely out at home to Arsenal and expected to miss some weeks.",
-   "headline_ku": "دەرەوە — پێکانی ماسولکەی پشتەوەی ڕان، بە دڵنیاییەوە لە ماڵەوە بەرامبەر Arsenal دەرەوەیە و چاوەڕوان دەکرێت چەند هەفتەیەک لەدەست بدات.",
+   "headline": "OUT — hamstring injury, definitely out at home to Bournemouth and expected to miss some weeks.",
+   "headline_ku": "دەرەوە — پێکانی ماسولکەی پشتەوەی ڕان، بە دڵنیاییەوە لە ماڵەوە بەرامبەر Bournemouth دەرەوەیە و چاوەڕوان دەکرێت چەند هەفتەیەک لەدەست بدات.",
    "player": "Mateta",
    "source": "Crystal Palace press conference (Frank) + official FPL injury list",
    "status": "out",
-   "time": "Wed 24 Dec"
+   "time": "Mon 28 Dec"
   },
   {
-   "headline": "OUT — a significant injury, out at Everton and for some time, with no return date yet.",
-   "headline_ku": "دەرەوە — پێکانێکی گەورە، لە Everton و بۆ ماوەیەک دەرەوەیە، هێشتا کاتی گەڕانەوەی دیاری نییە.",
+   "headline": "OUT — a significant injury, out at Man Utd and for some time, with no return date yet.",
+   "headline_ku": "دەرەوە — پێکانێکی گەورە، لە Man Utd و بۆ ماوەیەک دەرەوەیە، هێشتا کاتی گەڕانەوەی دیاری نییە.",
    "player": "Brobbey",
    "source": "Sunderland press conference (Le Bris) + official FPL injury list",
    "status": "out",
-   "time": "Wed 24 Dec"
+   "time": "Mon 28 Dec"
   },
   {
-   "headline": "SUSPENDED — one-match ban, misses Brentford at Ipswich Town, suspended until 30 Dec.",
-   "headline_ku": "سزادراوە — سزای یەک یاری، یاریی Brentford لە Ipswich Town لەدەست دەدات، تا 30ی کانوونی یەکەم سزادراوە.",
-   "player": "Kelleher",
-   "source": "Brentford press conference (Andrews) + official FPL suspension list",
-   "status": "suspended",
-   "time": "Wed 24 Dec"
-  },
-  {
-   "headline": "SUSPENDED — one-match ban for yellow cards, misses Liverpool at Hull City, suspended until 30 Dec.",
-   "headline_ku": "سزادراوە — سزای یەک یاری بەهۆی کارتە زەردەکانەوە، یاریی Liverpool لە Hull City لەدەست دەدات، تا 30ی کانوونی یەکەم سزادراوە.",
-   "player": "Araujo",
-   "source": "Liverpool press conference (Iraola) + official FPL suspension list",
-   "status": "suspended",
-   "time": "Wed 24 Dec"
-  },
-  {
-   "headline": "SUSPENDED — one-match ban, misses Newcastle at home to Man City, suspended until 30 Dec.",
-   "headline_ku": "سزادراوە — سزای یەک یاری، یاریی Newcastle لە ماڵەوە بەرامبەر Man City لەدەست دەدات، تا 30ی کانوونی یەکەم سزادراوە.",
-   "player": "Wissa",
-   "source": "Newcastle press conference (Jaissle) + official FPL suspension list",
-   "status": "suspended",
-   "time": "Wed 24 Dec"
-  },
-  {
-   "headline": "SUSPENDED — misses Chelsea at Coventry City, suspended until 30 Dec.",
-   "headline_ku": "سزادراوە — یاریی Chelsea لە Coventry City لەدەست دەدات، تا 30ی کانوونی یەکەم سزادراوە.",
-   "player": "Colwill",
+   "headline": "SUSPENDED — one-match ban for five yellow cards, misses Bournemouth at Crystal Palace, suspended until 2 Jan.",
+   "headline_ku": "سزادراوە — سزای یەک یاری بەهۆی پێنج کارتی زەردەوە، یاریی Bournemouth لە Crystal Palace لەدەست دەدات، تا 2ی کانوونی دووەم سزادراوە.",
+   "player": "Truffert",
    "source": "Official FPL suspension list",
    "status": "suspended",
-   "time": "Wed 24 Dec"
+   "time": "Sat 26 Dec"
+  },
+  {
+   "headline": "SUSPENDED — one-match ban for five yellow cards, misses Liverpool at Aston Villa, suspended until 2 Jan.",
+   "headline_ku": "سزادراوە — سزای یەک یاری بەهۆی پێنج کارتی زەردەوە، یاریی Liverpool لە Aston Villa لەدەست دەدات، تا 2ی کانوونی دووەم سزادراوە.",
+   "player": "Kerkez",
+   "source": "Official FPL suspension list",
+   "status": "suspended",
+   "time": "Sat 26 Dec"
+  },
+  {
+   "headline": "SUSPENDED — one-match ban for five yellow cards, misses Coventry City at home to Brentford, suspended until 2 Jan.",
+   "headline_ku": "سزادراوە — سزای یەک یاری بەهۆی پێنج کارتی زەردەوە، یاریی Coventry City لە ماڵەوە بەرامبەر Brentford لەدەست دەدات، تا 2ی کانوونی دووەم سزادراوە.",
+   "player": "Yirenkyi",
+   "source": "Official FPL suspension list",
+   "status": "suspended",
+   "time": "Sun 27 Dec"
+  },
+  {
+   "headline": "SUSPENDED — one-match ban for five yellow cards, misses Sunderland at Man Utd, suspended until 2 Jan.",
+   "headline_ku": "سزادراوە — سزای یەک یاری بەهۆی پێنج کارتی زەردەوە، یاریی Sunderland لە Man Utd لەدەست دەدات، تا 2ی کانوونی دووەم سزادراوە.",
+   "player": "N.Angulo",
+   "source": "Official FPL suspension list",
+   "status": "suspended",
+   "time": "Sat 26 Dec"
   }
  ],
- "note": "Bench News is checked by our team before each deadline from trusted sources, manager press conferences and the official FPL flags. These are the confirmed press-conference and FPL-flag items for GW17 after the manager press conferences; no confirmed bench or starting leak is included, and official lineups come about an hour before kick-off, after the deadline. Once matches start, the confirmed benches appear automatically on this page.",
- "updated": "2026-12-25 12:45"
+ "note": "Bench News is checked by our team before each deadline from trusted sources, manager press conferences and the official FPL flags. These are the confirmed coach and FPL-flag items for GW18 so far; most pre-match press conferences are still to come before the deadline, no confirmed bench or starting leak is included, and official lineups come about an hour before kick-off, after the deadline. Once matches start, the confirmed benches appear automatically on this page.",
+ "updated": "2026-12-28 12:30"
 }

@@ -200,10 +200,10 @@ async function route(context) {
       // polling asks ONCE for fixtures+live together, shared 60s edge copy
       // + ETag/304, instead of two requests every poll per watcher.
       const [fx, lv] = await Promise.all([
-        fpl(`/fixtures/?event=${seg[1]}`, 60), fpl(`/event/${seg[1]}/live/`, 60)]);
-      return out(200, { fixtures: trimFixtures(fx, ['goals_scored','assists','yellow_cards','red_cards']), live: trimLive(lv) }, 55, context.request);
+        fpl(`/fixtures/?event=${seg[1]}`, 30), fpl(`/event/${seg[1]}/live/`, 30)]);
+      return out(200, { fixtures: trimFixtures(fx, ['goals_scored','assists','yellow_cards','red_cards']), live: trimLive(lv) }, 25, context.request);
     }
-    if (seg[0] === 'fixtures' && seg[1]) return out(200, trimFixtures(await fpl(`/fixtures/?event=${seg[1]}`, 20), ['goals_scored','assists','yellow_cards','red_cards']), 20, context.request);
+    if (seg[0] === 'fixtures' && seg[1]) return out(200, trimFixtures(await fpl(`/fixtures/?event=${seg[1]}`, 10), ['goals_scored','assists','yellow_cards','red_cards']), 10, context.request);
     if (seg[0] === 'live' && seg[1]) {
       // Matchday crowd protection (owner, 2026-12-14): the assistant test
       // page polls with ?shared=1 — one shared 30s edge copy for every
@@ -232,7 +232,7 @@ export async function onRequest(context) {
   const liveShared = (pathname.startsWith('/api/live/') && new URL(context.request.url).searchParams.has('shared'))
     || pathname.startsWith('/api/livepack/');
   const secs = (pathname === '/api/bootstrap' || pathname === '/api/fixtures-all' || pathname === '/api/bundle') ? 60
-    : liveShared ? 60
+    : liveShared ? 30
     : pathname.startsWith('/api/lineups/') ? 60
     // Personal team routes: 60s edge cache per Team ID (URL is the key), so
     // repeat opens / many visitors never multiply upstream calls.
@@ -240,7 +240,7 @@ export async function onRequest(context) {
   if (!secs || context.request.method !== 'GET') return route(context);
   const cache = caches.default;
   const clientCc = liveShared
-    ? 'public, max-age=55, s-maxage=60, stale-while-revalidate=60'
+    ? 'public, max-age=25, s-maxage=30, stale-while-revalidate=30'
     : 'public, max-age=' + secs + ', s-maxage=' + secs + ', stale-while-revalidate=' + secs;
   const hit = await cache.match(context.request);
   if (hit) {
@@ -249,7 +249,7 @@ export async function onRequest(context) {
       return new Response(null, { status: 304, headers: { ETag: et, 'Cache-Control': clientCc } });
     const mine = new Response(hit.body, hit);
     mine.headers.set('Cache-Control', clientCc);
-    if (liveShared) { mine.headers.set('CDN-Cache-Control', 'public, s-maxage=60, stale-while-revalidate=60'); mine.headers.set('Cloudflare-CDN-Cache-Control', 'public, s-maxage=60, stale-while-revalidate=60'); }
+    if (liveShared) { mine.headers.set('CDN-Cache-Control', 'public, s-maxage=30, stale-while-revalidate=30'); mine.headers.set('Cloudflare-CDN-Cache-Control', 'public, s-maxage=30, stale-while-revalidate=30'); }
     return mine;
   }
   const res = await route(context);
@@ -260,7 +260,7 @@ export async function onRequest(context) {
     context.waitUntil(cache.put(context.request, copy));
     const mine = new Response(res.body, res);
     mine.headers.set('Cache-Control', clientCc);
-    if (liveShared) { mine.headers.set('CDN-Cache-Control', 'public, s-maxage=60, stale-while-revalidate=60'); mine.headers.set('Cloudflare-CDN-Cache-Control', 'public, s-maxage=60, stale-while-revalidate=60'); }
+    if (liveShared) { mine.headers.set('CDN-Cache-Control', 'public, s-maxage=30, stale-while-revalidate=30'); mine.headers.set('Cloudflare-CDN-Cache-Control', 'public, s-maxage=30, stale-while-revalidate=30'); }
     return mine;
   }
   return res;

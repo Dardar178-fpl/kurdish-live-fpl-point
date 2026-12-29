@@ -6,15 +6,15 @@
 // hidden — nobody sees a hidden tab, so it must not burn requests. On
 // return, one immediate refresh makes it live again. No visible change.
 const every = (fn, ms) => setInterval(() => { if (!document.hidden) fn(); }, ms);
-document.addEventListener('visibilitychange', () => { if (!document.hidden && B) refresh().catch(() => {}); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && B) { refresh().catch(() => {}); if (typeof currentTabName !== 'undefined' && currentTabName === 'games') renderGames().catch(() => {}); } });
 const $ = s => document.querySelector(s);
 // Short in-memory cache + request dedupe: tabs and refresh timers ask for the
 // same feeds repeatedly — share one download instead of re-fetching the big
 // bootstrap/fixtures payloads every time (slowness fix, 2026-12-14).
 const apiCache = new Map();
 const apiTtl = p => p.includes('fixtures-all') ? 60000 : p.includes('/lineups/') ? 60000
-  : p.includes('bootstrap') ? 60000 : p.includes('/livepack/') ? 55000
-  : p.includes('/fixtures/') ? 20000 : p.includes('/live/') ? 20000 : 0;
+  : p.includes('bootstrap') ? 60000 : p.includes('/livepack/') ? 25000
+  : p.includes('/fixtures/') ? 15000 : p.includes('/live/') ? 15000 : 0;
 // Static JSON (picks/news/coach/europe) shared + deduped for 30s in memory;
 // browser cache headers in _headers do the same across page loads.
 const jsonCache = new Map();
@@ -66,7 +66,8 @@ const api = p => {
   if (hit && Date.now() - hit.t < apiTtl(p)) return hit.promise;
   const promise = (async () => {
     const headers = hit && hit.etag ? { 'If-None-Match': hit.etag } : {};
-    const r = await fetch(p, { headers });
+    const liveRoute = p.includes('/livepack/') || p.includes('/fixtures/') || p.includes('/live/');
+    const r = await fetch(p, { headers, cache: liveRoute ? 'no-cache' : 'default' });
     if (r.status === 304 && hit && hit.data != null) {
       apiCache.set(p, { t: Date.now(), promise: Promise.resolve(hit.data), data: hit.data, etag: hit.etag });
       return hit.data;
@@ -187,7 +188,7 @@ async function refresh() {
     };
     // Delta check: if scores/points did not change, skip the re-render —
     // the poll cost a tiny 304 and the page stays exactly as it was.
-    const hash = selGW + '|' + fixtures.map(f => f.id + ':' + f.team_h_score + '-' + f.team_a_score + ':' + (f.minutes || 0) + ':' + (f.finished ? 1 : 0)).join(',') + '|' + live.elements.reduce((a, e) => a + e.stats.total_points * 31 + e.stats.bps, 0);
+    const hash = selGW + '|' + fixtures.map(f => f.id + ':' + f.team_h_score + '-' + f.team_a_score + ':' + (f.minutes || 0) + ':' + (f.finished ? 1 : 0) + (f.finished_provisional ? 1 : 0) + (f.started ? 1 : 0)).join(',') + '|' + live.elements.reduce((a, e) => a + e.stats.total_points * 31 + e.stats.bps, 0);
     if (hash === lastLiveHash && !detailFixture) { lastUpdate = Date.now(); return; }
     lastLiveHash = hash;
     const pts = {}, bps = {}, mins = {};
@@ -361,13 +362,25 @@ async function renderGames() {
       delete out.dataset.gwTitle;
     }
     if (!list.length) { out.innerHTML = `<div class="side"><p style="margin:0">${tt('g.none')}${label}.</p></div>`; return; }
+    // Live Games must not ride the 60s all-season fixtures cache: around
+    // kickoff/full-time, overlay the small per-gameweek feed (15s cache).
+    const nowMs = Date.now();
+    const needsFresh = list.some(f => f.kickoff_time && !f.finished && Math.abs(new Date(f.kickoff_time).getTime() - nowMs) < 3 * 3600 * 1000);
+    if (needsFresh) {
+      const freshById = {};
+      await Promise.all([...new Set(list.map(f => f.event))].map(async gw => {
+        try { for (const f of await api('/api/fixtures/' + gw)) freshById[f.id] = f; } catch (e) { /* keep all-season copy */ }
+      }));
+      list = list.map(f => freshById[f.id] ? { ...f, ...freshById[f.id] } : f);
+    }
     const cards = list.map(f => {
       const h = teams[f.team_h], a = teams[f.team_a];
       const score = f.started ? `${f.team_h_score} - ${f.team_a_score}` : 'vs';
-      const sig = score + '|' + (f.minutes || 0) + '|' + (f.finished ? 1 : 0);
+      const sig = score + '|' + (f.minutes || 0) + '|' + (f.finished ? 1 : 0) + (f.finished_provisional ? 1 : 0);
       const flash = gamesLoaded && gamesPrev[f.id] !== undefined && gamesPrev[f.id] !== sig ? ' flash' : '';
       gamesPrev[f.id] = sig;
-      const status = f.finished
+      const fullTime = f.finished || f.finished_provisional || (f.started && (f.minutes || 0) >= 90 && Date.now() - new Date(f.kickoff_time).getTime() >= 118 * 60 * 1000);
+      const status = fullTime
         ? '<span style="background:#444;color:#fff;border-radius:6px;padding:1px 7px">FULL TIME</span>'
         : f.started
           ? `<span style="background:#c21807;color:#fff;border-radius:6px;padding:1px 7px">● LIVE${f.minutes ? ' ' + f.minutes + '′' : ''}</span>`
@@ -616,7 +629,7 @@ async function renderPicks() {
   const stageEl = $('#picksStage');
   if (stageEl && picks && gwEv) {
     const dl = new Date(gwEv.deadline_time);
-    const upd = Date.UTC(dl.getUTCFullYear(), dl.getUTCMonth(), dl.getUTCDate() - 1, 9, 30); // final update lands midday 12:30 Baghdad, the day before the deadline
+    const upd = Date.UTC(dl.getUTCFullYear(), dl.getUTCMonth(), dl.getUTCDate() - 1, 9, 30); // final update lands midday 12:30 local, the day before the deadline
     stageTick = { el: stageEl, stage: picks.stage === 'final' ? 'final' : 'early', target: picks.stage === 'final' ? dl.getTime() : upd, deadline: dl.getTime() };
     tickStage();
   }
@@ -1551,7 +1564,7 @@ async function openTab(name) {
   if (tableTimer) { clearInterval(tableTimer); tableTimer = null; }
   if (statsTimer) { clearInterval(statsTimer); statsTimer = null; }
   if (pricesTimer) { clearInterval(pricesTimer); pricesTimer = null; }
-  if (b.dataset.tab === 'games') { try { await renderGames(); } catch (e) { /* handled inside */ } gamesTimer = every(renderGames, 60000); }
+  if (b.dataset.tab === 'games') { try { await renderGames(); } catch (e) { /* handled inside */ } gamesTimer = every(renderGames, 20000); }
   if (b.dataset.tab === 'injuries') { try { await renderInjuries(); } catch (e) { /* handled inside */ } injTimer = every(renderInjuries, 30000); }
   if (b.dataset.tab === 'coach') { try { await renderCoach(); } catch (e) { /* handled inside */ } coachTimer = every(renderCoach, 30000); }
   if (b.dataset.tab === 'fixtures') { try { await renderFixtures(); } catch (e) { /* handled inside */ } }
@@ -1615,7 +1628,7 @@ const STR = {
   'g.title': ['📅 Gameweek {gw} — all matches, with dates & times', '📅 یاری هەفتەی {gw} — هەموو یارییەکان، بە بەروار و کاتەکانەوە'],
   'g.watch': ['📺 Watch on beIN Sports', '📺 سەیری بکە لە beIN Sports'],
   'g.broadcaster': ['Official Premier League broadcaster for our region', 'پەخشکاری فەرمی پرێمەرلیگ'],
-  'g.live': ['<span style="color:var(--green)">● LIVE</span> — re-checked every 10 seconds. Last checked <b>', '<span style="color:var(--green)">● LIVE</span> — هەموو ١٠ چرکە جارێک نوێ دەکرێتەوە. دوایین پشکنین <b>'],
+  'g.live': ['<span style="color:var(--green)">● LIVE</span> — re-checked every 20 seconds. Last checked <b>', '<span style="color:var(--green)">● LIVE</span> — هەموو ٢٠ چرکە جارێک نوێ دەکرێتەوە. دوایین پشکنین <b>'],
   'err.games': ['Live games could not load right now — retrying…', 'یارییە زیندووەکان نەتوانران باربکرێن — هەوڵدەدرێتەوە…'],
   'p.deadline': [' — deadline ', ' — کۆتا ڕۆژ '],
   'p.stageEarly': ['Early Suggestion', '🌱 پێشنیاری سەرەتا'], 'p.stageFinal': ['✅ Final Suggestion', '✅ پێشنیاری کۆتایی'],
@@ -1673,7 +1686,7 @@ const STR = {
   'bn.none': ['No matches have kicked off yet in GW{gw}. The confirmed benches appear here automatically as soon as the first match starts — keep this page open, it re-checks every 30 seconds.', 'هێشتا هیچ یارییەک لە GW{gw} دەستی پێنەکردووە. یەدەگە پشتڕاستکراوەکان لێرە بە ئۆتۆماتیکی دەردەکەون هەر کە یەکەم یاری دەستپێبکات — ئەم پەڕەیە بە کراوەیی بهێڵە، هەموو 30 چرکە جارێک نوێ دەکرێتەوە.'],
   'bn.didnot': ['🚨 DID NOT START', '🚨 یاری نەکرد'], 'bn.cameon': ['↪️ CAME ON AS SUB', '↪️ وەک یەدەگ هاتە ژوورەوە'],
   'bn.owned': ['Owned by {x}% of managers', 'خاوەندارێتی {x}٪ی بەڕێوەبەران'],
-  'bn.live': [' — GW{gw} official lineups, re-checked every 30 seconds. Last checked <b>', ' — پێکهاتە فەرمییەکانی GW{gw}، هەموو ٣٠ چرکە جارێک نوێ دەکرێتەوە. دوایین پشکنین <b>'],
+  'bn.live': [' — GW{gw} official lineups, re-checked every 30 seconds. Last checked <b>', ' — پێکهاتە فەرمییەکانی GW{gw}، هەموو ٢٠ چرکە جارێک نوێ دەکرێتەوە. دوایین پشکنین <b>'],
   'bn.nobench': ['No popular player has been benched so far in the matches that started. 🎉', 'تا ئێستا هیچ یاریزانێکی بەناوبانگ لەو یارییانەی دەستیان پێکردووە نەخراوەتە سەر کورسی یەدەگ. 🎉'],
   'bn.subs': ['Came on as substitutes', 'وەک یەدەگ هاتنە ژوورەوە'],
   'err.bench': ['Confirmed benches could not load right now — retrying…', 'یەدەگە پشتڕاستکراوەکان نەتوانران باربکرێن — هەوڵدەدرێتەوە…'],
@@ -1681,7 +1694,7 @@ const STR = {
   'err.fx': ['Fixtures could not load right now — try again in a moment.', 'یارییەکان نەتوانران باربکرێن — تکایە کەمێکی تر هەوڵبدەرەوە.'],
   'tb.live': ['<b>Matches are being played right now — this table uses the live scores.</b>', '<b>ئێستا یارییەکان بەڕێوەدەچن — ئەم خشتەیە ئەنجامە زیندووەکان بەکاردەهێنێت.</b>'],
   'tb.nolive': ['No matches live right now — the table shows the latest results.', 'ئێستا هیچ یارییەک زیندوو نییە — خشتەکە دوایین ئەنجامەکان پیشان دەدات.'],
-  'tb.note': ['<span style="color:var(--green)">● LIVE</span> — re-checked every 10 seconds. ', '<span style="color:var(--green)">● LIVE</span> — هەموو ١٠ چرکە جارێک نوێ دەکرێتەوە. '],
+  'tb.note': ['<span style="color:var(--green)">● LIVE</span> — re-checked every 10 seconds. ', '<span style="color:var(--green)">● LIVE</span> — هەموو ٢٠ چرکە جارێک نوێ دەکرێتەوە. '],
   'tb.lastchecked': [' Last checked <b>', ' دوایین پشکنین <b>'],
   'th.form': ['Form', 'فۆرم'],
   'tb.legend': ['<span style="color:#2f7bff">▌</span> Champions League (1–4) &nbsp; <span style="color:#ff8a00">▌</span> Europa League (5) &nbsp; <span style="color:#e33">▌</span> Relegation (18–20). Form = last five finished matches, oldest first. Built from the official FPL results feed.', '<span style="color:#2f7bff">▌</span> خولی یانە پاڵەوانەکان (١–٤) &nbsp; <span style="color:#ff8a00">▌</span> لیگای ئەورووپا (٥) &nbsp; <span style="color:#e33">▌</span> دابەزین (١٨–٢٠). فۆرم = دوایین پێنج یاری کۆتاییهاتوو، لە کۆنەوە بۆ نوێ. لە خۆراکی فەرمی ئەنجامەکانی FPL دروستکراوە.'],
@@ -1691,7 +1704,7 @@ const STR = {
   's.bonus': ['⭐ Bonus Points', '⭐ خاڵی بۆنەس'], 's.points': ['👑 Most FPL Points', '👑 زۆرترین خاڵی FPL'],
   's.foot': ["Source: official Fantasy Premier League feed — the same season totals behind every player's points.", 'سەرچاوە: خۆراکی فەرمی فانتاسی پرێمەرلیگ — هەمان کۆی وەرز کە لە پشت خاڵی هەموو یاریزانێکەوەیە.'],
   'err.stats': ['The player stats could not load right now — retrying…', 'ئاماری یاریزانان نەتوانرا باربکرێت — هەوڵدەدرێتەوە…'],
-  'pr.live': [' — Gameweek {gw} price changes and transfers, re-checked every 10 seconds. Last checked <b>', ' — گۆڕانی نرخ و گواستنەوەکانی یاری هەفتەی {gw}، هەموو ١٠ چرکە جارێک نوێ دەکرێتەوە. دوایین پشکنین <b>'],
+  'pr.live': [' — Gameweek {gw} price changes and transfers, re-checked every 10 seconds. Last checked <b>', ' — گۆڕانی نرخ و گواستنەوەکانی یاری هەفتەی {gw}، هەموو ٢٠ چرکە جارێک نوێ دەکرێتەوە. دوایین پشکنین <b>'],
   'pr.when': ['🌙 <b>When do prices change?</b> FPL moves every price once a day in a single overnight batch — about <b>{time} your time</b>. Every rise and fall below happened in one of this gameweek\'s overnight batches (the official feed doesn\'t publish an exact minute for each player).', '🌙 <b>کەی نرخەکان دەگۆڕێن؟</b> FPL هەموو نرخێک ڕۆژانە یەک جار لە یەک کۆمەڵەدا لە نیوەشەودا دەگۆڕێت — نزیکەی <b>{time} بە کاتی خۆت</b>. هەموو بەرزبوونەوە و دابەزینەکانی خوارەوە لە یەکێک لە کۆمەڵە نیوەشەویەکانی ئەم یاری هەفتەییەدا ڕوویانداوە (خۆراکە فەرمییەکە خولەکی ورد بۆ هەر یاریزانێک بڵاو ناکاتەوە).'],
   'pr.overnight': [' · 🌙 overnight', ' · 🌙 لە نیوەشەودا'],
   'pr.rises': ['📈 Price Rises — GW', '📈 بەرزبوونەوەی نرخ — GW'], 'pr.falls': ['📉 Price Falls — GW', '📉 دابەزینی نرخ — GW'],
@@ -1788,20 +1801,20 @@ const KU = {
   "day.0": "ئەمڕۆ",
   "day.1": "سبەی",
   "day.next": "📅 هەفتەی داهاتوو",
-  "note.games": "هەموو یارییەکانی پرێمەرلیگ — دوێنێ، ئەمڕۆ و سبەی — بە <b>ئەنجامی زیندوو، خولەکی یاری و گۆڵکارەکان</b> لە خۆراکی فەرمی FPL، هەموو ٣٠ چرکە جارێک نوێ دەکرێتەوە تا ئەم پەڕەیە کراوە بێت. بۆ سەیرکردنی یارییەک، دوگمەی <b>📺 سەیری بکە لە beIN Sports</b> بکە — beIN پەخشکاری فەرمی پرێمەرلیگە، و دوگمەکە دەتباتە پەڕە زیندووەکەی خودی beIN.",
+  "note.games": "هەموو یارییەکانی پرێمەرلیگ — دوێنێ، ئەمڕۆ و سبەی — بە <b>ئەنجامی زیندوو، خولەکی یاری و گۆڵکارەکان</b> لە خۆراکی فەرمی FPL، هەموو ٢٠ چرکە جارێک نوێ دەکرێتەوە تا ئەم پەڕەیە کراوە بێت. بۆ سەیرکردنی یارییەک، دوگمەی <b>📺 سەیری بکە لە beIN Sports</b> بکە — beIN پەخشکاری فەرمی پرێمەرلیگە، و دوگمەکە دەتباتە پەڕە زیندووەکەی خودی beIN.",
   "note.picks": "هەموو هەفتەیەک لە <b>دوو شت پێکەوە</b> دروست دەکرێت: (١) کۆدەنگی شارەزایان کە لە ناوەڕۆکی FPL ـی Google و YouTube و TikTok و X و Facebook و Instagram کۆکراوەتەوە، و (٢) داتا فەرمییەکانی FPL — فۆرم، خاڵی چاوەڕوانکراو، خولەک، نرخ و ئاستی سەختی یاری. فری هیت باشترین تیمە بۆ <b>یەک هەفتە تەنها</b>. وایلدکارد باشترین پێکهاتەی ١٥ یاریزانە بۆ <b>٥ هەفتەی داهاتوو</b>. تەنها پێشنیارن — هەڵبژاردنی کۆتایی هەمیشە هی خۆتە.",
   "note.injuries": "هەموو ئەو یاریزانانەی خۆراکی فەرمی FPL لە ئێستادا وەک <b>پێکراو، گومانلێکراو یان سڕکراو</b> نیشانی دەدات — بەپێی ژمارەی ئەو بەڕێوەبەرانە ڕیزکراون کە خاوەندارێتییان دەکەن، بۆیە ناوە گەورەکان یەکەم دێن. <b>هەڵی ٪</b> خەمڵاندنی خودی FPL ـە بۆ یاری هەفتەی داهاتوو، و هێڵی هەواڵەکە دوایین نوێکردنەوەی فەرمییە (جۆری پێکان، گەڕانەوەی چاوەڕوانکراو، سڕکردن). FPL ئەم نیشانانە دوای ڕاگەیاندنی یانەکان و کۆنگرە ڕۆژنامەوانییەکانی بەڕێوەبەرەکان نوێ دەکاتەوە — <b>پێش کۆتا وادە دووبارە بپشکنە</b> پێش ئەوەی تیمەکەت قفڵ بکەیت، بۆ ئەوەی هەرگیز خاڵ لەدەست نەدەیت لەسەر یاریزانێک کە یاری ناکات. لە سەرەوەی ئەم پەڕەیە هەروەها <b>چیرۆکەکانی پێکان دەبینیت کە تیمەکەمان پشکنیونی</b> لە کۆنگرە ڕۆژنامەوانییەکان و پلاتفۆرمەکان — هەر یەکێک بە وێنەی ڕاستەقینەی یاریزانەکە. (یاریزانە سڕکراوەکان لە جیاتی ئەوە لە پەڕەی هەواڵی یەدەگەکان دەردەکەون.)",
-  "note.bench": "دوو جۆر هەواڵ لێرەیە. <b>دوایین هەواڵ</b> لەلایەن تیمەکەمانەوە لە X و پلاتفۆرمەکانی تر پێش هەر کۆتا وادەیەک دەپشکنرێت — دزەپێکراو و ڕاپۆرتەکان دەربارەی ئەو یاریزانانەی یاری دەکەن یان لەسەر کورسی یەدەگن، هەر یەکێک بە وێنەی ڕاستەقینەی یاریزانەکە. <b>یەدەگە پشتڕاستکراوەکان</b> بە تەواوی ئۆتۆماتیکییە: هەر کە یارییەکان دەستپێدەکەن، پێکهاتە فەرمییەکان دەزانرێن و ئەم پەڕەیە ئەو یاریزانە بەناوبانگانە ڕیز دەکات کە یارییان <b>نەکردووە</b> — هەموو ٣٠ چرکە جارێک بە زیندوویی نوێ دەکرێتەوە تا پەڕەکە کراوە بێت.",
+  "note.bench": "دوو جۆر هەواڵ لێرەیە. <b>دوایین هەواڵ</b> لەلایەن تیمەکەمانەوە لە X و پلاتفۆرمەکانی تر پێش هەر کۆتا وادەیەک دەپشکنرێت — دزەپێکراو و ڕاپۆرتەکان دەربارەی ئەو یاریزانانەی یاری دەکەن یان لەسەر کورسی یەدەگن، هەر یەکێک بە وێنەی ڕاستەقینەی یاریزانەکە. <b>یەدەگە پشتڕاستکراوەکان</b> بە تەواوی ئۆتۆماتیکییە: هەر کە یارییەکان دەستپێدەکەن، پێکهاتە فەرمییەکان دەزانرێن و ئەم پەڕەیە ئەو یاریزانە بەناوبانگانە ڕیز دەکات کە یارییان <b>نەکردووە</b> — هەموو ٢٠ چرکە جارێک بە زیندوویی نوێ دەکرێتەوە تا پەڕەکە کراوە بێت.",
   "note.fixtures": "یارییەکانی هەموو تیمێک لەم یاری هەفتەییەوە تا کۆتایی وەرز (GW38)، بەپێی هەڵسەنگاندنی فەرمی سەختی FPL ڕەنگ کراون: <span class=\"flag d1\">١ ئاسانترین</span> <span class=\"flag d2\">٢</span> <span class=\"flag d3\">٣</span> <span class=\"flag d4\">٤</span> <span class=\"flag d5\">٥ سەختترین</span>. بۆ بینینی هەموو هەفتەکان بە لایەکدا بسوڕێنە. بە ئۆتۆماتیکی لە یارییە فەرمییەکان دروستکراوە — ئەگەر یارییەک بگوازرێتەوە، خشتەکە خۆی ڕاست دەکاتەوە.",
-  "note.table": "ڕیزبەندی تەواوی لیگەکە، لە <b>خۆراکی فەرمی FPL</b> دروستکراوە — هەمان داتای ئەنجامانەی لە پشت خاڵە زیندووەکانەوەیە. لە کاتی یارییەکاندا ئەمە <b>خشتەیەکی زیندووە</b>: گۆڵەکان تیمەکان بەرز و نزم دەکەن هەر کە دەکرێن، و پەڕەکە هەموو ١٠ چرکە جارێک نوێ دەکرێتەوە تا کراوە بێت.",
-  "note.stats": "باشترین یاریزانانی ئەم وەرزەی پرێمەرلیگ، لە <b>خۆراکی فەرمی FPL</b>: باشترین گۆڵکاران، باشترین ئەسیستەکان، کلین شیتەکان، سەیڤەکان، خاڵی بۆنەس و کۆی خاڵی FPL — هەر لیستێک ١٠ی یەکەمە، بە وێنەی ڕاستەقینەی یاریزانەکە. پەڕەکە هەموو ١٠ چرکە جارێک نوێ دەکرێتەوە تا کراوە بێت.",
-  "note.prices": "هەموو بەرزبوونەوە و دابەزینێکی نرخ لەم یاری هەفتەییەدا، لەگەڵ ئەو یاریزانانەی هەمووان دەیانکڕن و دەیانفرۆشن — هەمووی لە <b>خۆراکی فەرمی FPL</b>. نرخەکان بەزۆری لە نیوەشەودا دەگۆڕێن؛ ژمارەی گواستنەوەکان بە درێژایی ڕۆژ نوێ دەکرێنەوە. پەڕەکە هەموو ١٠ چرکە جارێک نوێ دەکرێتەوە تا کراوە بێت.",
+  "note.table": "ڕیزبەندی تەواوی لیگەکە، لە <b>خۆراکی فەرمی FPL</b> دروستکراوە — هەمان داتای ئەنجامانەی لە پشت خاڵە زیندووەکانەوەیە. لە کاتی یارییەکاندا ئەمە <b>خشتەیەکی زیندووە</b>: گۆڵەکان تیمەکان بەرز و نزم دەکەن هەر کە دەکرێن، و پەڕەکە هەموو ٢٠ چرکە جارێک نوێ دەکرێتەوە تا کراوە بێت.",
+  "note.stats": "باشترین یاریزانانی ئەم وەرزەی پرێمەرلیگ، لە <b>خۆراکی فەرمی FPL</b>: باشترین گۆڵکاران، باشترین ئەسیستەکان، کلین شیتەکان، سەیڤەکان، خاڵی بۆنەس و کۆی خاڵی FPL — هەر لیستێک ١٠ی یەکەمە، بە وێنەی ڕاستەقینەی یاریزانەکە. پەڕەکە هەموو ٢٠ چرکە جارێک نوێ دەکرێتەوە تا کراوە بێت.",
+  "note.prices": "هەموو بەرزبوونەوە و دابەزینێکی نرخ لەم یاری هەفتەییەدا، لەگەڵ ئەو یاریزانانەی هەمووان دەیانکڕن و دەیانفرۆشن — هەمووی لە <b>خۆراکی فەرمی FPL</b>. نرخەکان بەزۆری لە نیوەشەودا دەگۆڕێن؛ ژمارەی گواستنەوەکان بە درێژایی ڕۆژ نوێ دەکرێنەوە. پەڕەکە هەموو ٢٠ چرکە جارێک نوێ دەکرێتەوە تا کراوە بێت.",
   "note.totw": "بەرزترین ١١ یاریزانی خاڵکۆکەرەوەی دوایین یاری هەفتەی کۆتاییهاتوو، لە باشترین پێکهاتەی دروستدا — بە ئۆتۆماتیکی لە <b>خۆراکی زیندووی فەرمی FPL</b> دروست دەکرێت هەر کە هەفتەیەکی یاری کۆتایی دێت. هەموو هەفتەیەک تیمێکی نوێ لێرە دەردەکەوێت.",
   "note.statistico": "هەر ژمارەیەکی تیمی FPL بنووسە (ئەو ژمارەیەی دوای /entry/ لە ناونیشانی پەڕەی خاڵەکانی FPL ـەکەت).",
   "btn.stats": "ڕاپۆرتەکەم پیشان بدە",
   "btn.league": "لیگەکە پیشان بدە",
   "ph.league": "ژمارەی لیگ",
-  "note.bottom": "خاڵەکانی بۆنەس کاتین لە BPS ـی زیندووەوە تا FPL دوای هەر یارییەک پشتڕاستیان دەکاتەوە. داتا: خۆراکی فەرمی فانتاسی پرێمەرلیگ. ئەم پەڕەیە هەموو ١٠ چرکە جارێک بە ئۆتۆماتیکی نوێ دەکرێتەوە.",
+  "note.bottom": "خاڵەکانی بۆنەس کاتین لە BPS ـی زیندووەوە تا FPL دوای هەر یارییەک پشتڕاستیان دەکاتەوە. داتا: خۆراکی فەرمی فانتاسی پرێمەرلیگ. ئەم پەڕەیە هەموو ٢٠ چرکە جارێک بە ئۆتۆماتیکی نوێ دەکرێتەوە.",
   "footer": "Fantasy Premier League Kurdish — بۆ هەوادارانی FPL دروست کراوە. پەیوەندی بە پرێمەرلیگەوە نییە.<br><span style=\"font-size:11px\">Trophy icon via Wikimedia Commons, CC BY-SA 2.5.</span>"
 };
 let siteLang = 'en';

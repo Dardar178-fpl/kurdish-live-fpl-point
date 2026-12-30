@@ -1,40 +1,40 @@
 {
  "captains": [
   "Haaland",
-  "B.Fernandes",
-  "Barnes",
-  "Palmer",
+  "Isak",
+  "Calvert-Lewin",
   "Thiago",
-  "Rogers",
-  "Calvert-Lewin"
+  "Ødegaard",
+  "Wirtz",
+  "Groß"
  ],
  "freeHitCore": [
   "Haaland",
-  "B.Fernandes",
-  "Barnes",
-  "Palmer",
-  "O.Dango",
+  "Isak",
   "Calvert-Lewin",
-  "Thiago",
-  "Hall",
+  "Ødegaard",
+  "Wirtz",
+  "Groß",
+  "Gibbs-White",
+  "Gabriel",
   "De Cuyper",
-  "Verbruggen"
+  "Trafford"
  ],
- "gameweek": 18,
- "note": "Final suggestions for GW18 collected by our team from experts, then combined with the official FPL data (form, expected points, minutes, price and fixture difficulty). Haaland away to Everton stays the clear consensus captain, with B.Fernandes at home to Sunderland the strong alternative and the vice-captain to have behind him. Barnes at home to Nottingham Forest is third on his outstanding recent form, ahead of Palmer away to Ipswich Town, Thiago away to Coventry City, Rogers away to Ipswich Town, and Calvert-Lewin away to Hull City. Both chip teams are full 15-player squads built on the full £100.0m: the Free Hit leans into Man Utd at home to Sunderland, Newcastle at home to Nottingham Forest, Chelsea and Brentford away to Ipswich Town and Coventry City, and Brighton at Spurs, while the Wildcard keeps the kind Christmas runs for Brighton, Chelsea, Newcastle and Leeds, with Palmer and Groß in midfield and Haaland with Calvert-Lewin up front. João Pedro scored a hat-trick on Sunday but limped off with a right-knee problem and is only 75% to play at Ipswich Town, so he is not in either chip team — owners should keep a playing forward first on the bench and wait for the latest team news before the deadline. Virgil is only 25% to play, Saka is still out with his thigh injury even though his expected return date is 30 December, and Kelleher, Araujo, Wissa and Ampadu return from their one-match bans. De Cuyper, Groß, B.Fernandes and Thiago are all on four yellow cards, so one more booking means a ban next gameweek; remember the first-half chips expire at the GW19 deadline.",
+ "gameweek": 19,
+ "note": "Early suggestions for GW19 collected by our team from experts, then combined with the official FPL data (form, expected points, minutes, price and fixture difficulty). Haaland at home to Spurs is the clear consensus captain, with Isak at home to Coventry City the strong alternative and Calvert-Lewin at home to Everton third, ahead of Thiago at home to Crystal Palace, Ødegaard at home to Ipswich Town, Wirtz at home to Coventry City and Groß at home to Man Utd. Both chip teams are full 15-player squads built on the full £100.0m: the Free Hit leans into the kind home fixtures for Liverpool, Arsenal, Brighton, Leeds and Man City, while the Wildcard keeps the strong January runs for Brighton, Chelsea, Newcastle and Leeds, with B.Fernandes, Barnes, Groß and Ødegaard in midfield and Haaland with Calvert-Lewin up front. João Pedro is still only 75% to play with his knee problem, Virgil is 50%, Cunha is 50% and Saka is expected back on 2 January, so none of them is in either chip team yet. Thiago and B.Fernandes are on four yellow cards and one more booking in the rest of GW18 would ban them for GW19, so wait for Wednesday's games and the final update before locking a chip. Remember the first-half chips expire at the GW19 deadline, so this is the last chance to use them.",
  "sources": [],
- "stage": "final",
- "updated": "2026-12-28",
+ "stage": "early",
+ "updated": "2026-12-30",
  "wildcardCore": [
   "Haaland",
   "B.Fernandes",
   "Barnes",
-  "Palmer",
   "Groß",
+  "Ødegaard",
   "De Cuyper",
   "Verbruggen",
   "Calvert-Lewin",
   "Silva",
-  "Hall"
+  "Muharemović"
  ]
 }

@@ -194,7 +194,12 @@ async function refresh() {
     const pts = {}, bps = {}, mins = {};
     for (const e of live.elements) { pts[e.id] = e.stats.total_points; bps[e.id] = e.stats.bps; mins[e.id] = e.stats.minutes; }
     renderMatches(fixtures, pts, bps);
-    if (detailFixture) renderDetail(detailFixture, fixtures, live, pts, bps, mins);
+    if (detailFixture) {
+      // Official team lists only while a match detail is open (60s shared
+      // cache in api()) — names any starter missing from the FPL data.
+      const luData = await api('/api/lineups/' + selGW).catch(() => null);
+      renderDetail(detailFixture, fixtures, live, pts, bps, mins, luData);
+    }
     lastUpdate = Date.now();
     const anyStarted = fixtures.some(f => f.started);
     $('#status').textContent = selGW === currentGW
@@ -288,7 +293,7 @@ function renderMatches(fixtures, pts, bpsMap) {
   el.querySelectorAll('.match').forEach(m => m.onclick = () => { detailFixture = +m.dataset.fid; refresh(); document.getElementById('detail').scrollIntoView({ behavior: 'smooth' }); });
 }
 
-function teamPitch(teamId, liveById) {
+function teamPitch(teamId, liveById, luList) {
   // Formation rows = the actual starting XI only (stats.starts > 0).
   // Bug fixed 2026-12-19: substitutes who came on were merged into the
   // position rows and the old GK+5DEF+5MID+3FWD slice(0,11) then dropped
@@ -298,13 +303,36 @@ function teamPitch(teamId, liveById) {
     .sort((a, b) => (liveById[b.id].stats.minutes - liveById[a.id].stats.minutes));
   let starters = played.filter(p => liveById[p.id].stats.starts > 0);
   if (starters.length > 11) starters = starters.slice(0, 11); // double-GW cumulative guard
-  if (starters.length < 11) { // starts flag lagging: fill by minutes, never merge blindly
-    for (const p of played) { if (starters.length >= 11) break; if (!starters.includes(p)) starters.push(p); }
+  // Missing-starter placeholders (2026-12-30): a young debutant can start a
+  // real match before he exists in the FPL data at all (Ezenwata, Chelsea
+  // at Ipswich) — built from FPL elements only, the pitch showed 10 men.
+  // The official team list names him and his position, so every unmatched
+  // official starter gets a placeholder cell in his real row, club shirt,
+  // no invented points. Without a team list, a started match with fewer
+  // than 11 FPL players on the pitch gets generic placeholders instead.
+  // Either way the XI always shows 11 and substitutes stay substitutes.
+  const posRow = { G: 1, D: 2, M: 3, F: 4 };
+  let placeholders = [];
+  if (starters.length && luList && luList.xi && luList.xi.length === 11) {
+    placeholders = luList.xi.filter(p => !luMatch(p, teamId))
+      .map(p => ({ placeholder: true, name: p.last || String(p.name || 'Player').split(' ').pop(), full: p.name || 'Player', row: posRow[p.pos] || 3 }));
+  } else if (starters.length && played.length < 11) {
+    const row = starters.some(p => p.element_type === 1) ? 4 : 1;
+    placeholders = Array.from({ length: 11 - played.length }, () => ({ placeholder: true, name: 'Player', full: 'Player', row }));
+  }
+  if (starters.length + placeholders.length > 11) placeholders = placeholders.slice(0, 11 - starters.length);
+  const xiTarget = 11 - placeholders.length;
+  if (starters.length < xiTarget) { // starts flag lagging: fill by minutes, never merge blindly
+    for (const p of played) { if (starters.length >= xiTarget) break; if (!starters.includes(p)) starters.push(p); }
   }
   const subs = played.filter(p => !starters.includes(p));
   const rows = { 1: [], 2: [], 3: [], 4: [] };
   for (const p of starters) rows[p.element_type].push(p);
-  const cell = p => { const s = liveById[p.id].stats; return `<div class="player"><img decoding='async' src="${shirt(p.id)}" alt=""><div class="nm" title="${p.web_name}">${p.web_name}</div><span class="pt">${s.total_points}</span><div class="min">${s.minutes}′ · BPS ${s.bps}</div></div>`; };
+  for (const p of placeholders) rows[p.row].push(p);
+  const cell = p => {
+    if (p.placeholder) return `<div class="player"><img decoding='async' src="https://fantasy.premierleague.com/dist/img/shirts/shirt_${teams[teamId].code}${p.row === 1 ? '_1' : ''}-66.png" alt=""><div class="nm" title="${p.full}">${p.name}</div><span class="pt">–</span><div class="min">—</div></div>`;
+    const s = liveById[p.id].stats; return `<div class="player"><img decoding='async' src="${shirt(p.id)}" alt=""><div class="nm" title="${p.web_name}">${p.web_name}</div><span class="pt">${s.total_points}</span><div class="min">${s.minutes}′ · BPS ${s.bps}</div></div>`;
+  };
   const xi = [1, 2, 3, 4].map(k => rows[k].length ? `<div class="prow">${rows[k].map(cell).join('')}</div>` : '').join('');
   const bench = subs.length ? `<div class="subslabel">${tt('subs')}</div><div class="prow subsrow">${subs.map(cell).join('')}</div>` : '';
   return xi + bench;
@@ -317,16 +345,20 @@ function statList(fixture, identifier, label) {
   return names.length ? `<h3>${label}</h3><ul>${names.map(n => `<li>${n}</li>`).join('')}</ul>` : '';
 }
 
-function renderDetail(fid, fixtures, live, pts, bpsMap, mins) {
+function renderDetail(fid, fixtures, live, pts, bpsMap, mins, luData) {
   const f = fixtures.find(x => x.id === fid); if (!f) return;
   const liveById = {}; for (const e of live.elements) liveById[e.id] = e;
   const h = teams[f.team_h], a = teams[f.team_a];
   const bon = bonusFor(f, bpsMap);
   const defcon = B.elements.filter(e => (e.team === f.team_h || e.team === f.team_a) && liveById[e.id])
     .map(e => [e, liveById[e.id].stats.defensive_contribution]).filter(x => x[1] > 0).sort((x, y) => y[1] - x[1]).slice(0, 10);
+  // Official team lists (when out) let the pitch name a starter who is not
+  // in the FPL data yet instead of showing 10 men — see teamPitch.
+  const lu = luData ? luPairFor(f, luData.matches) : null;
+  const luLists = lu && lu.lists && lu.lists.length === 2 ? lu.lists : [null, null];
   $('#detail').innerHTML = `<h2>${h.name} ${f.started ? f.team_h_score + ' - ' + f.team_a_score : 'vs'} ${a.name}</h2>
-  <div class="pitchwrap"><div class="pitch"><h3>${h.name}</h3>${teamPitch(f.team_h, liveById)}</div>
-  <div class="pitch"><h3>${a.name}</h3>${teamPitch(f.team_a, liveById)}</div></div>
+  <div class="pitchwrap"><div class="pitch"><h3>${h.name}</h3>${teamPitch(f.team_h, liveById, luLists[0])}</div>
+  <div class="pitch"><h3>${a.name}</h3>${teamPitch(f.team_a, liveById, luLists[1])}</div></div>
   <div class="side">
     ${bon.length ? `<h3>${tt('bonus.prov')}</h3><ul>${bon.map(b => `<li><b>${b.bonus}</b> — ${players[b.id].web_name} (BPS ${b.bps})</li>`).join('')}</ul>` : ''}
     ${statList(f, 'goals_scored', tt('goals'))}${statList(f, 'assists', tt('assists'))}
@@ -1282,6 +1314,21 @@ function luMatch(p, teamId) {
   }
   return bestScore >= 2 && !tie ? best : null;
 }
+// Several matches can share one kickoff time — pair an FPL fixture with its
+// official team-list match by kickoff AND club names.
+function luPairFor(f, matches) {
+  const ko = +new Date(f.kickoff_time);
+  const cands = (matches || []).filter(m => m.kickoff === ko);
+  if (cands.length <= 1) return cands[0] || null;
+  const toks = n => new Set(luNorm(n).split(' ').filter(w => w.length > 2));
+  const score = (a, b) => { const A = toks(a), B = toks(b); let n = 0; for (const w of A) if (B.has(w)) n++; return n; };
+  let best = null, bestScore = -1;
+  for (const m of cands) {
+    const sc = score(m.home, teams[f.team_h].name) + score(m.away, teams[f.team_a].name);
+    if (sc > bestScore) { bestScore = sc; best = m; }
+  }
+  return bestScore > 0 ? best : null;
+}
 async function confirmedNotPlaying(news) {
   const startedIds = new Set(), cards = [];
   const [fixtures, data] = await Promise.all([
@@ -1289,20 +1336,7 @@ async function confirmedNotPlaying(news) {
     api('/api/lineups/' + currentGW).catch(() => ({ matches: [] })),
   ]);
   const newsNames = new Set(((news && news.gameweek === currentGW && news.items) || []).map(it => it.player));
-  // Several matches can share one kickoff time — pair by kickoff AND club names.
-  const luPair = f => {
-    const ko = +new Date(f.kickoff_time);
-    const cands = (data.matches || []).filter(m => m.kickoff === ko);
-    if (cands.length <= 1) return cands[0] || null;
-    const toks = n => new Set(luNorm(n).split(' ').filter(w => w.length > 2));
-    const score = (a, b) => { const A = toks(a), B = toks(b); let n = 0; for (const w of A) if (B.has(w)) n++; return n; };
-    let best = null, bestScore = -1;
-    for (const m of cands) {
-      const sc = score(m.home, teams[f.team_h].name) + score(m.away, teams[f.team_a].name);
-      if (sc > bestScore) { bestScore = sc; best = m; }
-    }
-    return bestScore > 0 ? best : null;
-  };
+  const luPair = f => luPairFor(f, data.matches);
   const now = Date.now(), seen = new Set();
   for (const f of fixtures) {
     const m = luPair(f);

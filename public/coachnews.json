@@ -1,126 +1,276 @@
 {
- "gameweek": 18,
+ "gameweek": 19,
  "items": [
   {
-   "club": "Chelsea",
-   "coach": "Xabi Alonso",
+   "club": "Leeds",
+   "coach": "Daniel Farke",
    "players": [
-    "João Pedro",
-    "Caicedo"
+    "Aaronson",
+    "Okafor",
+    "Rodon",
+    "Gudmundsson",
+    "Stach"
    ],
-   "text": "João Pedro felt something on his knee after his hat-trick at Coventry City and Alonso said they need to wait, with no fresh update yet before Ipswich Town. Caicedo is fine — he was only withdrawn late on to manage his minutes, not because of injury."
-  },
-  {
-   "club": "Coventry City",
-   "coach": "Frank Lampard",
-   "players": [
-    "Rudoni"
-   ],
-   "text": "Rudoni has bad bone bruising on his operated shoulder, is still in some pain and has not trained properly, so Lampard said it is concerning for the Brentford game and he did not want to risk another bang on it."
-  },
-  {
-   "club": "Bournemouth",
-   "coach": "Marco Rose",
-   "players": [
-    "Evanilson"
-   ],
-   "text": "Evanilson was benched at Spurs as a reset after reacting to being substituted the week before, and Rose said if he trains well in the next couple of days he is going to start again on Wednesday at Crystal Palace."
+   "text": "No new injuries and Aaronson is still out with his foot injury, but Farke said late calls are needed: Okafor after his first start back, Rodon after his first 90 minutes in ages, Gudmundsson after his return and Stach, whose minutes will be managed for the next two weeks and who sat out training as a precaution."
   },
   {
    "club": "Brighton",
    "coach": "Fabian Hurzeler",
    "players": [
+    "Boscagli",
+    "Dunk",
+    "Tzimas",
     "Mitoma"
    ],
-   "text": "Mitoma has had his first two training sessions back with the team after his long absence, but Hurzeler said they must be patient and gave no timeframe for his playing return."
-  },
-  {
-   "club": "Liverpool",
-   "coach": "Andoni Iraola",
-   "players": [
-    "Wirtz",
-    "Virgil",
-    "Gakpo",
-    "Barcola"
-   ],
-   "text": "Wirtz could not train the day before Hull City because of illness in the camp and was only fit for the bench. Virgil is not ready yet — Liverpool are giving his knee more time until it does not react at all. One of Gakpo and Barcola was ill and the other had niggles, and Iraola thought the second could be ready for the next game at Aston Villa."
-  },
-  {
-   "club": "Man City",
-   "coach": "Enzo Maresca",
-   "players": [
-    "Donnarumma",
-    "Gvardiol"
-   ],
-   "text": "Maresca said City need to think about resting players because they cannot play every game every three days, so rotation is possible at Everton. He also said they probably need to start thinking about giving Donnarumma some rest after his mistakes, but stressed it is not a decision and he was not saying Donnarumma will be out. Kovacic is the only known absentee."
-  },
-  {
-   "club": "Ipswich Town",
-   "coach": "Sone Aluko",
-   "players": [
-    "Emersonn",
-    "Palacios",
-    "Furlong"
-   ],
-   "text": "Emersonn missed the Brentford game after picking up a knock in training on Christmas Day, with no timeframe given for his return. Palacios and Furlong are both on the grass and close, and could be back around the Christmas and New Year period."
+   "text": "Boscagli is available again after his small issue kept him out at Spurs. Dunk is still out and hoped back in the first half of January, Tzimas remains sidelined, and Mitoma is back in training but Hurzeler said it will not be one or two weeks before he is in the squad — patience is needed."
   },
   {
    "club": "Man Utd",
    "coach": "Mauricio Pochettino",
    "players": [
-    "Cunha",
-    "Šeško"
+    "Mount",
+    "Cunha"
    ],
-   "text": "Cunha missed the Nottingham Forest game with a small injury and a virus and was not risked; whether he returns against Sunderland is not clear yet. Šeško remains out with his shin injury."
+   "text": "Mount finished the Forest win with a small injury and Pochettino said he will be out for a few weeks. Cunha missed Sunderland again after his small injury and virus and Pochettino said players must be assessed day by day, so his return at Brighton is not confirmed."
+  },
+  {
+   "club": "Brentford",
+   "coach": "Keith Andrews",
+   "players": [
+    "Jensen",
+    "Collins",
+    "Hickey",
+    "Wilson",
+    "Thiago"
+   ],
+   "text": "Jensen picked up a knock right on the final whistle at Ipswich Town and Andrews said it will put him out for a little bit. Collins, Hickey and Wilson are still working back and Andrews said their recoveries are not straightforward. He backed Thiago to keep working and said the goals will come."
+  },
+  {
+   "club": "Crystal Palace",
+   "coach": "Thomas Frank",
+   "players": [
+    "Mateta",
+    "Kamada"
+   ],
+   "text": "Frank said Mateta is expected to be sidelined for at least another fortnight with his hamstring injury and that Palace need help in January. Kamada picked up his fifth booking against Bournemouth."
+  },
+  {
+   "club": "Liverpool",
+   "coach": "Andoni Iraola",
+   "players": [
+    "Virgil",
+    "Gakpo",
+    "Munoz",
+    "Barcola",
+    "Wirtz",
+    "Isak"
+   ],
+   "text": "Iraola said illness has hit the squad almost every day and he could not confirm returns: Virgil's knee is being given more time until it does not react at all, and Gakpo and Munoz missed Aston Villa through illness. Barcola started at Aston Villa but limped off, with no official update yet."
   },
   {
    "club": "Nott'm Forest",
    "coach": "Oliver Glasner",
    "players": [
-    "Jair Cunha"
+    "Ndoye",
+    "Diomande",
+    "Muñoz",
+    "Gibbs-White"
    ],
-   "text": "Jair Cunha, Munoz and Schlager all picked up knee knocks against Man Utd, and Glasner said they will see how they are before Newcastle. Dominguez is fit and ready after ten weeks out, and Glasner hinted fresh players may be needed in the tight schedule."
+   "text": "Ndoye went straight to hospital for a scan after twisting his hip flexor at Newcastle and Glasner said he will miss a couple of games. Diomande still had a fever and Muñoz has a swollen knee knock, though both could return against Fulham, and Glasner saw swollen ankles in the dressing room and does not yet know who can play on Saturday."
   },
   {
-   "club": "Leeds",
-   "coach": "Daniel Farke",
+   "club": "Bournemouth",
+   "coach": "Marco Rose",
    "players": [
-    "Ampadu",
-    "Gudmundsson",
-    "Stach",
-    "Aaronson",
-    "Okafor"
+    "Hill",
+    "Christie",
+    "Tavernier"
    ],
-   "text": "Ampadu returns from suspension for the trip to Hull City. Gudmundsson and Stach are late decisions and Farke hopes they can at least travel, while Aaronson remains out. Okafor is progressing well after his substitute return, and Farke said he will not make seven or eight changes."
+   "text": "Hill has a cut on his head and nose packing but Rose said it is not a concussion and nothing to worry about. Rose said Bournemouth mostly have the whole squad fit and made four changes to manage load; Christie picked up his fifth booking."
+  },
+  {
+   "club": "Chelsea",
+   "coach": "Xabi Alonso",
+   "players": [
+    "João Pedro",
+    "Welbeck",
+    "Palmer"
+   ],
+   "text": "João Pedro was benched at Ipswich Town only as caution after two months out — Alonso said he was feeling fine with the knee, it was not a concern, and Chelsea need him for the next one against Newcastle. Welbeck picked up a little injury and was not okay to travel."
+  },
+  {
+   "club": "Newcastle",
+   "coach": "Matthias Jaissle",
+   "players": [
+    "Burn",
+    "Barnes",
+    "Thiaw"
+   ],
+   "text": "Jaissle said Burn's red card is a big loss because he is such an important leader, but Newcastle have a strong back-up solution and it is time for others to shine. He praised Barnes, saying he is doing an amazing job."
+  },
+  {
+   "club": "Aston Villa",
+   "coach": "Unai Emery",
+   "players": [
+    "Mings"
+   ],
+   "text": "Emery said Mings was trying to get the ball and a yellow card was enough after his red card against Liverpool; Mings now misses the Bournemouth game through suspension."
+  },
+  {
+   "club": "Sunderland",
+   "coach": "Régis Le Bris",
+   "players": [
+    "Xhaka",
+    "Isidor",
+    "Brobbey"
+   ],
+   "text": "Le Bris said 12 players are sidelined so younger players will be involved, and it is too early to tell exactly when Xhaka will return. Isidor was ready to start again after his comeback, while Brobbey remains out."
+  },
+  {
+   "club": "Man City",
+   "coach": "Enzo Maresca",
+   "players": [
+    "Haaland",
+    "Donnarumma",
+    "Rulli"
+   ],
+   "text": "Maresca said Haaland is playing every game and all the minutes so at some point he needs rest, but fortunately City have four days before Spurs so he has time to recover. Donnarumma was rested at Everton, Rulli kept a clean sheet, and Maresca said he has not decided who starts in goal against Spurs."
   },
   {
    "club": "Spurs",
    "coach": "Roberto De Zerbi",
    "players": [
-    "Maddison",
-    "Udogie",
-    "Dubravka"
+    "Kudus",
+    "Tonali",
+    "Udogie"
    ],
-   "text": "De Zerbi said he does not yet know the players' condition and will check tomorrow before deciding his first XI. Maddison is improving but may only be ready for part of a game rather than two or three starts in a row, Udogie is available but could be managed, Dubravka is injured, and Marmoush returns to the squad."
-  },
-  {
-   "club": "Everton",
-   "coach": "David Moyes",
-   "players": [
-    "Grealish",
-    "Garner"
-   ],
-   "text": "Grealish is ineligible to face his parent club Manchester City, but Garner returns from a one-match suspension. Moyes said Everton miss Grealish but hope they have enough, with a small squad to choose from."
-  },
-  {
-   "club": "Hull City",
-   "coach": "Dean Holden",
-   "players": [
-    "Norton-Cuffy",
-    "Coyle"
-   ],
-   "text": "Norton-Cuffy and Gourna-Douath are suspended against Leeds United. Coyle is unlikely to return from concussion in time, Giles faces a race to be fit and has not trained with the group yet, and McBurnie remains out."
+   "text": "Kudus has a small knee problem and Tonali had a temperature, but De Zerbi said both are nothing important and he thinks they will be fit to face Man City. Udogie could not start again against Brighton and his minutes must be managed."
   }
  ],
- "updated": "2026-12-28"
+ "lastWeek": {
+  "gameweek": 18,
+  "items": [
+   {
+    "club": "Chelsea",
+    "coach": "Xabi Alonso",
+    "players": [
+     "João Pedro",
+     "Caicedo"
+    ],
+    "text": "João Pedro felt something on his knee after his hat-trick at Coventry City and Alonso said they need to wait, with no fresh update yet before Ipswich Town. Caicedo is fine — he was only withdrawn late on to manage his minutes, not because of injury."
+   },
+   {
+    "club": "Coventry City",
+    "coach": "Frank Lampard",
+    "players": [
+     "Rudoni"
+    ],
+    "text": "Rudoni has bad bone bruising on his operated shoulder, is still in some pain and has not trained properly, so Lampard said it is concerning for the Brentford game and he did not want to risk another bang on it."
+   },
+   {
+    "club": "Bournemouth",
+    "coach": "Marco Rose",
+    "players": [
+     "Evanilson"
+    ],
+    "text": "Evanilson was benched at Spurs as a reset after reacting to being substituted the week before, and Rose said if he trains well in the next couple of days he is going to start again on Wednesday at Crystal Palace."
+   },
+   {
+    "club": "Brighton",
+    "coach": "Fabian Hurzeler",
+    "players": [
+     "Mitoma"
+    ],
+    "text": "Mitoma has had his first two training sessions back with the team after his long absence, but Hurzeler said they must be patient and gave no timeframe for his playing return."
+   },
+   {
+    "club": "Liverpool",
+    "coach": "Andoni Iraola",
+    "players": [
+     "Wirtz",
+     "Virgil",
+     "Gakpo",
+     "Barcola"
+    ],
+    "text": "Wirtz could not train the day before Hull City because of illness in the camp and was only fit for the bench. Virgil is not ready yet — Liverpool are giving his knee more time until it does not react at all. One of Gakpo and Barcola was ill and the other had niggles, and Iraola thought the second could be ready for the next game at Aston Villa."
+   },
+   {
+    "club": "Man City",
+    "coach": "Enzo Maresca",
+    "players": [
+     "Donnarumma",
+     "Gvardiol"
+    ],
+    "text": "Maresca said City need to think about resting players because they cannot play every game every three days, so rotation is possible at Everton. He also said they probably need to start thinking about giving Donnarumma some rest after his mistakes, but stressed it is not a decision and he was not saying Donnarumma will be out. Kovacic is the only known absentee."
+   },
+   {
+    "club": "Ipswich Town",
+    "coach": "Sone Aluko",
+    "players": [
+     "Emersonn",
+     "Palacios",
+     "Furlong"
+    ],
+    "text": "Emersonn missed the Brentford game after picking up a knock in training on Christmas Day, with no timeframe given for his return. Palacios and Furlong are both on the grass and close, and could be back around the Christmas and New Year period."
+   },
+   {
+    "club": "Man Utd",
+    "coach": "Mauricio Pochettino",
+    "players": [
+     "Cunha",
+     "Šeško"
+    ],
+    "text": "Cunha missed the Nottingham Forest game with a small injury and a virus and was not risked; whether he returns against Sunderland is not clear yet. Šeško remains out with his shin injury."
+   },
+   {
+    "club": "Nott'm Forest",
+    "coach": "Oliver Glasner",
+    "players": [
+     "Jair Cunha"
+    ],
+    "text": "Jair Cunha, Munoz and Schlager all picked up knee knocks against Man Utd, and Glasner said they will see how they are before Newcastle. Dominguez is fit and ready after ten weeks out, and Glasner hinted fresh players may be needed in the tight schedule."
+   },
+   {
+    "club": "Leeds",
+    "coach": "Daniel Farke",
+    "players": [
+     "Ampadu",
+     "Gudmundsson",
+     "Stach",
+     "Aaronson",
+     "Okafor"
+    ],
+    "text": "Ampadu returns from suspension for the trip to Hull City. Gudmundsson and Stach are late decisions and Farke hopes they can at least travel, while Aaronson remains out. Okafor is progressing well after his substitute return, and Farke said he will not make seven or eight changes."
+   },
+   {
+    "club": "Spurs",
+    "coach": "Roberto De Zerbi",
+    "players": [
+     "Maddison",
+     "Udogie",
+     "Dubravka"
+    ],
+    "text": "De Zerbi said he does not yet know the players' condition and will check tomorrow before deciding his first XI. Maddison is improving but may only be ready for part of a game rather than two or three starts in a row, Udogie is available but could be managed, Dubravka is injured, and Marmoush returns to the squad."
+   },
+   {
+    "club": "Everton",
+    "coach": "David Moyes",
+    "players": [
+     "Grealish",
+     "Garner"
+    ],
+    "text": "Grealish is ineligible to face his parent club Manchester City, but Garner returns from a one-match suspension. Moyes said Everton miss Grealish but hope they have enough, with a small squad to choose from."
+   },
+   {
+    "club": "Hull City",
+    "coach": "Dean Holden",
+    "players": [
+     "Norton-Cuffy",
+     "Coyle"
+    ],
+    "text": "Norton-Cuffy and Gourna-Douath are suspended against Leeds United. Coyle is unlikely to return from concussion in time, Giles faces a race to be fit and has not trained with the group yet, and McBurnie remains out."
+   }
+  ]
+ },
+ "updated": "2026-12-31"
 }

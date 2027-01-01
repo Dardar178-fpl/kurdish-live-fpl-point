@@ -200,8 +200,8 @@ async function route(context) {
       // polling asks ONCE for fixtures+live together, shared 60s edge copy
       // + ETag/304, instead of two requests every poll per watcher.
       const [fx, lv] = await Promise.all([
-        fpl(`/fixtures/?event=${seg[1]}`, 30), fpl(`/event/${seg[1]}/live/`, 30)]);
-      return out(200, { fixtures: trimFixtures(fx, ['goals_scored','assists','yellow_cards','red_cards']), live: trimLive(lv) }, 25, context.request);
+        fpl(`/fixtures/?event=${seg[1]}`, 15), fpl(`/event/${seg[1]}/live/`, 15)]);
+      return out(200, { fixtures: trimFixtures(fx, ['goals_scored','assists','yellow_cards','red_cards']), live: trimLive(lv) }, 15, context.request);
     }
     if (seg[0] === 'fixtures' && seg[1]) return out(200, trimFixtures(await fpl(`/fixtures/?event=${seg[1]}`, 10), ['goals_scored','assists','yellow_cards','red_cards']), 10, context.request);
     if (seg[0] === 'live' && seg[1]) {

@@ -13,7 +13,7 @@ const $ = s => document.querySelector(s);
 // bootstrap/fixtures payloads every time (slowness fix, 2026-12-14).
 const apiCache = new Map();
 const apiTtl = p => p.includes('fixtures-all') ? 60000 : p.includes('/lineups/') ? 60000
-  : p.includes('bootstrap') ? 60000 : p.includes('/livepack/') ? 25000
+  : p.includes('bootstrap') ? 60000 : p.includes('/livepack/') ? 15000
   : p.includes('/fixtures/') ? 15000 : p.includes('/live/') ? 15000 : 0;
 // Static JSON (picks/news/coach/europe) shared + deduped for 30s in memory;
 // browser cache headers in _headers do the same across page loads.
@@ -1935,7 +1935,7 @@ setInterval(() => { $('#updated').textContent = lastUpdate ? tt('updated').repla
 // true 20k-simultaneous needs custom domain + Cache Rule (shelf HIT)
 // or Workers Paid. Headers are shelf-ready for that day.
 // Daryan's older rule still stands: near 60% daily usage, slow further.
-const LIVE_REFRESH_MS = 60000;
+const LIVE_REFRESH_MS = 30000;
 function scheduleRefresh() {
   const ms = document.hidden ? 60000 : liveState.late ? 30000 : liveState.playing ? LIVE_REFRESH_MS
     : liveState.soon ? 60000 : liveState.finished ? 600000 : 120000;

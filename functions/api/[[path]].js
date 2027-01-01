@@ -232,7 +232,7 @@ export async function onRequest(context) {
   const liveShared = (pathname.startsWith('/api/live/') && new URL(context.request.url).searchParams.has('shared'))
     || pathname.startsWith('/api/livepack/');
   const secs = (pathname === '/api/bootstrap' || pathname === '/api/fixtures-all' || pathname === '/api/bundle') ? 60
-    : liveShared ? 30
+    : liveShared ? 15
     : pathname.startsWith('/api/lineups/') ? 60
     // Personal team routes: 60s edge cache per Team ID (URL is the key), so
     // repeat opens / many visitors never multiply upstream calls.
@@ -240,7 +240,7 @@ export async function onRequest(context) {
   if (!secs || context.request.method !== 'GET') return route(context);
   const cache = caches.default;
   const clientCc = liveShared
-    ? 'public, max-age=25, s-maxage=30, stale-while-revalidate=30'
+    ? 'public, max-age=15, s-maxage=15, stale-while-revalidate=15'
     : 'public, max-age=' + secs + ', s-maxage=' + secs + ', stale-while-revalidate=' + secs;
   const hit = await cache.match(context.request);
   if (hit) {
@@ -249,7 +249,7 @@ export async function onRequest(context) {
       return new Response(null, { status: 304, headers: { ETag: et, 'Cache-Control': clientCc } });
     const mine = new Response(hit.body, hit);
     mine.headers.set('Cache-Control', clientCc);
-    if (liveShared) { mine.headers.set('CDN-Cache-Control', 'public, s-maxage=30, stale-while-revalidate=30'); mine.headers.set('Cloudflare-CDN-Cache-Control', 'public, s-maxage=30, stale-while-revalidate=30'); }
+    if (liveShared) { mine.headers.set('CDN-Cache-Control', 'public, s-maxage=15, stale-while-revalidate=15'); mine.headers.set('Cloudflare-CDN-Cache-Control', 'public, s-maxage=15, stale-while-revalidate=15'); }
     return mine;
   }
   const res = await route(context);
@@ -260,7 +260,7 @@ export async function onRequest(context) {
     context.waitUntil(cache.put(context.request, copy));
     const mine = new Response(res.body, res);
     mine.headers.set('Cache-Control', clientCc);
-    if (liveShared) { mine.headers.set('CDN-Cache-Control', 'public, s-maxage=30, stale-while-revalidate=30'); mine.headers.set('Cloudflare-CDN-Cache-Control', 'public, s-maxage=30, stale-while-revalidate=30'); }
+    if (liveShared) { mine.headers.set('CDN-Cache-Control', 'public, s-maxage=15, stale-while-revalidate=15'); mine.headers.set('Cloudflare-CDN-Cache-Control', 'public, s-maxage=15, stale-while-revalidate=15'); }
     return mine;
   }
   return res;

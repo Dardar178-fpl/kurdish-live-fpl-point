@@ -274,11 +274,15 @@ function bonusFor(fixture, bpsMap) {
   return out;
 }
 
+// Started match with null scores (feed lag at kickoff) is 0-0, never null-null;
+// not started keeps vs/time. System-wide for every match display.
+const scoreText = f => f.started ? `${f.team_h_score ?? 0} - ${f.team_a_score ?? 0}` : 'vs';
+
 function renderMatches(fixtures, pts, bpsMap) {
   const el = $('#matches');
   el.innerHTML = fixtures.map(f => {
     const h = teams[f.team_h], a = teams[f.team_a];
-    const score = f.started ? `${f.team_h_score} - ${f.team_a_score}` : 'vs';
+    const score = scoreText(f);
     const key = f.id, flash = lastScores[key] !== undefined && lastScores[key] !== score ? ' flash' : '';
     lastScores[key] = score;
     const bon = bonusFor(f, bpsMap).map(b => `<span>${shirtImg(players[b.id])}<b>${b.bonus}</b> ${players[b.id].web_name} (${b.bps})</span>`).join('');
@@ -356,7 +360,7 @@ function renderDetail(fid, fixtures, live, pts, bpsMap, mins, luData) {
   // in the FPL data yet instead of showing 10 men — see teamPitch.
   const lu = luData ? luPairFor(f, luData.matches) : null;
   const luLists = lu && lu.lists && lu.lists.length === 2 ? lu.lists : [null, null];
-  $('#detail').innerHTML = `<h2>${h.name} ${f.started ? f.team_h_score + ' - ' + f.team_a_score : 'vs'} ${a.name}</h2>
+  $('#detail').innerHTML = `<h2>${h.name} ${scoreText(f)} ${a.name}</h2>
   <div class="pitchwrap"><div class="pitch"><h3>${h.name}</h3>${teamPitch(f.team_h, liveById, luLists[0])}</div>
   <div class="pitch"><h3>${a.name}</h3>${teamPitch(f.team_a, liveById, luLists[1])}</div></div>
   <div class="side">
@@ -407,7 +411,7 @@ async function renderGames() {
     }
     const cards = list.map(f => {
       const h = teams[f.team_h], a = teams[f.team_a];
-      const score = f.started ? `${f.team_h_score} - ${f.team_a_score}` : 'vs';
+      const score = scoreText(f);
       const sig = score + '|' + (f.minutes || 0) + '|' + (f.finished ? 1 : 0) + (f.finished_provisional ? 1 : 0);
       const flash = gamesLoaded && gamesPrev[f.id] !== undefined && gamesPrev[f.id] !== sig ? ' flash' : '';
       gamesPrev[f.id] = sig;

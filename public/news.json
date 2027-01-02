@@ -2,6 +2,62 @@
  "gameweek": 19,
  "items": [
   {
+   "player": "Tavernier",
+   "status": "start",
+   "time": "Sat 2 Jan",
+   "source": "Official lineups",
+   "headline": "START — confirmed in the starting XI at home to Aston Villa today.",
+   "headline_ku": "دەستپێکردن — پشتڕاست کراوەتەوە ئەمڕۆ لە ماڵەوە بەرامبەر Aston Villa لە پێکهاتەی سەرەکییە."
+  },
+  {
+   "player": "Evanilson",
+   "status": "start",
+   "time": "Sat 2 Jan",
+   "source": "Official lineups",
+   "headline": "START — confirmed in the starting XI at home to Aston Villa today, leading the Bournemouth attack.",
+   "headline_ku": "دەستپێکردن — پشتڕاست کراوەتەوە ئەمڕۆ لە ماڵەوە بەرامبەر Aston Villa لە پێکهاتەی سەرەکییە و سەرکردایەتی هێرشی Bournemouth دەکات."
+  },
+  {
+   "player": "N.Jackson",
+   "status": "start",
+   "time": "Sat 2 Jan",
+   "source": "Official lineups",
+   "headline": "START — confirmed in the starting XI at Bournemouth today, leading the Aston Villa attack.",
+   "headline_ku": "دەستپێکردن — پشتڕاست کراوەتەوە ئەمڕۆ لە Bournemouth لە پێکهاتەی سەرەکییە و سەرکردایەتی هێرشی Aston Villa دەکات."
+  },
+  {
+   "player": "Manzambi",
+   "status": "bench",
+   "time": "Sat 2 Jan",
+   "source": "Official lineups",
+   "headline": "BENCH — confirmed on the bench at Bournemouth today; he does not start.",
+   "headline_ku": "کورسی یەدەگ — پشتڕاست کراوەتەوە ئەمڕۆ لە Bournemouth لەسەر کورسی یەدەگە؛ دەستپێناکات."
+  },
+  {
+   "player": "Hill",
+   "status": "bench",
+   "time": "Sat 2 Jan",
+   "source": "Official lineups",
+   "headline": "BENCH — confirmed on the bench at home to Aston Villa today after his head-cut doubt; he does not start.",
+   "headline_ku": "کورسی یەدەگ — پشتڕاست کراوەتەوە ئەمڕۆ لە ماڵەوە بەرامبەر Aston Villa لەسەر کورسی یەدەگە دوای گومانی برینی سەری؛ دەستپێناکات."
+  },
+  {
+   "player": "Cash",
+   "status": "bench",
+   "time": "Sat 2 Jan",
+   "source": "Official lineups",
+   "headline": "OUT — confirmed not in the Aston Villa squad at Bournemouth today despite having no injury flag; he does not play this gameweek.",
+   "headline_ku": "دەرەوە — پشتڕاست کراوەتەوە ئەمڕۆ لە Bournemouth لە پێکهاتەی Aston Villa نییە سەرەڕای ئەوەی هیچ ئاڵای پێکانێکی نییە؛ ئەم هەفتەیە یاری ناکات."
+  },
+  {
+   "player": "Adams",
+   "status": "bench",
+   "time": "Sat 2 Jan",
+   "source": "Official lineups",
+   "headline": "BENCH — confirmed on the bench at home to Aston Villa today; he does not start.",
+   "headline_ku": "کورسی یەدەگ — پشتڕاست کراوەتەوە ئەمڕۆ لە ماڵەوە بەرامبەر Aston Villa لەسەر کورسی یەدەگە؛ دەستپێناکات."
+  },
+  {
    "headline": "BACK — confirmed on the bench at home to Ipswich Town today, back in the matchday squad for the first time in more than two months; he does not start.",
    "headline_ku": "گەڕاوەتەوە — پشتڕاست کراوەتەوە ئەمڕۆ لە ماڵەوە بەرامبەر Ipswich Town لەسەر کورسی یەدەگە، بۆ یەکەم جار لە ماوەی زیاتر لە دوو مانگدا گەڕاوەتەوە ناو پێکهاتەی یارییەکە؛ دەستپێناکات.",
    "player": "Saka",

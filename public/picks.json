@@ -1,40 +1,40 @@
 {
  "captains": [
+  "B.Fernandes",
   "Haaland",
-  "Isak",
-  "Ødegaard",
-  "Wirtz",
-  "Calvert-Lewin",
-  "Thiago",
-  "Groß"
+  "Gibbs-White",
+  "Groß",
+  "Barnes",
+  "Rogers",
+  "Wirtz"
  ],
  "freeHitCore": [
+  "B.Fernandes",
   "Haaland",
-  "Isak",
-  "Calvert-Lewin",
-  "Ødegaard",
-  "Wirtz",
-  "Groß",
   "Gibbs-White",
-  "Gabriel",
+  "Groß",
+  "Calvert-Lewin",
   "De Cuyper",
-  "Trafford"
+  "Murillo",
+  "Ødegaard",
+  "Rogers",
+  "Van Hecke"
  ],
- "gameweek": 19,
- "note": "Final suggestions for GW19 collected by our team from experts, then combined with the official FPL data (form, expected points, minutes, price and fixture difficulty). Haaland at home to Spurs is the clear consensus captain, with Isak at home to Coventry City the strong alternative and Ødegaard at home to Ipswich Town third, ahead of Wirtz at home to Coventry City, Calvert-Lewin at home to Everton, Thiago at home to Crystal Palace and Groß at home to Man Utd. Both chip teams are full 15-player squads built on the full £100.0m: the Free Hit leans into the kind home fixtures for Liverpool, Arsenal, Brighton, Leeds and Man City, while the Wildcard keeps the strong January runs for Brighton, Chelsea, Newcastle and Leeds, with B.Fernandes, Barnes, Groß and Ødegaard in midfield and Haaland with João Pedro up front. João Pedro came off the bench to score at Ipswich Town and his coach said his knee felt fine, so he is back in the Wildcard; Virgil and Cunha are both still 50% in the official data and Saka is 0% with a 2 January return date, so none of them is in either chip team. Thiago and B.Fernandes came through GW18 without a booking in the official data, so both remain available for GW19. Remember the first-half chips expire at the GW19 deadline, so this is the last chance to use them.",
+ "gameweek": 20,
+ "note": "Early suggestions for GW20 collected by our team from experts, then combined with the official FPL data (form, expected points, minutes, price and fixture difficulty). B.Fernandes at home to Newcastle is the early consensus captain, with Haaland away to Leeds the strong alternative and Gibbs-White at home to Hull City third, ahead of Groß at home to Bournemouth, Barnes away to Man Utd, Rogers away to Crystal Palace and Wirtz away to Sunderland. Both chip teams are full 15-player squads built on the full £100.0m: the Free Hit leans into the kind GW20 home fixtures for Man Utd, Nott'm Forest, Brighton and Arsenal, while the Wildcard keeps the strong January runs for Chelsea, Aston Villa, Spurs and Brighton, with B.Fernandes, Barnes, Groß and Rogers in midfield and Haaland with Calvert-Lewin and N.Jackson up front. Virgil is only 25% in the official data and is expected to miss GW20, Cunha is 50% with no return date and Saka is 50% with his minutes still unknown after returning to training, so none of them is in either chip team yet. A new set of chips is available from GW20. These are early suggestions and will be checked again in the final update the day before the deadline, after the last press conferences.",
  "sources": [],
- "stage": "final",
- "updated": "2026-12-31",
+ "stage": "early",
+ "updated": "2027-01-02",
  "wildcardCore": [
   "Haaland",
   "B.Fernandes",
   "Barnes",
   "Groß",
-  "Ødegaard",
+  "Rogers",
+  "Calvert-Lewin",
+  "N.Jackson",
   "De Cuyper",
-  "Verbruggen",
-  "João Pedro",
-  "Silva",
-  "Muharemović"
+  "Van Hecke",
+  "Kinsky"
  ]
 }

@@ -2,6 +2,78 @@
  "gameweek": 19,
  "items": [
   {
+   "headline": "OUT — confirmed not in the Man Utd squad at Brighton today. He was only 50% and still not training with the group, so he misses this gameweek.",
+   "headline_ku": "دەرەوە — پشتڕاست کراوەتەوە ئەمڕۆ لە Brighton لە پێکهاتەی Man Utd نییە. تەنها 50% بووە و هێشتا لەگەڵ گروپەکە مەشقی نەکردووە، بۆیە ئەم هەفتەیە لەدەست دەدات.",
+   "player": "Cunha",
+   "source": "Official lineups",
+   "status": "out",
+   "time": "Sat 2 Jan"
+  },
+  {
+   "headline": "OUT — confirmed not in the Man Utd squad at Brighton today despite having no injury flag; he does not play this gameweek.",
+   "headline_ku": "دەرەوە — پشتڕاست کراوەتەوە ئەمڕۆ لە Brighton لە پێکهاتەی Man Utd نییە سەرەڕای ئەوەی هیچ ئاڵای پێکانێکی نییە؛ ئەم هەفتەیە یاری ناکات.",
+   "player": "Shaw",
+   "source": "Official lineups",
+   "status": "bench",
+   "time": "Sat 2 Jan"
+  },
+  {
+   "headline": "BENCH — confirmed on the bench at home to Man Utd today; he does not start.",
+   "headline_ku": "کورسی یەدەگ — پشتڕاست کراوەتەوە ئەمڕۆ لە ماڵەوە بەرامبەر Man Utd لەسەر کورسی یەدەگە؛ دەستپێناکات.",
+   "player": "Ayari",
+   "source": "Official lineups",
+   "status": "bench",
+   "time": "Sat 2 Jan"
+  },
+  {
+   "headline": "BENCH — confirmed on the bench at Brighton today; he does not start.",
+   "headline_ku": "کورسی یەدەگ — پشتڕاست کراوەتەوە ئەمڕۆ لە Brighton لەسەر کورسی یەدەگە؛ دەستپێناکات.",
+   "player": "Amad",
+   "source": "Official lineups",
+   "status": "bench",
+   "time": "Sat 2 Jan"
+  },
+  {
+   "headline": "START — confirmed in the starting XI at home to Man Utd today, captaining Brighton.",
+   "headline_ku": "دەستپێکردن — پشتڕاست کراوەتەوە ئەمڕۆ لە ماڵەوە بەرامبەر Man Utd لە پێکهاتەی سەرەکییە و کاپتنی Brightonـە.",
+   "player": "Groß",
+   "source": "Official lineups",
+   "status": "start",
+   "time": "Sat 2 Jan"
+  },
+  {
+   "headline": "START — confirmed in the starting XI at home to Man Utd today.",
+   "headline_ku": "دەستپێکردن — پشتڕاست کراوەتەوە ئەمڕۆ لە ماڵەوە بەرامبەر Man Utd لە پێکهاتەی سەرەکییە.",
+   "player": "De Cuyper",
+   "source": "Official lineups",
+   "status": "start",
+   "time": "Sat 2 Jan"
+  },
+  {
+   "headline": "START — confirmed in the starting XI at Brighton today, captaining Man Utd.",
+   "headline_ku": "دەستپێکردن — پشتڕاست کراوەتەوە ئەمڕۆ لە Brighton لە پێکهاتەی سەرەکییە و کاپتنی Man Utdـە.",
+   "player": "B.Fernandes",
+   "source": "Official lineups",
+   "status": "start",
+   "time": "Sat 2 Jan"
+  },
+  {
+   "headline": "START — confirmed in the starting XI at home to Man Utd today after missing the Spurs game with a small issue; he is back and starts.",
+   "headline_ku": "دەستپێکردن — پشتڕاست کراوەتەوە ئەمڕۆ لە ماڵەوە بەرامبەر Man Utd لە پێکهاتەی سەرەکییە دوای لەدەستدانی یاریی Spurs بەهۆی کێشەیەکی بچووکەوە؛ گەڕاوەتەوە و دەستپێدەکات.",
+   "player": "Boscagli",
+   "source": "Official lineups",
+   "status": "start",
+   "time": "Sat 2 Jan"
+  },
+  {
+   "headline": "START — confirmed in the starting XI at Brighton today after being a doubt; he is back and starts for Man Utd.",
+   "headline_ku": "دەستپێکردن — پشتڕاست کراوەتەوە ئەمڕۆ لە Brighton لە پێکهاتەی سەرەکییە دوای ئەوەی گومانی لەسەر بووە؛ گەڕاوەتەوە و بۆ Man Utd دەستپێدەکات.",
+   "player": "Martinez",
+   "source": "Official lineups",
+   "status": "start",
+   "time": "Sat 2 Jan"
+  },
+  {
    "headline": "START — confirmed in the starting XI at home to Everton tonight, leading the Leeds attack.",
    "headline_ku": "دەستپێکردن — پشتڕاست کراوەتەوە لە پێکهاتەی سەرەکییە ئەمشەو لە ماڵەوە بەرامبەر Everton و سەرکردایەتی هێرشی Leeds دەکات.",
    "player": "Calvert-Lewin",
@@ -306,6 +378,6 @@
    "time": "Wed 30 Dec"
   }
  ],
- "note": "Bench News is checked by our team before each deadline from trusted sources, manager press conferences and the official FPL flags. These are the confirmed coach and FPL-flag items for GW19, checked again on deadline day; no confirmed bench or starting leak is included, and official lineups come about an hour before kick-off, after the deadline. Once matches start, the confirmed benches appear automatically on this page.",
- "updated": "2027-01-01"
+ "note": "Bench News is checked by our team before each deadline and again when the official lineups come out, from trusted sources, manager press conferences and the official FPL flags. These are the confirmed items for GW19, including the confirmed benches from the official lineups as matches come around.",
+ "updated": "2027-01-02"
 }

@@ -2,6 +2,246 @@
  "gameweek": 19,
  "items": [
   {
+   "headline": "BACK — confirmed on the bench at home to Ipswich Town today, back in the matchday squad for the first time in more than two months; he does not start.",
+   "headline_ku": "گەڕاوەتەوە — پشتڕاست کراوەتەوە ئەمڕۆ لە ماڵەوە بەرامبەر Ipswich Town لەسەر کورسی یەدەگە، بۆ یەکەم جار لە ماوەی زیاتر لە دوو مانگدا گەڕاوەتەوە ناو پێکهاتەی یارییەکە؛ دەستپێناکات.",
+   "player": "Saka",
+   "source": "Official lineups",
+   "status": "back",
+   "time": "Sat 2 Jan"
+  },
+  {
+   "headline": "START — confirmed in the starting XI at home to Ipswich Town today, captaining Arsenal.",
+   "headline_ku": "دەستپێکردن — پشتڕاست کراوەتەوە ئەمڕۆ لە ماڵەوە بەرامبەر Ipswich Town لە پێکهاتەی سەرەکییە و کاپتنی Arsenalـە.",
+   "player": "Ødegaard",
+   "source": "Official lineups",
+   "status": "start",
+   "time": "Sat 2 Jan"
+  },
+  {
+   "headline": "START — confirmed in the starting XI at home to Ipswich Town today.",
+   "headline_ku": "دەستپێکردن — پشتڕاست کراوەتەوە ئەمڕۆ لە ماڵەوە بەرامبەر Ipswich Town لە پێکهاتەی سەرەکییە.",
+   "player": "Calafiori",
+   "source": "Official lineups",
+   "status": "start",
+   "time": "Sat 2 Jan"
+  },
+  {
+   "headline": "START — confirmed in the starting XI at home to Ipswich Town today.",
+   "headline_ku": "دەستپێکردن — پشتڕاست کراوەتەوە ئەمڕۆ لە ماڵەوە بەرامبەر Ipswich Town لە پێکهاتەی سەرەکییە.",
+   "player": "Raya",
+   "source": "Official lineups",
+   "status": "start",
+   "time": "Sat 2 Jan"
+  },
+  {
+   "headline": "START — confirmed in the starting XI at home to Ipswich Town today.",
+   "headline_ku": "دەستپێکردن — پشتڕاست کراوەتەوە ئەمڕۆ لە ماڵەوە بەرامبەر Ipswich Town لە پێکهاتەی سەرەکییە.",
+   "player": "Gabriel",
+   "source": "Official lineups",
+   "status": "start",
+   "time": "Sat 2 Jan"
+  },
+  {
+   "headline": "BENCH — confirmed on the bench at home to Ipswich Town today; he does not start.",
+   "headline_ku": "کورسی یەدەگ — پشتڕاست کراوەتەوە ئەمڕۆ لە ماڵەوە بەرامبەر Ipswich Town لەسەر کورسی یەدەگە؛ دەستپێناکات.",
+   "player": "Saliba",
+   "source": "Official lineups",
+   "status": "bench",
+   "time": "Sat 2 Jan"
+  },
+  {
+   "headline": "BENCH — confirmed on the bench at home to Ipswich Town today; he does not start.",
+   "headline_ku": "کورسی یەدەگ — پشتڕاست کراوەتەوە ئەمڕۆ لە ماڵەوە بەرامبەر Ipswich Town لەسەر کورسی یەدەگە؛ دەستپێناکات.",
+   "player": "J.Timber",
+   "source": "Official lineups",
+   "status": "bench",
+   "time": "Sat 2 Jan"
+  },
+  {
+   "headline": "BENCH — confirmed on the bench at home to Ipswich Town today; he does not start.",
+   "headline_ku": "کورسی یەدەگ — پشتڕاست کراوەتەوە ئەمڕۆ لە ماڵەوە بەرامبەر Ipswich Town لەسەر کورسی یەدەگە؛ دەستپێناکات.",
+   "player": "Rice",
+   "source": "Official lineups",
+   "status": "bench",
+   "time": "Sat 2 Jan"
+  },
+  {
+   "headline": "BENCH — confirmed on the bench at home to Ipswich Town today; he does not start.",
+   "headline_ku": "کورسی یەدەگ — پشتڕاست کراوەتەوە ئەمڕۆ لە ماڵەوە بەرامبەر Ipswich Town لەسەر کورسی یەدەگە؛ دەستپێناکات.",
+   "player": "Havertz",
+   "source": "Official lineups",
+   "status": "bench",
+   "time": "Sat 2 Jan"
+  },
+  {
+   "headline": "OUT — confirmed not in the Ipswich Town squad at Arsenal today with his hamstring injury; he misses this gameweek.",
+   "headline_ku": "دەرەوە — پشتڕاست کراوەتەوە ئەمڕۆ لە Arsenal لە پێکهاتەی Ipswich Town نییە بەهۆی پێکانی ماسولکەی پشتەوەی ڕانی؛ ئەم هەفتەیە لەدەست دەدات.",
+   "player": "Lukić",
+   "source": "Official lineups",
+   "status": "out",
+   "time": "Sat 2 Jan"
+  },
+  {
+   "headline": "START — confirmed in the starting XI at home to Crystal Palace today, leading the Brentford attack.",
+   "headline_ku": "دەستپێکردن — پشتڕاست کراوەتەوە ئەمڕۆ لە ماڵەوە بەرامبەر Crystal Palace لە پێکهاتەی سەرەکییە و سەرکردایەتی هێرشی Brentford دەکات.",
+   "player": "Thiago",
+   "source": "Official lineups",
+   "status": "start",
+   "time": "Sat 2 Jan"
+  },
+  {
+   "headline": "START — confirmed back in the starting XI at home to Crystal Palace today.",
+   "headline_ku": "دەستپێکردن — پشتڕاست کراوەتەوە ئەمڕۆ لە ماڵەوە بەرامبەر Crystal Palace دیسان لە پێکهاتەی سەرەکییە.",
+   "player": "Dango",
+   "source": "Official lineups",
+   "status": "start",
+   "time": "Sat 2 Jan"
+  },
+  {
+   "headline": "BENCH — confirmed on the bench at home to Crystal Palace today; he does not start.",
+   "headline_ku": "کورسی یەدەگ — پشتڕاست کراوەتەوە ئەمڕۆ لە ماڵەوە بەرامبەر Crystal Palace لەسەر کورسی یەدەگە؛ دەستپێناکات.",
+   "player": "Schade",
+   "source": "Official lineups",
+   "status": "bench",
+   "time": "Sat 2 Jan"
+  },
+  {
+   "headline": "START — confirmed in the starting XI at home to Coventry City today.",
+   "headline_ku": "دەستپێکردن — پشتڕاست کراوەتەوە ئەمڕۆ لە ماڵەوە بەرامبەر Coventry City لە پێکهاتەی سەرەکییە.",
+   "player": "Wirtz",
+   "source": "Official lineups",
+   "status": "start",
+   "time": "Sat 2 Jan"
+  },
+  {
+   "headline": "START — confirmed in the starting XI at home to Coventry City today, leading the Liverpool attack.",
+   "headline_ku": "دەستپێکردن — پشتڕاست کراوەتەوە ئەمڕۆ لە ماڵەوە بەرامبەر Coventry City لە پێکهاتەی سەرەکییە و سەرکردایەتی هێرشی Liverpool دەکات.",
+   "player": "Isak",
+   "source": "Official lineups",
+   "status": "start",
+   "time": "Sat 2 Jan"
+  },
+  {
+   "headline": "START — confirmed in the starting XI at home to Coventry City today after his calf cramp doubt; he is fit and starts.",
+   "headline_ku": "دەستپێکردن — پشتڕاست کراوەتەوە ئەمڕۆ لە ماڵەوە بەرامبەر Coventry City لە پێکهاتەی سەرەکییە دوای گومانی گرژبوونی ماسولکەی قاچی؛ ئامادەیە و دەستپێدەکات.",
+   "player": "Barcola",
+   "source": "Official lineups",
+   "status": "start",
+   "time": "Sat 2 Jan"
+  },
+  {
+   "headline": "START — confirmed in the starting XI at home to Coventry City today after his ban and illness doubt; he is back and starts.",
+   "headline_ku": "دەستپێکردن — پشتڕاست کراوەتەوە ئەمڕۆ لە ماڵەوە بەرامبەر Coventry City لە پێکهاتەی سەرەکییە دوای سزاکەی و گومانی نەخۆشییەکەی؛ گەڕاوەتەوە و دەستپێدەکات.",
+   "player": "Kerkez",
+   "source": "Official lineups",
+   "status": "start",
+   "time": "Sat 2 Jan"
+  },
+  {
+   "headline": "BENCH — confirmed on the bench at home to Coventry City today after missing Aston Villa through illness; he does not start.",
+   "headline_ku": "کورسی یەدەگ — پشتڕاست کراوەتەوە ئەمڕۆ لە ماڵەوە بەرامبەر Coventry City لەسەر کورسی یەدەگە دوای لەدەستدانی یاریی Aston Villa بەهۆی نەخۆشییەوە؛ دەستپێناکات.",
+   "player": "Munoz",
+   "source": "Official lineups",
+   "status": "bench",
+   "time": "Sat 2 Jan"
+  },
+  {
+   "headline": "OUT — confirmed not in the Liverpool squad at home to Coventry City today with his knee injury; he misses this gameweek.",
+   "headline_ku": "دەرەوە — پشتڕاست کراوەتەوە ئەمڕۆ لە ماڵەوە بەرامبەر Coventry City لە پێکهاتەی Liverpool نییە بەهۆی پێکانی ئەژنۆی؛ ئەم هەفتەیە لەدەست دەدات.",
+   "player": "Virgil",
+   "source": "Official lineups",
+   "status": "out",
+   "time": "Sat 2 Jan"
+  },
+  {
+   "headline": "OUT — confirmed not in the Liverpool squad at home to Coventry City today after his illness doubt; he misses this gameweek.",
+   "headline_ku": "دەرەوە — پشتڕاست کراوەتەوە ئەمڕۆ لە ماڵەوە بەرامبەر Coventry City لە پێکهاتەی Liverpool نییە دوای گومانی نەخۆشییەکەی؛ ئەم هەفتەیە لەدەست دەدات.",
+   "player": "Gakpo",
+   "source": "Official lineups",
+   "status": "out",
+   "time": "Sat 2 Jan"
+  },
+  {
+   "headline": "START — confirmed in the starting XI at home to Fulham today, captaining Nott'm Forest.",
+   "headline_ku": "دەستپێکردن — پشتڕاست کراوەتەوە ئەمڕۆ لە ماڵەوە بەرامبەر Fulham لە پێکهاتەی سەرەکییە و کاپتنی Nott'm Forestـە.",
+   "player": "Gibbs-White",
+   "source": "Official lineups",
+   "status": "start",
+   "time": "Sat 2 Jan"
+  },
+  {
+   "headline": "START — confirmed in the starting XI at home to Fulham today, leading the Nott'm Forest attack.",
+   "headline_ku": "دەستپێکردن — پشتڕاست کراوەتەوە ئەمڕۆ لە ماڵەوە بەرامبەر Fulham لە پێکهاتەی سەرەکییە و سەرکردایەتی هێرشی Nott'm Forest دەکات.",
+   "player": "Delap",
+   "source": "Official lineups",
+   "status": "start",
+   "time": "Sat 2 Jan"
+  },
+  {
+   "headline": "BENCH — confirmed on the bench at home to Fulham today after his swollen knee doubt; he does not start.",
+   "headline_ku": "کورسی یەدەگ — پشتڕاست کراوەتەوە ئەمڕۆ لە ماڵەوە بەرامبەر Fulham لەسەر کورسی یەدەگە دوای گومانی هەڵئاوسانی ئەژنۆی؛ دەستپێناکات.",
+   "player": "Muñoz",
+   "source": "Official lineups",
+   "status": "bench",
+   "time": "Sat 2 Jan"
+  },
+  {
+   "headline": "OUT — confirmed not in the Nott'm Forest squad at home to Fulham today with his ankle injury; he misses this gameweek.",
+   "headline_ku": "دەرەوە — پشتڕاست کراوەتەوە ئەمڕۆ لە ماڵەوە بەرامبەر Fulham لە پێکهاتەی Nott'm Forest نییە بەهۆی پێکانی قاچەپێی؛ ئەم هەفتەیە لەدەست دەدات.",
+   "player": "Milenković",
+   "source": "Official lineups",
+   "status": "out",
+   "time": "Sat 2 Jan"
+  },
+  {
+   "headline": "OUT — confirmed not in the Nott'm Forest squad at home to Fulham today with his hip injury; he misses this gameweek.",
+   "headline_ku": "دەرەوە — پشتڕاست کراوەتەوە ئەمڕۆ لە ماڵەوە بەرامبەر Fulham لە پێکهاتەی Nott'm Forest نییە بەهۆی پێکانی ڕانی؛ ئەم هەفتەیە لەدەست دەدات.",
+   "player": "Ndoye",
+   "source": "Official lineups",
+   "status": "out",
+   "time": "Sat 2 Jan"
+  },
+  {
+   "headline": "START — confirmed in the starting XI at home to Hull City today.",
+   "headline_ku": "دەستپێکردن — پشتڕاست کراوەتەوە ئەمڕۆ لە ماڵەوە بەرامبەر Hull City لە پێکهاتەی سەرەکییە.",
+   "player": "E.Le Fée",
+   "source": "Official lineups",
+   "status": "start",
+   "time": "Sat 2 Jan"
+  },
+  {
+   "headline": "OUT — confirmed not in the Sunderland squad at home to Hull City today with his injury; he misses this gameweek.",
+   "headline_ku": "دەرەوە — پشتڕاست کراوەتەوە ئەمڕۆ لە ماڵەوە بەرامبەر Hull City لە پێکهاتەی Sunderland نییە بەهۆی پێکانەکەی؛ ئەم هەفتەیە لەدەست دەدات.",
+   "player": "Diarra",
+   "source": "Official lineups",
+   "status": "out",
+   "time": "Sat 2 Jan"
+  },
+  {
+   "headline": "START — confirmed in the starting XI at Sunderland today.",
+   "headline_ku": "دەستپێکردن — پشتڕاست کراوەتەوە ئەمڕۆ لە Sunderland لە پێکهاتەی سەرەکییە.",
+   "player": "Tzolakis",
+   "source": "Official lineups",
+   "status": "start",
+   "time": "Sat 2 Jan"
+  },
+  {
+   "headline": "BENCH — confirmed on the bench at Sunderland today; he does not start.",
+   "headline_ku": "کورسی یەدەگ — پشتڕاست کراوەتەوە ئەمڕۆ لە Sunderland لەسەر کورسی یەدەگە؛ دەستپێناکات.",
+   "player": "Giles",
+   "source": "Official lineups",
+   "status": "bench",
+   "time": "Sat 2 Jan"
+  },
+  {
+   "headline": "BENCH — confirmed on the bench at Sunderland today; he does not start.",
+   "headline_ku": "کورسی یەدەگ — پشتڕاست کراوەتەوە ئەمڕۆ لە Sunderland لەسەر کورسی یەدەگە؛ دەستپێناکات.",
+   "player": "Belloumi",
+   "source": "Official lineups",
+   "status": "bench",
+   "time": "Sat 2 Jan"
+  },
+  {
    "headline": "OUT — confirmed not in the Man Utd squad at Brighton today. He was only 50% and still not training with the group, so he misses this gameweek.",
    "headline_ku": "دەرەوە — پشتڕاست کراوەتەوە ئەمڕۆ لە Brighton لە پێکهاتەی Man Utd نییە. تەنها 50% بووە و هێشتا لەگەڵ گروپەکە مەشقی نەکردووە، بۆیە ئەم هەفتەیە لەدەست دەدات.",
    "player": "Cunha",
